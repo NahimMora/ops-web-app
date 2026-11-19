@@ -205,7 +205,10 @@ while ($true) {
           try {
             $baileysJob = Start-Job -ScriptBlock {
               param($ScriptPath, $LogPath)
-              & $ScriptPath *>> $LogPath
+              # Not `*>> $LogPath`: in Windows PowerShell 5.1 that appends
+              # UTF-16LE into this UTF-8 log ("b a i l e y s ..." lines that
+              # the monitor then reads as garbage).
+              & $ScriptPath *>&1 | ForEach-Object { "$_" } | Add-Content -LiteralPath $LogPath -Encoding UTF8
             } -ArgumentList $BaileysStartScript, $SupervisorLog
             if (Wait-Job -Job $baileysJob -Timeout $BaileysRecoveryTimeoutSeconds) {
               Receive-Job -Job $baileysJob -ErrorAction SilentlyContinue | Out-Null

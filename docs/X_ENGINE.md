@@ -25,8 +25,9 @@ Motor, estado, sesión, última validación, trabajos en curso, próximo intento
 **Resolver** usa el comando `x.resolve` por el agente local. El backend sigue sin exponerse a internet.
 
 - Solo administradores, con confirmación.
-- "Está publicado" exige el enlace; el backend comprueba en X que sea de la cuenta.
-- "No salió" se rechaza durante los primeros minutos, mientras el post todavía podría aparecer.
+- "Está publicado" exige el enlace; el backend comprueba en X la cuenta, el contenido y la hora.
+- "No salió" se rechaza mientras el post todavía podría aparecer, o si el backend lo encuentra en la cuenta.
+- Si el backend rechaza la respuesta, el panel muestra el motivo.
 - Queda en la auditoría de Ops y en la del backend, unidas por el id del comando.
 
 ## Scripts
@@ -35,6 +36,11 @@ Motor, estado, sesión, última validación, trabajos en curso, próximo intento
 
 ## Pruebas
 
-94 pasan (11 nuevas en `tests/x-engine.test.ts`), con lint, tipos y build correctos. El panel se probó generando su HTML, no en un navegador.
+106 pasan, con lint, tipos y build correctos. Incluyen:
+
+- Un problema compartido que afecta a muchos trabajos manda un solo mail.
+- Con un incidente de X abierto siguen llegando las demás alertas: backend, agente, supervisor, panel, disco, WhatsApp, Baileys, WordPress, Instagram y descargas.
+
+El panel se probó en Chromium con el servidor y el agente compilados (`backend/tests/test_x_ops_panel.py` del backend): estados, enlaces, resolución, rechazos, cupo, sesión vencida y un operador sin permiso.
 
 Despliegue: primero Ops, después el backend. Para volver atrás alcanza con el commit anterior.

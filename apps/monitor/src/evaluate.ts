@@ -21,7 +21,7 @@ export interface JobRecord {
   errorCode?: string; errorMessage?: string; title?: string; platforms: Record<string, PlatformOutcome>;
   fatalError?: string;
 }
-export type SupervisorKind = "supervisor_started" | "planned_restart" | "backend_started" | "backend_hung_restart" | "backend_unresponsive" | "agent_started" | "baileys_recovery" | "supervisor_error" | "other";
+export type SupervisorKind = "supervisor_started" | "planned_restart" | "backend_started" | "backend_hung_restart" | "backend_unresponsive" | "agent_started" | "baileys_recovery" | "supervisor_error" | "ports_exhausted" | "other";
 export interface SupervisorLine { ts: string; kind: SupervisorKind; text: string }
 // `text` is the one-line form (report, recurrence); a job failure's mail
 // shows `headline` plus one indented line per entry in `details` instead.
@@ -209,6 +209,10 @@ const SUPERVISOR_ALERT: Partial<Record<SupervisorKind, string>> = {
   agent_started: "El agente de Ops se habia caido y el supervisor lo volvio a levantar",
   baileys_recovery: "El servicio Baileys (WhatsApp) no respondia y el supervisor intento recuperarlo",
   supervisor_error: "El supervisor tuvo un error interno",
+  // Without ephemeral ports there's no DNS/new sockets: WhatsApp, X and the
+  // health checks all fail at once until a reboot. The line carries the top
+  // port owners at that moment - the only chance to see what leaks them.
+  ports_exhausted: "Windows se esta quedando sin puertos de red (WhatsApp/X/DNS fallan hasta reiniciar la PC)",
 };
 export function supervisorFailure(line: SupervisorLine): Failure | null {
   const label = SUPERVISOR_ALERT[line.kind];

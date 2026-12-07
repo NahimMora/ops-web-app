@@ -146,6 +146,26 @@ if ($backendChanged -match "backend/whatsapp/baileys-service/") {
   }
 }
 
+# Videos section renders with the press-reel template (Remotion, a copy of
+# Scrapping_HolaSalta/remotion). Its render server bundles the template once
+# at startup, so a template change only applies after stopping it (the backend
+# relaunches it on the next render). Without node_modules the backend silently
+# falls back to the old ffmpeg layout, so install them whenever missing too.
+$RemotionDir = Join-Path $BackendRoot "backend\x_video_pipeline\remotion"
+if ((Test-Path -LiteralPath $RemotionDir) -and (($backendChanged -match "backend/x_video_pipeline/remotion/") -or -not (Test-Path -LiteralPath (Join-Path $RemotionDir "node_modules")))) {
+  Section "Plantilla de reels (Remotion) de Videos"
+  Push-Location $RemotionDir
+  try {
+    if (($backendChanged -match "backend/x_video_pipeline/remotion/package(-lock)?\.json") -or -not (Test-Path -LiteralPath "node_modules")) {
+      npm.cmd ci --no-audit --no-fund
+      if ($LASTEXITCODE -ne 0) { throw "npm ci fallo en x_video_pipeline/remotion." }
+    }
+  } finally {
+    Pop-Location
+  }
+  Stop-MatchingProcess -CommandLinePattern "*x_video_pipeline\remotion\render_server.mjs*" -Label "render server de Remotion (Videos)"
+}
+
 if ($backendChanged) {
   Section "Reiniciando backend"
   Stop-MatchingProcess -CommandLinePattern "*uvicorn main:app*" -Label "backend"

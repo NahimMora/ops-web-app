@@ -94,6 +94,9 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   backend, reconstruye/reinstala solo lo que cambió, reinicia solo el
   proceso correspondiente (el supervisor lo relevanta solo), y termina
   con `doctor.ps1`. Uso: `cd C:\HolaSalta\Ops; git pull; .\scripts\deploy.ps1`.
+  También corre `npm ci` en `backend/x_video_pipeline/remotion` (la plantilla de
+  reels de medios con la que se renderizan los videos de Videos) si faltan sus
+  `node_modules` o cambió el lock, y mata su render server si cambió la plantilla.
 - `install-agent-task.ps1`: registra la tarea programada. Usa
   `$env:COMPUTERNAME`, no `$env:USERDOMAIN` (ver Gotchas).
 - `init-new-pc.bat`: instalador maestro para una PC nueva/definitiva — clona
@@ -151,6 +154,25 @@ no alcanza con Node 18, que es lo que pide el backend para SU parte
   resultado de publicación de video (ni éxito ni falla). `jobStateKey`
   (`evaluate.ts`) trata un id que vuelve a terminar como resultado nuevo
   (`<id>@<finishedAt>`).
+
+- **Falsas caídas de Baileys / supervisor bloqueado (26/11)**: 22 "Baileys no
+  responde" en un día con el servicio conectado y logueando — eran `/health`
+  lentos (timeout de 4s), cada uno disparaba un `start-pm2.ps1` completo, y el
+  `Wait-Job` de 200s congelaba todo el loop (el backend colgado se mató a los
+  383s en vez de 180s). Ahora `supervisor.ps1` distingue `refused` (actúa a los
+  2 chequeos) de `timeout` (a los 6), no espera la recuperación (la revisa en
+  las vueltas siguientes) y rota los logs de PM2 (llegaron a 358 MB) con
+  `pm2 flush`. `start-pm2.ps1` (repo backend) hace `pm2 restart` si la app está
+  online pero no responde (antes `resurrect`, que no hacía nada), corre cada
+  `pm2` con timeout y mata el daemon si `pm2 jlist` no responde en 30s. Ojo:
+  `ConvertFrom-Json` de PS 5.1 revienta con `pm2 jlist` (claves de env que solo
+  difieren en mayúsculas) — usar `JavaScriptSerializer`.
+- **Agotamiento de puertos efímeros**: desde el 14/11 Windows registra casi a
+  diario Tcpip 4266 (UDP) / 4231 (TCP) — sin puertos no hay DNS: WhatsApp
+  (`ENOTFOUND web.whatsapp.com`), X y los health checks fallan juntos hasta
+  reiniciar la PC. Quién los pierde todavía no se sabe: el supervisor ahora
+  revisa cada 5 min y loguea `Puertos efimeros agotados/en riesgo ... Top:
+  proceso(pid)=N [cmdline]` (el monitor lo mailea), y también al fallar Baileys.
 
 ## Segundo Cerebro (gestión de conocimiento personal)
 

@@ -188,6 +188,9 @@ describe("health monitor parsing", () => {
     expect(parseSupervisorLine("2026-10-20T18:16:46-03:00 Backend local colgado desde hace 181s (proceso vivo, /health no responde); forzando reinicio.")).toMatchObject({ kind: "backend_hung_restart", ts: "2026-10-20T21:16:46.000Z" });
     expect(parseSupervisorLine("2026-10-20T18:16:46-03:00 Agente no disponible; iniciando.")?.kind).toBe("agent_started");
     expect(parseSupervisorLine("2026-10-20T18:16:46-03:00 Reinicio planificado (deploy.ps1): backend=True agente=False")?.kind).toBe("planned_restart");
+    expect(parseSupervisorLine("2026-11-26T18:47:10-03:00 Puertos efimeros agotados: Windows reporto 1 evento(s) Tcpip 4266. UDP=16300 TCP=900. Top: python.exe(4242)=15000")?.kind).toBe("ports_exhausted");
+    expect(parseSupervisorLine("2026-11-26T18:47:10-03:00 Baileys sin respuesta en 127.0.0.1:8791 (timeout); se vuelve a chequear antes de recuperarlo.")?.kind).toBe("other");
+    expect(parseSupervisorLine("2026-11-26T18:47:10-03:00 Servicio Baileys (WhatsApp) no responde en 127.0.0.1:8791 (2 chequeos seguidos, refused); ejecutando start-pm2.ps1 para recuperarlo.")?.kind).toBe("baileys_recovery");
     expect(parseSupervisorLine("garbage")).toBeNull();
   });
 

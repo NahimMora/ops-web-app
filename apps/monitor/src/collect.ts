@@ -183,6 +183,7 @@ const SUPERVISOR_PATTERNS: [RegExp, SupervisorKind][] = [
   [/^Agente no disponible; iniciando/, "agent_started"],
   [/Baileys.*no responde|Fallo al recuperar el servicio Baileys/, "baileys_recovery"],
   [/^Error de supervision/, "supervisor_error"],
+  [/^Puertos efimeros (agotados|en riesgo)/, "ports_exhausted"],
 ];
 
 export function parseSupervisorLine(line: string): SupervisorLine | null {

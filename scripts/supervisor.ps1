@@ -57,7 +57,38 @@ $baileysLastRecoveryAttempt = $null
 # just Baileys - for hours when start-pm2.ps1 hung (observed 2026-09-06).
 # Running it as a job with a hard timeout means a stuck recovery can never
 # take the rest of this supervisor down with it.
-$BaileysRecoveryTimeoutSeconds = 200
+#
+# The job is NOT waited on any more: it's started and checked on the next
+# loop iterations. The old Wait-Job of up to 200s still froze backend/agent
+# supervision for that long - 2026-11-26 19:08 the backend hang was only
+# killed after 383s instead of 180s because the loop sat waiting on a
+# start-pm2.ps1 that never finished.
+$BaileysRecoveryTimeoutSeconds = 600
+$baileysJob = $null
+$baileysJobStartedAt = $null
+# A single slow /health is not "down": 2026-11-26 the service was connected
+# and logging the whole afternoon, but 22 single 4s timeouts each triggered a
+# full recovery. Connection refused (nothing listening) is acted on after 2
+# checks in a row; a timeout (alive but slow) only after 6 (~2 min).
+$BaileysHealthTimeoutSeconds = 8
+$BaileysRefusedChecksBeforeRecovery = 2
+$BaileysTimeoutChecksBeforeRecovery = 6
+$baileysFailStreak = 0
+
+# Ephemeral ports: Windows has logged UDP/TCP ephemeral-port exhaustion
+# (Tcpip events 4266/4231/4227) almost daily since 2026-11-14 - no DNS, no new
+# sockets, so WhatsApp, X and /health checks all fail together until a reboot.
+# Whatever leaks them is only visible WHILE it happens, so every 5 min this
+# checks for new such events / high usage and logs the top port owners.
+$PortCheckIntervalSeconds = 300
+$PortWarnThreshold = 10000   # of the 16384 in the default dynamic range
+$lastPortCheck = Get-Date
+
+# PM2 never rotates baileys-service-{out,error}-0.log (found at 124MB/251MB).
+$Pm2LogDir = Join-Path $env:USERPROFILE ".pm2\logs"
+$Pm2LogMaxBytes = 50MB
+$Pm2LogKeepBytes = 20MB
+$lastPm2LogCheck = (Get-Date).AddHours(-2)
 
 $AgentEntry = Join-Path $OpsRoot "dist\agent\main.js"
 $StateDir = Join-Path $OpsRoot "agent-state"
@@ -94,6 +125,86 @@ function Rotate-Log([string]$Path) {
     if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
     Move-Item -LiteralPath $Path -Destination $archive -Force
   }
+}
+
+# "ok", "refused" (nothing listening), "timeout" (alive but slow) or another
+# short reason - the distinction decides how long to wait before recovering.
+function Test-HttpHealth([string]$Url, [int]$TimeoutSec) {
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec $TimeoutSec
+    if ($r.StatusCode -eq 200) { return "ok" }
+    return "http_$($r.StatusCode)"
+  } catch {
+    $ex = $_.Exception
+    while ($ex -and -not ($ex -is [System.Net.WebException])) { $ex = $ex.InnerException }
+    if (-not $ex) { return $_.Exception.GetType().Name }
+    if ($ex.Response) { return "http_$([int]$ex.Response.StatusCode)" }
+    switch ($ex.Status) {
+      "ConnectFailure" { return "refused" }
+      "Timeout" { return "timeout" }
+      default { return [string]$ex.Status }
+    }
+  }
+}
+
+function Get-PortUsageSummary {
+  $udp = @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue)
+  $tcp = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -ge 49152 })
+  $top = @($udp + $tcp) | Group-Object OwningProcess | Sort-Object Count -Descending | Select-Object -First 5 | ForEach-Object {
+    $procId = [int]$_.Name
+    $cim = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
+    $hint = ""
+    if ($cim -and $cim.CommandLine) {
+      # Enough of the command line to tell which python/node it is.
+      $cmd = $cim.CommandLine
+      $hint = " [" + $cmd.Substring([Math]::Max(0, $cmd.Length - 70)) + "]"
+    }
+    "{0}({1})={2}{3}" -f $(if ($cim) { $cim.Name } else { "?" }), $procId, $_.Count, $hint
+  }
+  return [pscustomobject]@{ Udp = $udp.Count; Tcp = $tcp.Count; Top = ($top -join "; ") }
+}
+
+function Watch-EphemeralPorts {
+  $since = $script:lastPortCheck
+  $script:lastPortCheck = Get-Date
+  $events = @(Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Tcpip"; Id = 4227, 4231, 4266; StartTime = $since } -ErrorAction SilentlyContinue)
+  $usage = Get-PortUsageSummary
+  if ($events.Count -gt 0) {
+    $ids = ($events | ForEach-Object { $_.Id } | Sort-Object -Unique) -join ","
+    Write-SafeLog ("Puertos efimeros agotados: Windows reporto {0} evento(s) Tcpip {1}. UDP={2} TCP={3}. Top: {4}" -f $events.Count, $ids, $usage.Udp, $usage.Tcp, $usage.Top)
+  } elseif ($usage.Udp -ge $PortWarnThreshold -or $usage.Tcp -ge $PortWarnThreshold) {
+    Write-SafeLog ("Puertos efimeros en riesgo: UDP={0} TCP={1} (de 16384). Top: {2}" -f $usage.Udp, $usage.Tcp, $usage.Top)
+  }
+}
+
+# Keeps the last $Pm2LogKeepBytes of each oversized PM2 log in <log>.1 and
+# truncates the live file through `pm2 flush` (PM2 holds it open, so it can't
+# be moved on Windows). The flush runs with a deadline like every pm2 call.
+function Rotate-Pm2Logs {
+  if (-not (Test-Path -LiteralPath $Pm2LogDir)) { return }
+  $big = @(Get-ChildItem -LiteralPath $Pm2LogDir -Filter "baileys-service-*-0.log" -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt $Pm2LogMaxBytes })
+  if ($big.Count -eq 0) { return }
+  foreach ($file in $big) {
+    try {
+      $in = [System.IO.File]::Open($file.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+      try {
+        [void]$in.Seek([Math]::Max(0, $in.Length - $Pm2LogKeepBytes), [System.IO.SeekOrigin]::Begin)
+        $out = [System.IO.File]::Create("$($file.FullName).1")
+        try { $in.CopyTo($out) } finally { $out.Dispose() }
+      } finally { $in.Dispose() }
+    } catch {
+      Write-SafeLog ("No se pudo archivar {0}: {1}" -f $file.Name, $_.Exception.Message)
+      return
+    }
+  }
+  $flush = Start-Job -ScriptBlock { & pm2 flush baileys-service 2>&1 | Out-Null }
+  if (Wait-Job -Job $flush -Timeout 30) {
+    Write-SafeLog ("Logs de PM2 rotados ({0}); se conservan los ultimos {1}MB en *.log.1." -f (($big | ForEach-Object { "{0} {1:N0}MB" -f $_.Name, ($_.Length / 1MB) }) -join ", "), ($Pm2LogKeepBytes / 1MB))
+  } else {
+    Stop-Job -Job $flush -ErrorAction SilentlyContinue
+    Write-SafeLog "pm2 flush no respondio en 30s; los logs de PM2 quedan sin rotar por ahora."
+  }
+  Remove-Job -Job $flush -Force -ErrorAction SilentlyContinue
 }
 
 function Get-AgentProcesses {
@@ -186,21 +297,45 @@ while ($true) {
     }
 
     if ($BaileysEnabled) {
-      $baileysReady = $false
-      try {
-        $baileysHealth = Invoke-WebRequest -UseBasicParsing -Uri ("http://127.0.0.1:{0}/health" -f $BaileysPort) -TimeoutSec 4
-        # Any 200 means the process itself is up and answering - "ready" vs.
-        # "needs_auth"/"connecting" is a WhatsApp-session concern (needs a
-        # human for QR/pairing), not something restarting the process fixes.
-        # Only a connection failure (process/daemon not there) is this
-        # supervisor's job.
-        $baileysReady = $baileysHealth.StatusCode -eq 200
-      } catch { $baileysReady = $false }
+      # A recovery started on an earlier iteration: collect it or give up on
+      # it, never wait for it here.
+      if ($null -ne $baileysJob) {
+        if ($baileysJob.State -in @("Completed", "Failed", "Stopped")) {
+          Receive-Job -Job $baileysJob -ErrorAction SilentlyContinue | Out-Null
+          Remove-Job -Job $baileysJob -Force -ErrorAction SilentlyContinue
+          $baileysJob = $null
+        } elseif (((Get-Date) - $baileysJobStartedAt).TotalSeconds -ge $BaileysRecoveryTimeoutSeconds) {
+          Write-SafeLog ("start-pm2.ps1 no termino en {0}s; se corta (puede seguir corriendo en 2do plano)." -f $BaileysRecoveryTimeoutSeconds)
+          Stop-Job -Job $baileysJob -ErrorAction SilentlyContinue
+          Remove-Job -Job $baileysJob -Force -ErrorAction SilentlyContinue
+          $baileysJob = $null
+        }
+      }
 
-      if (-not $baileysReady) {
+      # Any 200 means the process itself is up and answering - "ready" vs.
+      # "needs_auth"/"connecting" is a WhatsApp-session concern (needs a
+      # human for QR/pairing), not something restarting the process fixes.
+      $baileysState = Test-HttpHealth ("http://127.0.0.1:{0}/health" -f $BaileysPort) $BaileysHealthTimeoutSeconds
+      if ($baileysState -eq "ok") {
+        if ($baileysFailStreak -gt 0 -and $null -eq $baileysLastRecoveryAttempt) {
+          Write-SafeLog ("Baileys volvio a responder solo tras {0} chequeo(s) fallido(s); no hizo falta recuperarlo." -f $baileysFailStreak)
+        }
+        $baileysFailStreak = 0
+        $baileysLastRecoveryAttempt = $null
+      } else {
+        $baileysFailStreak++
+        $needed = if ($baileysState -eq "refused") { $BaileysRefusedChecksBeforeRecovery } else { $BaileysTimeoutChecksBeforeRecovery }
+        if ($baileysFailStreak -eq 1) {
+          Write-SafeLog ("Baileys sin respuesta en 127.0.0.1:{0} ({1}); se vuelve a chequear antes de recuperarlo." -f $BaileysPort, $baileysState)
+        }
         $now = Get-Date
-        if ($null -eq $baileysLastRecoveryAttempt -or ((New-TimeSpan -Start $baileysLastRecoveryAttempt -End $now).TotalSeconds -ge $BaileysRecoveryCooldownSeconds)) {
-          Write-SafeLog "Servicio Baileys (WhatsApp) no responde en 127.0.0.1:$BaileysPort; ejecutando start-pm2.ps1 para recuperarlo."
+        $cooledDown = $null -eq $baileysLastRecoveryAttempt -or ((New-TimeSpan -Start $baileysLastRecoveryAttempt -End $now).TotalSeconds -ge $BaileysRecoveryCooldownSeconds)
+        if ($baileysFailStreak -ge $needed -and $null -eq $baileysJob -and $cooledDown) {
+          # Same wording as before on purpose: the Ops monitor counts real
+          # recoveries by matching "Baileys ... no responde".
+          Write-SafeLog ("Servicio Baileys (WhatsApp) no responde en 127.0.0.1:{0} ({1} chequeos seguidos, {2}); ejecutando start-pm2.ps1 para recuperarlo." -f $BaileysPort, $baileysFailStreak, $baileysState)
+          $usage = Get-PortUsageSummary
+          Write-SafeLog ("Puertos al fallar Baileys: UDP={0} TCP={1}. Top: {2}" -f $usage.Udp, $usage.Tcp, $usage.Top)
           $baileysLastRecoveryAttempt = $now
           try {
             $baileysJob = Start-Job -ScriptBlock {
@@ -210,20 +345,22 @@ while ($true) {
               # the monitor then reads as garbage).
               & $ScriptPath *>&1 | ForEach-Object { "$_" } | Add-Content -LiteralPath $LogPath -Encoding UTF8
             } -ArgumentList $BaileysStartScript, $SupervisorLog
-            if (Wait-Job -Job $baileysJob -Timeout $BaileysRecoveryTimeoutSeconds) {
-              Receive-Job -Job $baileysJob -ErrorAction SilentlyContinue | Out-Null
-            } else {
-              Write-SafeLog ("start-pm2.ps1 no termino en {0}s; se corta para no bloquear el supervisor (puede seguir corriendo en 2do plano)." -f $BaileysRecoveryTimeoutSeconds)
-              Stop-Job -Job $baileysJob -ErrorAction SilentlyContinue
-            }
-            Remove-Job -Job $baileysJob -Force -ErrorAction SilentlyContinue
+            $baileysJobStartedAt = $now
           } catch {
             Write-SafeLog ("Fallo al recuperar el servicio Baileys: " + $_.Exception.Message)
+            $baileysJob = $null
           }
         }
-      } else {
-        $baileysLastRecoveryAttempt = $null
       }
+
+      if (((Get-Date) - $lastPm2LogCheck).TotalSeconds -ge 3600) {
+        $lastPm2LogCheck = Get-Date
+        Rotate-Pm2Logs
+      }
+    }
+
+    if (((Get-Date) - $lastPortCheck).TotalSeconds -ge $PortCheckIntervalSeconds) {
+      Watch-EphemeralPorts
     }
 
     if ($null -eq $agentProcess -or $agentProcess.HasExited) {

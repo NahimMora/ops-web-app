@@ -35,6 +35,7 @@ Todos los comandos se validan en web y servidor, llevan idempotency key y se eje
 | Tipo | Función | Límite/estado |
 |---|---|---|
 | `xvideo.create_url` | procesa URL individual | espera hasta 4 h a `ready/failed` |
+| `x.resolve` | clave, publicado sí/no, id del post, nota | post de X sin confirmar; solo admin |
 | `xvideo.update` | título/caption | job existente |
 | `xvideo.share_test` | grupo de prueba | side effect, atención manual |
 | `xvideo.publish` | publicación multicanal | side effect, hasta 4 h |

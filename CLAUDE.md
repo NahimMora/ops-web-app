@@ -132,6 +132,8 @@ no alcanza con Node 18, que es lo que pide el backend para SU parte
 - **`deploy.ps1`** no reiniciaba nunca la tarea del supervisor, así que un
   cambio en `supervisor.ps1` no aplicaba hasta reiniciar la PC. Ahora la
   reinicia solo si ese archivo cambió en el pull.
+- **Alertas de X**: salen de `platforms.x.engine` en `/health`, una por
+  incidente (`docs/X_ENGINE.md`).
 - **Monitor y cupo diario de X**: `x_rate_limited` es esperado (X corta los
   posts del día y el backend descarta el resto, ver su CLAUDE.md "X: cupo
   diario...") y no se mailea ni cuenta como falla; los lotes

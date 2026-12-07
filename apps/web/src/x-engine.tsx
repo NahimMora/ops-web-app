@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getCommand } from "./api";
 import { Card, Empty, shortDate } from "./ui";
 import { postIdFrom } from "./x-post-id";
 
@@ -15,7 +16,10 @@ const POSTS: Record<string, string> = {
   retryable_failure: "No salió (se puede repetir)", permanent_failure: "No salió", rate_limited: "No salió: cupo", auth_required: "No salió: sesión",
 };
 
-type Run = (type: "x.resolve", payload: Record<string, unknown>) => Promise<unknown>;
+// .alert deja sus botones sin borde ni margen; estos dos no pueden confundirse.
+const BUTTON = { border: "1px solid currentColor", borderRadius: 8, padding: "8px 14px", marginRight: 16 };
+
+type Run = (type: "x.resolve", payload: Record<string, unknown>) => Promise<{ id: string } | null>;
 
 export function XEnginePanel({ engine, snapshots, run }: { engine: any; snapshots: Record<string, any>; run: Run }) {
   if (!engine) return null;
@@ -35,7 +39,7 @@ export function XEnginePanel({ engine, snapshots, run }: { engine: any; snapshot
       <div className="data-grid runtime-grid">
         {rows.map(([label, value]) => <div className="data-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
-      {engine.session?.check_error && <p className="alert warning">La última comprobación de la sesión no se pudo completar ({engine.session.check_error}).</p>}
+      {engine.session?.check_error && ["valid", "unverified"].includes(engine.session.state) && <p className="alert warning">La última comprobación de la sesión no se pudo completar ({engine.session.check_error}).</p>}
       {engine.incidents?.length > 0 && <h3 className="subheading">Incidentes abiertos</h3>}
       {engine.incidents?.map((i: any) => (
         <p key={i.id} className="alert warning">{i.code}: {i.message} · {i.count} trabajo(s) · desde {shortDate(i.opened_at)}</p>
@@ -62,29 +66,51 @@ export function XEnginePanel({ engine, snapshots, run }: { engine: any; snapshot
   );
 }
 
+/** "Local API 409: {"detail":"..."}" -> el detalle. */
+function reason(message: string | null): string {
+  return /"detail":"([^"]+)"/.exec(message ?? "")?.[1] ?? message ?? "El backend rechazó la respuesta";
+}
+
+/** El backend puede rechazar la respuesta (otro contenido, otra cuenta, todavía puede salir): hay que mostrar por qué. */
+async function refusal(id: string): Promise<string> {
+  for (let i = 0; i < 60; i++) {
+    const command = await getCommand(id).catch(() => null);
+    if (command?.completedAt) return command.status === "completed" ? "" : reason(command.errorMessage);
+    await new Promise((done) => setTimeout(done, 2000));
+  }
+  return "Sin respuesta de la PC; mirar la Cola de trabajos";
+}
+
 function Unresolved({ post, run }: { post: any; run: Run }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const postId = postIdFrom(link);
   const resolve = async (question: string, payload: Record<string, unknown>) => {
     if (!window.confirm(question)) return;
     setBusy(true);
-    try { await run("x.resolve", { key: post.key, ...payload }); } finally { setBusy(false); }
+    setProblem("");
+    const command = await run("x.resolve", { key: post.key, ...payload });
+    if (command) setProblem(await refusal(command.id));
+    setBusy(false);
   };
   return (
-    <div className="alert error">
+    <div className="alert error" style={{ display: "block" }}>
       <strong>{POSTS[post.state]}</strong> · {shortDate(post.submitted_at ?? post.updated_at)}
       <p>{post.text}</p>
       {post.url && <p><a href={post.url} target="_blank" rel="noreferrer">Post que salió en otra cuenta</a></p>}
-      <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Enlace del post en X" aria-label="Enlace del post en X" />
-      <button disabled={busy || !postId} onClick={() => void resolve("¿Confirmás que ese enlace es este post?", { published: true, postId, note: "Está en la cuenta" })}>Está publicado</button>
+      <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Enlace del post en X" aria-label="Enlace del post en X" style={{ marginBottom: 8 }} />
+      <button style={BUTTON} disabled={busy || !postId} onClick={() => void resolve("¿Confirmás que ese enlace es este post?", { published: true, postId, note: "Está en la cuenta" })}>Está publicado</button>
       <button
         className="danger-ghost"
+        style={BUTTON}
         disabled={busy}
         onClick={() => void resolve("¿Revisaste la cuenta y el post NO está? Se va a poder publicar de nuevo.", { published: false, note: "No está en la cuenta" })}
       >
         No salió
       </button>
+      {busy && <p>Comprobando en X…</p>}
+      {problem && <p role="alert">No se resolvió. {problem}</p>}
     </div>
   );
 }

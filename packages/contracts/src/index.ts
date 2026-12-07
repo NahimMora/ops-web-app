@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// Version of the local X engine API this panel and monitor understand.
+// tools/x_preflight.py in the backend repo compares it before a deploy.
+export const X_ENGINE_CONTRACT = 1;
+
 export const commandStatuses = [
   "queued", "claimed", "running", "completed", "partial_success",
   "completed_unverified", "waiting_manual_retry", "requires_attention", "failed", "cancelled",

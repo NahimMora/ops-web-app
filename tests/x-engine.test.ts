@@ -92,6 +92,52 @@ describe("monitor of the X engine", () => {
   });
 });
 
+describe("alerts with an X incident open", () => {
+  const broken = engine({ state: "auth_required", session: { state: "expired" }, incidents: [incident("auth", 12)] });
+  const done = { createdAt: at(0).toISOString(), finishedAt: at(0).toISOString() };
+  const ok = { success: 1, partial: 0, failed: 0 };
+  const job = (id: string, platforms: Record<string, unknown>, extra = {}): any => ({ id, type: "news_publish", status: "partial_success", ...done, platforms: { web: ok, ...platforms }, ...extra });
+  const event = (source: string, message: string, extra = {}): any => ({ id: message, ts: at(0).toISOString(), source, level: "error", message, ...extra });
+
+  it("sends one mail for a problem shared by both projects, however many jobs and events it produced", () => {
+    const newJobs = Array.from({ length: 12 }, (_, n) => job(`j${n}`, { x: { success: 0, partial: 0, failed: 1, errorCode: "session_not_authenticated", engineIncident: true } }));
+    const newEvents = ["opened", "persists"].map((step) => event("x_engine", `x incident ${step}: auth`, { incidentId: "xinc_1" }));
+    let { state, alert } = pass(emptyState(), broken, 0, { newJobs, newEvents });
+    expect(alert?.text.match(/^.*X.*$/gm)?.filter((line) => line.includes("sesion vencio"))).toHaveLength(1);
+    expect(alert?.text).not.toContain("news_publish");
+    for (let m = 5; m < 600; m += 5) {
+      const later = [job(`later${m}`, { x: { success: 0, partial: 0, failed: 1, errorCode: "session_not_authenticated", engineIncident: true } })];
+      ({ state, alert } = pass(state, broken, m, { newJobs: later }));
+      expect(alert).toBeNull();
+    }
+  });
+
+  const problems: [string, Partial<Snapshot>, Record<string, unknown>, RegExp][] = [
+    ["backend down", { backend: { ok: false, platforms: {} } }, {}, /backend/i],
+    ["agent down", { agentRunning: false }, {}, /agente/i],
+    ["supervisor stopped", { supervisorTask: "Ready" }, {}, /Local Agent/],
+    ["panel down", { panel: { ok: false } }, {}, /panel/i],
+    ["disk full", { diskFreeGb: 1 }, {}, /disco/i],
+    ["WhatsApp without login", { backend: { ok: true, status: "running", platforms: { whatsapp: { workerStatus: "running", browserConnected: null, needsAuth: true } } } }, {}, /WhatsApp.*login/],
+    ["X worker stopped", { backend: { ok: true, status: "running", platforms: { x: { workerStatus: "stopped", browserConnected: null, needsAuth: false, engine: toXEngine(engine()) } } } }, {}, /X: runtime/],
+    ["Baileys error event", {}, { newEvents: [event("whatsapp", "baileys service unreachable")] }, /baileys/],
+    ["WordPress failure", {}, { newJobs: [job("w", { web: { success: 0, partial: 0, failed: 1, errorCode: "wp_500", errorMessage: "WordPress 500" } })] }, /WordPress 500/],
+    ["Instagram failure next to an X incident", {}, { newJobs: [job("i", { instagram: { success: 0, partial: 0, failed: 1, errorCode: "ig_token", errorMessage: "token vencido" }, x: { success: 0, partial: 0, failed: 1, errorCode: "session_not_authenticated", engineIncident: true } })] }, /token vencido/],
+    ["video download failure", {}, { newJobs: [job("v", {}, { type: "x_video_process", status: "failed", errorCode: "download_blocked", errorMessage: "not a bot", platforms: {} })] }, /not a bot/],
+  ];
+  it.each(problems)("still mails: %s", (_name, snapshot, extra, expected) => {
+    let { state } = pass(emptyState(), broken, 0); // X already mailed
+    const texts: string[] = [];
+    for (let m = 5; m <= 20; m += 5) {
+      const result = evaluate({ state, snapshot: { ...snap(broken, m), ...snapshot }, now: at(m), newJobs: [], newEvents: [], newSupervisorLines: [], baseline: false, ...(m === 5 ? extra : {}) });
+      state = result.state;
+      if (result.alert) texts.push(result.alert.text.split("ESTADO ACTUAL")[0]!);
+    }
+    expect(texts.join(" ")).toMatch(expected);
+    expect(texts.join(" ")).not.toContain("SIGUE ABIERTO");
+  });
+});
+
 describe("resolving X posts from Ops", () => {
   it("accepts an id only together with published", () => {
     expect(() => parseCommandPayload("x.resolve", { key: "k", published: true, note: "esta" })).toThrow();
@@ -117,7 +163,7 @@ describe("resolving X posts from Ops", () => {
   it("shows state, links and the posts to resolve", () => {
     const posts = [{ key: "a", text: "Nota", state: "published", url: "https://x.com/i/web/status/1", updated_at: at(0).toISOString() }];
     const html = renderToStaticMarkup(createElement(XEnginePanel, {
-      engine: engine({ uncertain: 1, incidents: [incident("uncertain", 1, "x_timeout_after_send")] }), run: async () => {},
+      engine: engine({ uncertain: 1, incidents: [incident("uncertain", 1, "x_timeout_after_send")] }), run: async () => null,
       snapshots: { "x.posts": { payload: posts }, "x.unresolved": { payload: [{ key: "b", text: "Duda", state: "uncertain" }] } },
     }));
     for (const text of ["HTTP (sin navegador)", "Válida", "Ver en X", "Duda", "No salió", "x_timeout_after_send"]) expect(html).toContain(text);

@@ -217,6 +217,7 @@ export function commandLabel(type: string) {
     "news.clear_cache": "Vaciar noticias",
     "news.publish": "Publicar noticias",
     "publish.clear": "Limpiar historial de publicación",
+    "x.resolve": "Resolver post de X",
     "automation.start": "Iniciar automatización",
     "automation.stop": "Detener automatización",
     "automation.restart": "Reiniciar automatización",
@@ -336,7 +337,8 @@ export function computeOpsAlerts(dashboard: any, snapshots: SnapshotMap): OpsAle
   const alerts: OpsAlert[] = [];
   const status = snapshots["automation.status"]?.payload ?? {};
   const runtimeStatus = String(status?.status ?? "unknown");
-  if (!["running", "healthy"].includes(runtimeStatus)) {
+  // needs_auth/degraded means running with one platform in trouble, named below.
+  if (!["running", "healthy", "needs_auth", "degraded"].includes(runtimeStatus)) {
     alerts.push({ id: "runtime-stopped", tone: "warning", message: "La automatización local (WhatsApp/X) está detenida." });
   }
 
@@ -345,7 +347,11 @@ export function computeOpsAlerts(dashboard: any, snapshots: SnapshotMap): OpsAle
     const platform = platforms?.[key];
     if (!platform) continue;
     const label = PLATFORM_LABELS[key];
-    if (platform.needs_auth) {
+    const unresolved = Number(platform.engine?.uncertain ?? 0) + Number(platform.engine?.wrong_account ?? 0);
+    if (unresolved) alerts.push({ id: "x-unresolved", tone: "critical", message: `X: ${unresolved} post(s) sin resolver. No se reintentan solos; revise Automatización > Motor de X.` });
+    if (platform.engine?.transport === "http" && platform.needs_auth) {
+      alerts.push({ id: `${key}-needs-auth`, tone: "critical", message: "X no puede publicar: la sesión o la cuenta necesitan atención. Detalle en Automatización > Motor de X." });
+    } else if (platform.needs_auth) {
       alerts.push({ id: `${key}-needs-auth`, tone: "critical", message: `${label} necesita reautenticación manual (escanear QR/iniciar sesión) para poder publicar.` });
     } else if (["error", "degraded"].includes(String(platform.worker_status))) {
       alerts.push({

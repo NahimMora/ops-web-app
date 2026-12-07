@@ -19,6 +19,7 @@ import {
   retryCommand,
   setupTotp,
 } from "./api";
+import { XEnginePanel } from "./x-engine";
 import { ManualNews, Prepared, Scrapers, WhatsAppSelector, WordPressShare, normalizeGroups } from "./content";
 import {
   AlertBanner,
@@ -299,7 +300,8 @@ function Automation({ snapshots, run }: { snapshots: Record<string, any>; run: R
   const jobs = normalizeItems(snapshots["automation.jobs"]?.payload);
   const pendingPayload = snapshots["instagram.pending"]?.payload;
   const pending = normalizeItems(pendingPayload?.pending ?? pendingPayload);
-  const platforms = status?.platforms ?? {};
+  // The X engine has its own card below.
+  const platforms = Object.fromEntries(Object.entries<any>(status?.platforms ?? {}).map(([name, platform]) => [name, { ...platform, engine: undefined }]));
   const queues = { whatsapp: status?.wpp_queues ?? {}, x: status?.x_queues ?? {} };
   const runtimeStatus = String(status?.status ?? "unknown");
   const runtimeRunning = ["running", "healthy"].includes(runtimeStatus);
@@ -340,6 +342,8 @@ function Automation({ snapshots, run }: { snapshots: Record<string, any>; run: R
           <TechnicalDetails value={{ platforms, queues }} />
         </Card>
       </section>
+
+      <XEnginePanel engine={status?.platforms?.x?.engine} snapshots={snapshots} run={run} />
 
       <Card
         title="Trabajos locales"

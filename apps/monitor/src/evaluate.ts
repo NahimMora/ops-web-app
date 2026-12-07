@@ -3,7 +3,15 @@
 // next state and what (if anything) should be mailed. No I/O, so the rules
 // can be tested without a backend, a Gmail account, or Windows.
 
-export interface PlatformHealth { workerStatus: string; browserConnected: boolean | null; needsAuth: boolean }
+export interface PlatformHealth { workerStatus: string; browserConnected: boolean | null; needsAuth: boolean; engine?: XEngine }
+// What the backend's X engine says about itself (/health platforms.x.engine).
+// It already groups failures into incidents, so X alerts come from here and
+// not from every job or event a single problem produces.
+export interface XIncident { id: string; cause: string; code: string; message: string; count: number; openedAt: string }
+export interface XEngine {
+  state: string; transport: string; session: string; pending: number; uncertain: number; wrongAccount: number;
+  limits: { scope: string; until: string; source: string }[]; incidents: XIncident[];
+}
 export interface Snapshot {
   at: string;
   backend: { ok: boolean; status?: string; queueDepth?: number; platforms: Record<string, PlatformHealth>; error?: string };
@@ -14,8 +22,8 @@ export interface Snapshot {
   supervisorTask: string | null;
   diskFreeGb: number | null;
 }
-export interface BackendEvent { id: string; ts: string; source: string; level: string; message: string; jobId?: string; errorCode?: string; detail?: string }
-export interface PlatformOutcome { success: number; partial: number; failed: number; errorCode?: string; errorMessage?: string }
+export interface BackendEvent { id: string; ts: string; source: string; level: string; message: string; jobId?: string; errorCode?: string; detail?: string; incidentId?: string }
+export interface PlatformOutcome { success: number; partial: number; failed: number; errorCode?: string; errorMessage?: string; engineIncident?: boolean }
 export interface JobRecord {
   id: string; type: string; status: string; createdAt: string; finishedAt: string;
   errorCode?: string; errorMessage?: string; title?: string; platforms: Record<string, PlatformOutcome>;
@@ -29,7 +37,7 @@ export interface Failure { ts: string; signature: string; text: string; category
 
 export interface MonitorState {
   version: 1;
-  conditions: Record<string, { since: string; consecutive: number; notified: boolean; detail: string }>;
+  conditions: Record<string, { since: string; consecutive: number; notified: boolean; detail: string; mailedAt?: string }>;
   lastEventTs?: string;
   supervisorLogOffset?: number;
   jobs: Record<string, JobRecord>;
@@ -57,7 +65,9 @@ const suppressionMs = (signature: string) => (signature.startsWith("sup:") ? HOU
 // few seconds (see supervisor.log), and a deploy restarts things on purpose;
 // neither should send a "service down" mail.
 const REQUIRED_CONSECUTIVE: Record<string, number> = { backend: 2, agent: 2, panel: 3, supervisor: 1, disk: 1 };
-const requiredFor = (key: string) => REQUIRED_CONSECUTIVE[key] ?? 2;
+const requiredFor = (key: string) => (key.startsWith("x:temporary:") ? 6 : key.startsWith("x:") ? 1 : REQUIRED_CONSECUTIVE[key] ?? 2);
+// X problems wait for a person, so they are repeated once a day until solved.
+const X_REMINDER_MS = 24 * HOUR;
 // After a PC reboot (supervisor task starts again) or a deploy.ps1 restart,
 // the supervisor brings backend/agent/Baileys back up in sequence, and the
 // backend's WhatsApp worker logs "baileys service unreachable" every ~4s until
@@ -103,6 +113,37 @@ export function normalizeMessage(text: string): string {
   return text.toLowerCase().replace(/[^\s:]*\d[^\s:]*/g, "#").replace(/\s+/g, " ").trim().slice(0, 140);
 }
 
+const X_SESSION: Record<string, string> = {
+  missing: "no hay una sesion guardada (tools/x_smoke.py --sesion)",
+  unreadable: "la sesion guardada no se puede descifrar con este usuario de Windows",
+  expired: "la sesion vencio: guardarla de nuevo",
+  restricted: "X restringio la cuenta: revisarla a mano",
+  wrong_account: "la sesion es de otra cuenta",
+};
+// The network or X's servers: usually fixes itself, so it only pages after 30
+// minutes open. The daily quota never pages unless it outlasts a whole day.
+const X_TEMPORARY = new Set(["network", "provider", "endpoint_limit", "media_limit"]);
+const X_QUOTA_EXPECTED_MS = 36 * HOUR;
+
+function xProblems(p: XEngine, at: string): Record<string, string> {
+  const problems: Record<string, string> = {};
+  const account = p.incidents.filter((i) => i.cause === "auth" || i.cause === "account");
+  const affected = (count: number) => `${count} trabajo(s) afectado(s)`;
+  if (p.state === "auth_required" && !p.wrongAccount) {
+    const why = X_SESSION[p.session] ?? account[0]?.message ?? "la cuenta necesita atencion";
+    problems["x:session"] = `X: no se publica, ${why}${account.length ? ` - ${affected(account.reduce((n, i) => n + i.count, 0))}` : ""}.`;
+  }
+  if (p.wrongAccount) problems["x:wrong_account"] = `X: ${p.wrongAccount} post(s) salieron en OTRA cuenta. No se publica nada mas hasta resolverlo en Ops > Automatizacion.`;
+  if (p.uncertain) problems["x:uncertain"] = `X: ${p.uncertain} post(s) sin confirmar: no se reintentan. Mirar la cuenta y resolverlos en Ops > Automatizacion.`;
+  for (const i of p.incidents) {
+    if (i.cause === "uncertain" || account.includes(i)) continue;
+    if (i.cause === "quota" && Date.parse(at) - Date.parse(i.openedAt) < X_QUOTA_EXPECTED_MS) continue;
+    const kind = X_TEMPORARY.has(i.cause) ? "temporary" : "incident";
+    problems[`x:${kind}:${i.id}`] = `X: ${i.cause === "quota" ? "el cupo sigue agotado despues de mas de un dia" : `${i.code} - ${i.message}`} - ${affected(i.count)}.`;
+  }
+  return problems;
+}
+
 function problemsFor(snap: Snapshot): Record<string, string> {
   const problems: Record<string, string> = {};
   if (!snap.backend.ok) {
@@ -110,6 +151,9 @@ function problemsFor(snap: Snapshot): Record<string, string> {
   } else {
     for (const [name, p] of Object.entries(snap.backend.platforms)) {
       const label = platformLabel(name);
+      // No browser behind the HTTP transport: the engine itself says what's wrong.
+      if (p.engine?.transport === "http" && p.workerStatus === "running") { Object.assign(problems, xProblems(p.engine, snap.at)); continue; }
+      if (p.engine) Object.assign(problems, xProblems({ ...p.engine, state: "" }, snap.at));
       if (p.needsAuth) problems[`platform:${name}`] = `${label}: la sesion necesita login/QR.`;
       else if (p.workerStatus === "needs_intervention") problems[`platform:${name}`] = `${label}: worker en needs_intervention (circuit breaker abierto) - reiniciar el runtime desde Ops.`;
       else if (p.workerStatus !== "running") problems[`platform:${name}`] = `${label}: runtime en estado "${p.workerStatus}" - no se publica hasta iniciarlo desde Ops.`;
@@ -127,7 +171,8 @@ function problemsFor(snap: Snapshot): Record<string, string> {
 // stops posting to X for the day) - it's not something anyone needs to be
 // mailed about. errorCode can hold several codes ("a,b") when the platform's
 // items failed for different reasons; only an all-quota failure is ignored.
-const isQuotaOnly = (name: string, o: PlatformOutcome) => name === "x" && !!o.errorCode && o.errorCode.split(",").every((c) => c === "x_rate_limited");
+// Same when every failed item belongs to an open X incident: that one mails.
+const isQuotaOnly = (name: string, o: PlatformOutcome) => name === "x" && (o.engineIncident === true || (!!o.errorCode && o.errorCode.split(",").every((c) => c === "x_rate_limited")));
 
 // The source post simply has no video (deleted, private, not a video): the
 // backend skips it and nothing on our side can change that.
@@ -198,6 +243,7 @@ export function jobFailure(job: JobRecord): Failure | null {
 
 const ALERT_WARNING = /watchdog|needs_intervention|interrupted|stale jobs/i;
 export function eventFailure(event: BackendEvent): Failure | null {
+  if (event.source === "x_engine" && event.incidentId) return null; // see xProblems
   if (event.level !== "error" && !(event.level === "warning" && ALERT_WARNING.test(event.message))) return null;
   const text = [`${event.source}: ${event.message}`, event.errorCode, event.detail].filter(Boolean).join(" - ").slice(0, 400);
   return { ts: event.ts, signature: `event:${event.source}:${normalizeMessage(event.message)}`, text, category: "event" };
@@ -239,11 +285,17 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
   for (const [key, detail] of Object.entries(problems)) {
     const cond = state.conditions[key] ?? { since: nowIso, consecutive: 0, notified: false, detail };
     cond.consecutive += 1; cond.detail = detail;
-    if (!cond.notified && cond.consecutive >= requiredFor(key)) { down.push(`${detail} (desde ${formatLocal(cond.since)})`); cond.notified = true; }
+    const remind = cond.notified && key.startsWith("x:") && now.getTime() - Date.parse(cond.mailedAt ?? cond.since) >= X_REMINDER_MS;
+    if ((!cond.notified && cond.consecutive >= requiredFor(key)) || remind) {
+      down.push(`${remind ? "[SIGUE ABIERTO] " : ""}${detail} (desde ${formatLocal(cond.since)})`);
+      cond.notified = true; cond.mailedAt = nowIso;
+    }
     state.conditions[key] = cond;
   }
   for (const [key, cond] of Object.entries(state.conditions)) {
     if (problems[key]) continue;
+    // Backend down = X unknown, not recovered.
+    if (key.startsWith("x:") && !snap.backend.ok) continue;
     if (cond.notified) recovered.push(`${cond.detail.replace(/\.$/, "")} -> se recupero (estuvo mal ${formatDuration(now.getTime() - Date.parse(cond.since))}).`);
     delete state.conditions[key];
   }
@@ -409,11 +461,18 @@ export function buildReport(state: MonitorState, snap: Snapshot, since: Date, no
   return { subject, text: lines.join("\n") };
 }
 
+const X_STATE: Record<string, string> = { idle: "sin trabajos", working: "publicando", unverified: "sesion sin validar", limited: "con limite", degraded: "con fallas", auth_required: "sin autenticacion" };
+function xStatus(e: XEngine): string {
+  const limit = e.limits.find((l) => l.scope === "post") ?? e.limits[0];
+  const until = limit ? `, ${limit.source === "provider" ? "X informo un limite" : "pausa propia"} hasta ${formatLocal(limit.until)}` : "";
+  return `, motor ${e.transport}: ${X_STATE[e.state] ?? e.state}${until}${e.pending ? `, ${e.pending} en curso` : ""}${e.uncertain ? `, ${e.uncertain} sin confirmar` : ""}`;
+}
+
 export function statusBlock(snap: Snapshot): string {
   const yesNo = (v: boolean | null) => (v === null ? "desconocido" : v ? "OK" : "CAIDO");
   const lines = ["ESTADO ACTUAL",
     `  Backend local:   ${snap.backend.ok ? `OK (${snap.backend.status ?? "?"}, cola ${snap.backend.queueDepth ?? "?"})` : "CAIDO"}`];
-  for (const [name, p] of Object.entries(snap.backend.platforms)) lines.push(`  ${platformLabel(name).padEnd(16)} ${p.workerStatus}${p.needsAuth ? ", necesita login" : ""}${p.browserConnected === false ? ", navegador desconectado" : ""}`);
+  for (const [name, p] of Object.entries(snap.backend.platforms)) lines.push(`  ${platformLabel(name).padEnd(16)} ${p.workerStatus}${p.needsAuth ? ", necesita login" : ""}${p.browserConnected === false ? ", navegador desconectado" : ""}${p.engine ? xStatus(p.engine) : ""}`);
   lines.push(`  Agente Ops:      ${yesNo(snap.agentRunning)}`, `  Supervisor:      ${snap.supervisorTask ?? "desconocido"}`, `  Panel Hostinger: ${yesNo(snap.panel.ok)}`);
   if (snap.diskFreeGb !== null) lines.push(`  Disco libre:     ${snap.diskFreeGb.toFixed(1)} GB`);
   return lines.join("\n");

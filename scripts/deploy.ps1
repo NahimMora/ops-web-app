@@ -168,6 +168,14 @@ if ((Test-Path -LiteralPath $RemotionDir) -and (($backendChanged -match "backend
 
 if ($backendChanged) {
   Section "Reiniciando backend"
+  # Cutting an X post halfway is safe (it is never repeated) but leaves it
+  # "uncertain" until a person checks the account: give it up to 2 minutes.
+  for ($i = 0; $i -lt 24; $i++) {
+    try { $pending = (Invoke-RestMethod "http://127.0.0.1:8000/health" -TimeoutSec 5).platforms.x.engine.pending } catch { $pending = 0 }
+    if (-not $pending) { break }
+    if ($i -eq 0) { Write-Host "  Esperando $pending publicacion(es) de X en curso..." -ForegroundColor Yellow }
+    Start-Sleep -Seconds 5
+  }
   Stop-MatchingProcess -CommandLinePattern "*uvicorn main:app*" -Label "backend"
 }
 

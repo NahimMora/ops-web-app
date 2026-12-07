@@ -47,6 +47,12 @@ export const commandPayloadSchemas = {
   "automation.restart": z.object({}).strict(),
   "automation.job.cancel": z.object({ jobId: z.string().min(1).max(128) }).strict(),
   "automation.jobs.clear": z.object({}).strict(),
+  // A person looked at the X account and says what happened with a post the
+  // engine could not confirm. The backend verifies the id and audits it.
+  "x.resolve": z.object({
+    key: z.string().min(1).max(300), published: z.boolean(),
+    postId: z.string().regex(/^[0-9]{1,19}$/).optional(), note: z.string().trim().min(3).max(400),
+  }).strict().refine((p) => p.published === Boolean(p.postId), "postId va solo con published"),
   "instagram.pending.retry": z.object({ pendingId: z.string().min(1).max(256) }).strict(),
   "instagram.pending.delete": z.object({ pendingId: z.string().min(1).max(256) }).strict(),
   "whatsapp.groups.extract": z.object({}).strict(),
@@ -122,7 +128,7 @@ export interface SnapshotRecord extends SnapshotInput {
 export function requiredCapability(type: CommandType): string {
   if (type.startsWith("scraper.")) return "scraping";
   if (type.startsWith("xvideo.")) return type === "xvideo.export_r2" ? "r2-video" : "video";
-  if (type.startsWith("automation.") || type.startsWith("instagram.") || type.startsWith("whatsapp.")) return "automation";
+  if (type.startsWith("automation.") || type.startsWith("x.") || type.startsWith("instagram.") || type.startsWith("whatsapp.")) return "automation";
   if (type.startsWith("wordpress.")) return "wordpress";
   if (type.startsWith("news.") || type.startsWith("publish.")) return "publishing";
   return "core";
@@ -130,6 +136,7 @@ export function requiredCapability(type: CommandType): string {
 export function resourceKeyFor(type: CommandType, payload: Record<string, unknown>): string | null {
   if (type.startsWith("whatsapp.")) return "whatsapp:profile_default";
   if (["automation.start", "automation.stop", "automation.restart"].includes(type)) return "automation:runtime";
+  if (type === "x.resolve") return `x-post:${String(payload.key)}`.slice(0, 190);
   if (type === "xvideo.create_upload") return `video-upload:${String(payload.uploadId)}`;
   if (type.startsWith("xvideo.")) return `video:${String(payload.jobId ?? "pipeline")}`;
   if (type === "news.publish" || type === "wordpress.share") {
@@ -154,5 +161,5 @@ export function resourceKeyFor(type: CommandType, payload: Record<string, unknow
   return null;
 }
 export function hasExternalSideEffect(type: CommandType): boolean {
-  return ["news.publish", "wordpress.share", "xvideo.publish", "xvideo.batch.publish", "xvideo.share_test", "instagram.pending.retry", "whatsapp.group_set.save"].includes(type);
+  return ["news.publish", "wordpress.share", "xvideo.publish", "xvideo.batch.publish", "xvideo.share_test", "x.resolve", "instagram.pending.retry", "whatsapp.group_set.save"].includes(type);
 }

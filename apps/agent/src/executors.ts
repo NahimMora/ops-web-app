@@ -59,6 +59,8 @@ export async function executeCommand(command: CommandRecord, api: LocalApi, cont
     case "news.save": return ok(await api.post("/api/news/save", p.items, 5 * 60_000));
     case "news.clear_cache": return ok(await api.delete("/api/news/clear-cache"));
     case "publish.clear": return ok(await api.post("/api/publish/jobs/clear"));
+    // The command id ties the backend's audit to the Ops user who decided it.
+    case "x.resolve": return ok(await api.post(`/api/x-engine/posts/${encodeURIComponent(p.key)}/resolve`, { published: p.published, post_id: p.postId ?? null, note: `${p.note} [Ops ${context.traceId}]` }, 3 * 60_000));
     case "automation.start": return ok(await api.post("/api/automation/start"));
     case "automation.stop": return ok(await api.post("/api/automation/stop"));
     case "automation.restart": return ok(await api.post("/api/automation/restart", {}, 5 * 60_000));

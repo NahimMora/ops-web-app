@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { open, readFile, stat, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { BackendEvent, JobRecord, PlatformHealth, PlatformOutcome, Snapshot, SupervisorKind, SupervisorLine } from "./evaluate.js";
+import type { BackendEvent, JobRecord, PlatformHealth, PlatformOutcome, Snapshot, SupervisorKind, SupervisorLine, XEngine } from "./evaluate.js";
 import { isTerminal } from "./evaluate.js";
 
 const run = promisify(execFile);
@@ -40,6 +40,17 @@ async function windowsProbe(agentEntry: string): Promise<{ agentRunning: boolean
   }
 }
 
+export function toXEngine(raw: unknown): XEngine | undefined {
+  const e = asRecord(raw);
+  if (!str(e.state)) return undefined;
+  return {
+    state: String(e.state), transport: String(e.transport), session: str(asRecord(e.session).state) ?? "unknown",
+    pending: num(e.pending), uncertain: num(e.uncertain), wrongAccount: num(e.wrong_account),
+    limits: listOf(e.limits, "limits").map((l) => ({ scope: String(l.scope), until: String(l.until), source: String(l.source) })),
+    incidents: listOf(e.incidents, "incidents").map((i) => ({ id: String(i.id), cause: String(i.cause), code: String(i.code), message: String(i.message ?? ""), count: num(i.count), openedAt: String(i.opened_at) })),
+  };
+}
+
 export async function collectSnapshot(opts: { localApiUrl: string; serverUrl: string; agentEntry: string; diskPath: string }): Promise<Snapshot> {
   const [health, panel, probe, disk] = await Promise.all([
     getJson(`${opts.localApiUrl}/health`, 15_000),
@@ -52,7 +63,7 @@ export async function collectSnapshot(opts: { localApiUrl: string; serverUrl: st
   for (const [name, raw] of Object.entries(asRecord(body.platforms))) {
     const p = asRecord(raw);
     if (p.enabled === false) continue;
-    platforms[name] = { workerStatus: String(p.worker_status ?? "unknown"), browserConnected: typeof p.browser_connected === "boolean" ? p.browser_connected : null, needsAuth: p.needs_auth === true };
+    platforms[name] = { workerStatus: String(p.worker_status ?? "unknown"), browserConnected: typeof p.browser_connected === "boolean" ? p.browser_connected : null, needsAuth: p.needs_auth === true, engine: toXEngine(p.engine) };
   }
   return {
     at: new Date().toISOString(),
@@ -72,6 +83,9 @@ const listOf = (raw: any, key: string): any[] => {
   return Array.isArray(inner) ? inner : inner && typeof inner === "object" ? Object.values(inner) : [];
 };
 
+// X did not even try because of something that has its own alert.
+const X_COVERED = new Set(["x_rate_limited", "x_endpoint_limited", "x_media_limited", "x_duplicate_of_unresolved"]);
+
 export function toJobRecord(raw: any): JobRecord | null {
   const job = asRecord(raw);
   const id = str(job.job_id); const status = str(job.status);
@@ -84,7 +98,7 @@ export function toJobRecord(raw: any): JobRecord | null {
       platforms[name] = { success: num(v.items_success), partial: num(v.items_partial_success), failed: num(v.items_failed), errorCode: str(v.error_code), errorMessage: str(v.error_message) };
     } else if (str(v.status)) {
       const s = String(v.status);
-      platforms[name] = { success: ["success", "completed", "posted"].includes(s) ? 1 : 0, partial: s === "partial_success" ? 1 : 0, failed: s === "failed" ? 1 : 0, errorCode: str(v.error_code), errorMessage: str(v.error_message) };
+      platforms[name] = { success: ["success", "completed", "posted"].includes(s) ? 1 : 0, partial: s === "partial_success" ? 1 : 0, failed: s === "failed" ? 1 : 0, errorCode: str(v.error_code), errorMessage: str(v.error_message), ...(str(v.incident_id) || X_COVERED.has(String(v.error_code)) ? { engineIncident: true } : {}) };
     }
   }
   const global = asRecord(asRecord(job.platform_results).global);
@@ -114,7 +128,7 @@ export async function readEventsSince(dataDir: string, sinceTs: string | undefin
     for (const raw of listOf(await readJsonFile(join(dataDir, file)), "events")) {
       const e = asRecord(raw); const ts = str(e.ts);
       if (!ts || (sinceTs && ts <= sinceTs)) continue;
-      events.push({ id: str(e.event_id) ?? ts, ts, source: str(e.source) ?? "?", level: str(e.level) ?? "info", message: str(e.message) ?? "", jobId: str(e.job_id), errorCode: str(e.error_code), detail: str(e.error) ?? str(e.detail) ?? str(e.reason) });
+      events.push({ id: str(e.event_id) ?? ts, ts, source: str(e.source) ?? "?", level: str(e.level) ?? "info", message: str(e.message) ?? "", jobId: str(e.job_id), errorCode: str(e.error_code), detail: str(e.error) ?? str(e.detail) ?? str(e.reason), incidentId: str(e.incident_id) });
     }
   }
   return events.sort((a, b) => a.ts.localeCompare(b.ts));
@@ -152,10 +166,13 @@ export async function enrichJobsFromItems(jobs: JobRecord[], dataDir: string): P
     // First message seen per platform and code, so a real failure's text wins
     // over the "skipped because Web had no URL" one when a platform has both.
     const messages: Record<string, Map<string, string>> = {};
+    // A code with an incident covers the rest of the batch, skipped for the same reason.
+    const covered = new Set(X_COVERED);
     for (const item of Array.isArray(record.items) ? record.items : []) {
       for (const [name, result] of Object.entries(asRecord(asRecord(item).platform_results))) {
         const r = asRecord(result);
         if (r.status !== "failed") continue;
+        if (name === "x" && str(r.incident_id)) covered.add(str(r.error_code) ?? "");
         const byCode = (messages[name] ??= new Map());
         const code = str(r.error_code) ?? "";
         if (!byCode.has(code) || !byCode.get(code)) byCode.set(code, str(r.error_message) ?? "");
@@ -165,6 +182,7 @@ export async function enrichJobsFromItems(jobs: JobRecord[], dataDir: string): P
       const byCode = messages[name];
       if (outcome.failed <= 0 || !byCode?.size) continue;
       const codes = [...byCode.keys()].filter(Boolean).sort();
+      if (name === "x" && codes.length && codes.every((code) => covered.has(code))) outcome.engineIncident = true;
       if (!outcome.errorCode && codes.length) outcome.errorCode = codes.join(",");
       if (!outcome.errorMessage) {
         const preferred = [...byCode.entries()].find(([code, message]) => code !== DEPENDENCY_CODE && message) ?? [...byCode.entries()].find(([, message]) => message);

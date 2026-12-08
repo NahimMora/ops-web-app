@@ -19,6 +19,8 @@ import {
   retryCommand,
   setupTotp,
 } from "./api";
+import { InstagramQueue } from "./instagram-queue";
+import { linkedNote } from "./linked-note";
 import { ManualNews, Prepared, Scrapers, WhatsAppSelector, WordPressShare, normalizeGroups } from "./content";
 import {
   AlertBanner,
@@ -86,7 +88,7 @@ function navGroupsForRole(role: string | undefined): Array<{ title: string; item
 export function App() {
   const [user, setUser] = useState<any>(null);
   const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<Tab>("dashboard");
+  const [tab, setTab] = useState<Tab>(linkedNote() ? "automation" : "dashboard");
   const [dashboard, setDashboard] = useState<any>(null);
   const [commands, setCommands] = useState<CommandRecord[]>([]);
   const [error, setError] = useState("");
@@ -341,6 +343,8 @@ function Automation({ snapshots, run }: { snapshots: Record<string, any>; run: R
         </Card>
       </section>
 
+      <InstagramQueue snapshot={snapshots["instagram.queue"]} run={run} />
+
       <Card
         title="Trabajos locales"
         eyebrow="Automatización"
@@ -414,7 +418,7 @@ function InstagramPendingCard({ item, run }: { item: ContentItem; run: RunComman
           <strong>{igPendingReasonLabel(String(item.reason ?? ""))}</strong>
         </div>
         <div className="actions">
-          <button disabled={busy} onClick={() => void run("instagram.pending.retry", { pendingId: id })}>{busy ? "Reintentando…" : "Reintentar"}</button>
+          <button disabled={busy || status === "manual"} onClick={() => void run("instagram.pending.retry", { pendingId: id })}>{busy ? "Reintentando…" : "Reintentar"}</button>
           <button className="danger-ghost" onClick={() => confirmed("¿Eliminar este pendiente de Instagram? Esta acción no se puede deshacer.") && void run("instagram.pending.delete", { pendingId: id })}>Eliminar</button>
         </div>
       </div>

@@ -138,7 +138,7 @@ function snapshotKeysAfter(type: CommandType): string[] {
   if (type === "whatsapp.group_set.save") return ["whatsapp.group_sets"];
   if (["automation.start", "automation.stop", "automation.restart"].includes(type)) return ["automation.status", "automation.jobs"];
   if (["automation.job.cancel", "automation.jobs.clear"].includes(type)) return ["automation.jobs"];
-  if (type.startsWith("instagram.")) return ["instagram.pending", "automation.jobs"];
+  if (type.startsWith("instagram.")) return ["instagram.queue", "instagram.pending", "automation.jobs"];
   if (type.startsWith("xvideo.")) return ["xvideo.jobs", "automation.jobs"];
   return [];
 }

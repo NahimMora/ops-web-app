@@ -47,6 +47,8 @@ export const commandPayloadSchemas = {
   "automation.restart": z.object({}).strict(),
   "automation.job.cancel": z.object({ jobId: z.string().min(1).max(128) }).strict(),
   "automation.jobs.clear": z.object({}).strict(),
+  // A person publishes one queued Instagram post by hand: take it, confirm it, or give it back.
+  "instagram.manual": z.object({ origin: z.enum(["news", "manager"]), id: z.string().regex(/^[\w-]{1,128}$/), action: z.enum(["tomar", "publicada", "devolver"]) }).strict(),
   "instagram.pending.retry": z.object({ pendingId: z.string().min(1).max(256) }).strict(),
   "instagram.pending.delete": z.object({ pendingId: z.string().min(1).max(256) }).strict(),
   "whatsapp.groups.extract": z.object({}).strict(),
@@ -150,6 +152,8 @@ export function resourceKeyFor(type: CommandType, payload: Record<string, unknow
     const uniqueSorted = [...new Set(platforms)].sort();
     return uniqueSorted.length ? `publishing:${uniqueSorted.join("+")}` : "publishing:global";
   }
+  // Own key: a long retry must not delay pausing another post. The backend decides who gets each one.
+  if (type === "instagram.manual") return `instagram:${String(payload.id)}`;
   if (type.startsWith("instagram.")) return "instagram:default";
   return null;
 }

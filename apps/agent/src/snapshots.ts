@@ -9,6 +9,7 @@ const sources: Array<{ key: string; path: string; timeout: number; refreshMs: nu
   { key: "automation.status", path: "/api/automation/status", timeout: 10_000, refreshMs: 20_000 },
   { key: "automation.jobs", path: "/api/automation/jobs?limit=200", timeout: 10_000, refreshMs: 20_000 },
   { key: "instagram.pending", path: "/api/automation/ig-pending", timeout: 10_000, refreshMs: 30_000 },
+  { key: "instagram.queue", path: "/api/instagram/queue", timeout: 60_000, refreshMs: 60_000 },
   { key: "news.current", path: "/api/news/", timeout: 30_000, refreshMs: 30_000 },
   { key: "xvideo.jobs", path: "/api/x-video/jobs?limit=100", timeout: 15_000, refreshMs: 30_000 },
   { key: "whatsapp.groups", path: "/api/whatsapp/groups", timeout: 15_000, refreshMs: 2 * 60_000 },

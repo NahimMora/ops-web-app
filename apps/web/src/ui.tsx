@@ -168,6 +168,7 @@ export function statusLabel(status: string) {
     partial_success: "Éxito parcial",
     completed_unverified: "Sin verificar",
     waiting_manual_retry: "Reintento manual",
+    manual: "Publicación manual",
     retrying: "Reintentando",
     requires_attention: "Requiere atención",
     failed: "Fallido",
@@ -185,7 +186,7 @@ export function statusLabel(status: string) {
 }
 
 const IG_PENDING_REASON_LABELS: Record<string, string> = {
-  rate_limited: "Instagram aplicó un límite de publicaciones (rate limit). Se reintentará solo más tarde, o podés reintentar ahora manualmente.",
+  rate_limited: "Instagram aplicó un límite de publicaciones (rate limit). No se reintenta solo: usá Reintentar o publicala a mano.",
   retry_after: "En espera por un límite de Instagram detectado en un intento anterior.",
   daily_publish_cap: "Se alcanzó el máximo de publicaciones diarias permitidas en Instagram.",
   run_item_cap: "Se alcanzó el máximo de publicaciones por corrida para este ítem.",
@@ -222,6 +223,7 @@ export function commandLabel(type: string) {
     "automation.restart": "Reiniciar automatización",
     "automation.job.cancel": "Cancelar trabajo local",
     "automation.jobs.clear": "Limpiar trabajos locales",
+    "instagram.manual": "Publicación manual de Instagram",
     "instagram.pending.retry": "Reintentar Instagram",
     "instagram.pending.delete": "Eliminar pendiente de Instagram",
     "whatsapp.groups.extract": "Actualizar grupos de WhatsApp",

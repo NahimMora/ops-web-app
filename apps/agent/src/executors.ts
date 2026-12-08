@@ -64,6 +64,7 @@ export async function executeCommand(command: CommandRecord, api: LocalApi, cont
     case "automation.restart": return ok(await api.post("/api/automation/restart", {}, 5 * 60_000));
     case "automation.job.cancel": return ok(await api.post(`/api/automation/jobs/${encodeURIComponent(p.jobId)}/cancel`));
     case "automation.jobs.clear": return ok(await api.post("/api/automation/jobs/clear"));
+    case "instagram.manual": return ok(await api.post(`/api/instagram/queue/${p.origin}/${encodeURIComponent(p.id)}`, { action: p.action, by: `Ops ${context.traceId}` }, 7 * 60_000));
     case "instagram.pending.retry": await context.sideEffect(); return ok(await api.post(`/api/automation/ig-pending/${encodeURIComponent(p.pendingId)}/retry`, {}, 10 * 60_000));
     case "instagram.pending.delete": return ok(await api.delete(`/api/automation/ig-pending/${encodeURIComponent(p.pendingId)}`));
     case "whatsapp.groups.extract": return ok(await api.post("/api/whatsapp/groups/extract", {}, 5 * 60_000));

@@ -132,6 +132,9 @@ no alcanza con Node 18, que es lo que pide el backend para SU parte
 - **`deploy.ps1`** no reiniciaba nunca la tarea del supervisor, así que un
   cambio en `supervisor.ps1` no aplicaba hasta reiniciar la PC. Ahora la
   reinicia solo si ese archivo cambió en el pull.
+- **Cola de Instagram** (Automatización): muestra los pendientes reales del AutoPublicador y
+  del Manager (`instagram.queue`, vía `GET /api/instagram/queue`). `instagram.manual` toma una
+  nota, la confirma o la devuelve; quién la gana lo decide el backend. No hay cola propia en Ops.
 - **Monitor y cupo diario de X**: `x_rate_limited` es esperado (X corta los
   posts del día y el backend descarta el resto, ver su CLAUDE.md "X: cupo
   diario...") y no se mailea ni cuenta como falla; los lotes

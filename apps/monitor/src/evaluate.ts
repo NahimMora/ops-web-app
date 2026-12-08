@@ -121,11 +121,11 @@ const X_SESSION: Record<string, string> = {
   wrong_account: "la sesion es de otra cuenta",
 };
 // The network or X's servers: usually fixes itself, so it only pages after 30
-// minutes open. The daily quota never pages unless it outlasts a whole day.
+// minutes open. The quota never pages, and the backend leaves out the single
+// failures of the automatic publisher (best effort).
 const X_TEMPORARY = new Set(["network", "provider", "endpoint_limit", "media_limit"]);
-const X_QUOTA_EXPECTED_MS = 36 * HOUR;
 
-function xProblems(p: XEngine, at: string): Record<string, string> {
+function xProblems(p: XEngine): Record<string, string> {
   const problems: Record<string, string> = {};
   const account = p.incidents.filter((i) => i.cause === "auth" || i.cause === "account");
   const affected = (count: number) => `${count} trabajo(s) afectado(s)`;
@@ -136,10 +136,9 @@ function xProblems(p: XEngine, at: string): Record<string, string> {
   if (p.wrongAccount) problems["x:wrong_account"] = `X: ${p.wrongAccount} post(s) salieron en OTRA cuenta. No se publica nada mas hasta resolverlo en Ops > Automatizacion.`;
   if (p.uncertain) problems["x:uncertain"] = `X: ${p.uncertain} post(s) sin confirmar: no se reintentan. Mirar la cuenta y resolverlos en Ops > Automatizacion.`;
   for (const i of p.incidents) {
-    if (i.cause === "uncertain" || account.includes(i)) continue;
-    if (i.cause === "quota" && Date.parse(at) - Date.parse(i.openedAt) < X_QUOTA_EXPECTED_MS) continue;
+    if (i.cause === "uncertain" || i.cause === "quota" || account.includes(i)) continue;
     const kind = X_TEMPORARY.has(i.cause) ? "temporary" : "incident";
-    problems[`x:${kind}:${i.id}`] = `X: ${i.cause === "quota" ? "el cupo sigue agotado despues de mas de un dia" : `${i.code} - ${i.message}`} - ${affected(i.count)}.`;
+    problems[`x:${kind}:${i.id}`] = `X: ${i.code} - ${i.message} - ${affected(i.count)}.`;
   }
   return problems;
 }
@@ -152,8 +151,8 @@ function problemsFor(snap: Snapshot): Record<string, string> {
     for (const [name, p] of Object.entries(snap.backend.platforms)) {
       const label = platformLabel(name);
       // No browser behind the HTTP transport: the engine itself says what's wrong.
-      if (p.engine?.transport === "http" && p.workerStatus === "running") { Object.assign(problems, xProblems(p.engine, snap.at)); continue; }
-      if (p.engine) Object.assign(problems, xProblems({ ...p.engine, state: "" }, snap.at));
+      if (p.engine?.transport === "http" && p.workerStatus === "running") { Object.assign(problems, xProblems(p.engine)); continue; }
+      if (p.engine) Object.assign(problems, xProblems({ ...p.engine, state: "" }));
       if (p.needsAuth) problems[`platform:${name}`] = `${label}: la sesion necesita login/QR.`;
       else if (p.workerStatus === "needs_intervention") problems[`platform:${name}`] = `${label}: worker en needs_intervention (circuit breaker abierto) - reiniciar el runtime desde Ops.`;
       else if (p.workerStatus !== "running") problems[`platform:${name}`] = `${label}: runtime en estado "${p.workerStatus}" - no se publica hasta iniciarlo desde Ops.`;

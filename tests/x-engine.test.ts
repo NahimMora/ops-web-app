@@ -61,10 +61,9 @@ describe("monitor of the X engine", () => {
     expect(watch(network, 0, 120).mails).toHaveLength(1);
   });
 
-  it("does not mail an expected quota but does when it lasts more than a day", () => {
+  it("never mails the quota, however long it lasts", () => {
     const quota = engine({ state: "limited", incidents: [incident("quota", 9)], limits: [{ scope: "post", until: at(120).toISOString(), source: "local_pause" }] });
-    expect(watch(quota, 0, 24 * 60).mails).toEqual([]);
-    expect(watch(quota, 37 * 60, 38 * 60).mails).toHaveLength(1);
+    expect(watch(quota, 0, 72 * 60).mails).toEqual([]);
     expect(statusBlock(snap(quota, 0))).toContain("pausa propia");
   });
 
@@ -164,8 +163,9 @@ describe("resolving X posts from Ops", () => {
     const posts = [{ key: "a", text: "Nota", state: "published", url: "https://x.com/i/web/status/1", updated_at: at(0).toISOString() }];
     const html = renderToStaticMarkup(createElement(XEnginePanel, {
       engine: engine({ uncertain: 1, incidents: [incident("uncertain", 1, "x_timeout_after_send")] }), run: async () => null,
-      snapshots: { "x.posts": { payload: posts }, "x.unresolved": { payload: [{ key: "b", text: "Duda", state: "uncertain" }] } },
+      snapshots: { "x.posts": { payload: posts }, "x.unresolved": { payload: [{ key: "b", text: "Duda", state: "uncertain" }, { key: "c", text: "Nota", state: "uncertain", automatic: true }] } },
     }));
+    expect(html.split("Automático: no hace falta")).toHaveLength(2);
     for (const text of ["HTTP (sin navegador)", "Válida", "Ver en X", "Duda", "No salió", "x_timeout_after_send"]) expect(html).toContain(text);
     const alerts = computeOpsAlerts({ agent: { online: true } }, { "automation.status": { payload: { status: "running", platforms: { x: { worker_status: "running", engine: engine({ uncertain: 1 }) } } } } });
     expect(alerts.map((a) => a.id)).toEqual(["x-unresolved"]);

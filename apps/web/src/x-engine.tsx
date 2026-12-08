@@ -86,6 +86,7 @@ function Unresolved({ post, run }: { post: any; run: Run }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const postId = postIdFrom(link);
+  const optional = post.automatic && post.state === "uncertain";
   const resolve = async (question: string, payload: Record<string, unknown>) => {
     if (!window.confirm(question)) return;
     setBusy(true);
@@ -95,9 +96,10 @@ function Unresolved({ post, run }: { post: any; run: Run }) {
     setBusy(false);
   };
   return (
-    <div className="alert error" style={{ display: "block" }}>
+    <div className={`alert ${optional ? "warning" : "error"}`} style={{ display: "block" }}>
       <strong>{POSTS[post.state]}</strong> · {shortDate(post.submitted_at ?? post.updated_at)}
       <p>{post.text}</p>
+      {optional && <p>Automático: no hace falta resolverlo, salvo para publicar esta nota a mano.</p>}
       {post.url && <p><a href={post.url} target="_blank" rel="noreferrer">Post que salió en otra cuenta</a></p>}
       <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Enlace del post en X" aria-label="Enlace del post en X" style={{ marginBottom: 8 }} />
       <button style={BUTTON} disabled={busy || !postId} onClick={() => void resolve("¿Confirmás que ese enlace es este post?", { published: true, postId, note: "Está en la cuenta" })}>Está publicado</button>

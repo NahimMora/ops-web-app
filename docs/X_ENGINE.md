@@ -9,10 +9,11 @@ Las alertas de X salen de `platforms.x.engine` en `/health`, no de cada trabajo 
 | Situación | Mail |
 |---|---|
 | Funcionando, publicando, sin trabajos, desactivado o sesión sin validar | No |
-| Post sin confirmar, o publicado en otra cuenta | Enseguida |
+| Post manual sin confirmar, o cualquiera publicado en otra cuenta | Enseguida |
+| Falla suelta o post sin confirmar del publicador automático | No. Desde tres fallas seguidas cuenta como problema de X |
 | Sin sesión o cuenta restringida | Enseguida, uno solo con la cantidad de trabajos afectados |
 | Red, servidores de X o límite corto | Solo si sigue abierto 30 minutos |
-| Cupo diario | Solo si dura más de 36 horas |
+| Cupo diario | Nunca |
 | Sigue sin resolver | Un recordatorio por día |
 | Se resolvió | Uno, si antes se había avisado |
 
@@ -28,6 +29,7 @@ Motor, estado, sesión, última validación, trabajos en curso, próximo intento
 - "Está publicado" exige el enlace; el backend comprueba en X la cuenta, el contenido y la hora.
 - "No salió" se rechaza mientras el post todavía podría aparecer, o si el backend lo encuentra en la cuenta.
 - Si el backend rechaza la respuesta, el panel muestra el motivo.
+- Los automáticos sin confirmar aparecen una semana, como opcionales.
 - Queda en la auditoría de Ops y en la del backend, unidas por el id del comando.
 
 ## Scripts

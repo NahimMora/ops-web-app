@@ -86,6 +86,17 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   `agent-state/monitor-state.json`, log en `agent-state/monitor.log`.
   `node dist/monitor/main.js --test-email | --report-now | --dry-run` para
   probar a mano (con `OPS_AGENT_CONFIG_PATH` apuntando a `.secrets\agent.env`).
+- **Centro de notificaciones** (panel → Notificaciones): el mismo monitor
+  agrupa lo que encuentra (`apps/monitor/src/incidents.ts`, estado en
+  `agent-state/incidents.json`) y lo manda a `POST /api/agent/notifications`.
+  Una condición que persiste actualiza la misma notificación y se resuelve
+  sola; una falla puntual se cierra a las 24 h sin repetirse. Lee además la
+  racha sin vista previa del `/health` de Baileys (avisa a las 10) y
+  `ops_notices.json` de News (`OPS_NEWS_DATA_DIR`). Los cupos agotados son
+  informativos. Si el panel no responde, quedan pendientes y salen después.
+  `OPS_ALERT_EMAIL_MODE=all` (por defecto) deja los correos como siempre;
+  `ops_only` los limita a caídas del propio Ops. Usar `ops_only` recién
+  después de validar el centro.
 - `doctor.ps1`: diagnóstico de una pasada — Node, build, config, backend
   local, conexión a Hostinger, estado de la tarea. Correrlo con
   `-ExecutionPolicy Bypass` si la sesión no tiene la política seteada.

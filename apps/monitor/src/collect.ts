@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import type { BackendEvent, JobRecord, PlatformHealth, PlatformOutcome, Snapshot, SupervisorKind, SupervisorLine } from "./evaluate.js";
 import { isTerminal } from "./evaluate.js";
+import type { IncidentState, Probes } from "./incidents.js";
 
 const run = promisify(execFile);
 const BOM = new RegExp(`^${String.fromCharCode(0xfeff)}`);
@@ -62,6 +63,42 @@ export async function collectSnapshot(opts: { localApiUrl: string; serverUrl: st
     supervisorTask: probe.supervisorTask,
     diskFreeGb: disk,
   };
+}
+
+export async function collectProbes(baileysUrl: string, newsDataDir: string): Promise<Probes> {
+  const [health, news] = await Promise.all([
+    getJson(`${baileysUrl}/health`, 8_000),
+    newsDataDir ? readJsonFile(join(newsDataDir, "ops_notices.json")) : undefined,
+  ]);
+  const streak = asRecord(asRecord(health.body).metrics).consecutiveWithoutPreview;
+  return {
+    previewStreak: typeof streak === "number" ? streak : undefined,
+    news: typeof news?.at === "number" ? {
+      at: news.at,
+      active: listOf(news, "active").map(asRecord).filter((n) => str(n.key) && str(n.title)).map((n) => ({ key: String(n.key), severity: String(n.severity), title: String(n.title), detail: String(n.detail ?? "") })),
+    } : undefined,
+  };
+}
+
+// Sends what the panel has not confirmed yet; an empty call is the monitor's
+// heartbeat. Returns the ids that still have to be sent.
+export async function syncIncidents(serverUrl: string, agent: { id: string; token: string }, state: IncidentState): Promise<{ pending: string[]; error?: string }> {
+  let pending = state.pending.filter((id) => state.items[id]);
+  try {
+    do {
+      const batch = pending.slice(0, 50);
+      const res = await fetch(`${serverUrl}/api/agent/notifications`, {
+        method: "POST", signal: AbortSignal.timeout(20_000),
+        headers: { "content-type": "application/json", authorization: `Bearer ${agent.token}`, "x-ops-agent-id": agent.id },
+        body: JSON.stringify({ items: batch.map((id) => state.items[id]) }),
+      });
+      if (!res.ok) return { pending, error: `HTTP ${res.status}` };
+      pending = pending.slice(batch.length);
+    } while (pending.length);
+    return { pending };
+  } catch (error) {
+    return { pending, error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 async function readJsonFile(path: string): Promise<any> {

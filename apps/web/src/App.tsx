@@ -21,6 +21,7 @@ import {
 } from "./api";
 import { InstagramQueue } from "./instagram-queue";
 import { linkedNote } from "./linked-note";
+import { Notifications, useNotifications } from "./notifications";
 import { ManualNews, Prepared, Scrapers, WhatsAppSelector, WordPressShare, normalizeGroups } from "./content";
 import {
   AlertBanner,
@@ -49,7 +50,7 @@ import {
   type RunCommand,
 } from "./ui";
 
-type Tab = "dashboard" | "manual-news" | "prepared" | "wordpress" | "scrapers" | "videos" | "automation" | "commands" | "audit" | "settings";
+type Tab = "dashboard" | "manual-news" | "prepared" | "wordpress" | "scrapers" | "videos" | "automation" | "commands" | "notifications" | "audit" | "settings";
 type IconName = "home" | "manual-news" | "news" | "scraper" | "video" | "automation" | "queue" | "audit" | "security";
 type NavItem = { id: Tab; label: string; description: string; icon: IconName };
 
@@ -65,6 +66,7 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
   { title: "Operación", items: [
     { id: "automation", label: "Automatización", description: "Runtime, sesiones y trabajos locales", icon: "automation" },
     { id: "commands", label: "Cola de trabajos", description: "Seguimiento, reintentos y detalle", icon: "queue" },
+    { id: "notifications", label: "Notificaciones", description: "Avisos, advertencias y errores, con su recuperación", icon: "audit" },
     { id: "audit", label: "Auditoría", description: "Registro de accesos y acciones", icon: "audit" },
   ] },
   { title: "Cuenta", items: [{ id: "settings", label: "Seguridad", description: "Cuenta y segundo factor", icon: "security" }] },
@@ -95,6 +97,8 @@ export function App() {
   const [notice, setNotice] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const notifications = useNotifications(user?.role === "admin");
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -151,6 +155,7 @@ export function App() {
 
   const snapshots = Object.fromEntries((dashboard?.snapshots ?? []).map((snapshot: any) => [snapshot.key, snapshot]));
   const opsAlerts = computeOpsAlerts(dashboard, snapshots);
+  if (notifications.feed?.monitor.silent) opsAlerts.push({ id: "monitor-silent", tone: "critical", message: "El monitor de la PC no informa hace más de 20 minutos: las notificaciones pueden estar desactualizadas." });
   const scopedNavGroups = navGroupsForRole(user.role);
   const scopedNav = scopedNavGroups.flatMap((group) => group.items);
   const currentPage = scopedNav.find((item) => item.id === tab) ?? scopedNav[0] ?? nav[0]!;
@@ -175,6 +180,7 @@ export function App() {
                 <button key={item.id} title={item.label} className={tab === item.id ? "active" : ""} onClick={() => navigate(item.id)}>
                   <NavIcon name={item.icon} /><span>{item.label}</span>
                   {item.id === "commands" && (dashboard?.counts?.active ?? 0) > 0 && <b>{dashboard.counts.active}</b>}
+                  {item.id === "notifications" && (notifications.feed?.unread ?? 0) > 0 && <b>{notifications.feed!.unread}</b>}
                 </button>
               ))}
             </div>
@@ -214,6 +220,7 @@ export function App() {
           {tab === "automation" && <Automation snapshots={snapshots} run={run} />}
           {tab === "videos" && <Videos snapshots={snapshots} commands={commands} run={run} />}
           {tab === "commands" && <Commands items={commands} refresh={refresh} />}
+          {tab === "notifications" && <Notifications {...notifications} />}
           {tab === "audit" && <Audit />}
           {tab === "settings" && <Settings user={user} setUser={setUser} />}
         </main>

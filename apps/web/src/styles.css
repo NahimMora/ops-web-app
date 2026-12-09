@@ -481,3 +481,11 @@ tr.clickable:hover { background: var(--pink-soft); }
   .manual-form-actions { align-items: stretch; flex-direction: column-reverse; }
   .manual-form-actions button { width: 100%; }
 }
+
+.notification-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.notification { border-top: 1px solid rgba(255, 255, 255, .08); padding: 10px 4px; }
+.notification summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
+.notification summary strong { font-weight: 500; }
+.notification.unread summary strong { font-weight: 800; }
+.notification summary small { margin-left: auto; opacity: .7; }
+.notification pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }

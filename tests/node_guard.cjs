@@ -10,7 +10,7 @@ const childProcess = require("node:child_process");
 
 if (!globalThis.__testGuard) {
   globalThis.__testGuard = true;
-  const LIVE_PORTS = new Set([8000, 8791, 8793, 8794]);
+  const LIVE_PORTS = new Set((process.env.TEST_GUARD_PORTS || "8000,8791,8793,8794").split(",").map(Number));
   const local = (host) => !host || /^(localhost|127(\.\d+){3}|::1|0\.0\.0\.0|::|\[::1\])$/i.test(String(host));
   const deny = (kind, what) => {
     if (process.env.TEST_GUARD_LOG) fs.appendFileSync(process.env.TEST_GUARD_LOG, `${kind}\t${String(what).slice(0, 200)}\n`);
@@ -57,12 +57,32 @@ if (!globalThis.__testGuard) {
     return readFile.call(fs.promises, file, ...rest);
   };
 
-  const spawn = childProcess.spawn;
-  childProcess.spawn = function guarded(file, args, options) {
-    if (Array.isArray(args) && /(chrome|chromium|msedge|chrome-headless-shell)(\.exe)?$/i.test(String(file))) {
-      args = ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1", "--no-proxy-server", ...args];
-    }
-    return spawn.call(childProcess, file, args, options);
+  // Solo estos programas, nunca una shell: un ejecutable nativo puede ignorar el proxy.
+  const PROGRAMS = /^(node|python\d*|ffmpeg|ffprobe|git|esbuild|remotion|taskkill|chrome-headless-shell)(\.exe)?$/i;
+  const check = (file, args, env) => {
+    const name = path.basename(String(file));
+    const line = (args || []).join(" ");
+    if (!PROGRAMS.test(name)) throw deny("proceso", file);
+    if ((/^ff/i.test(name) && /\b(https?|rtmps?|tcp|udp|ftp):\/\//.test(line)) || (/^git/i.test(name) && /\b(push|fetch|pull|clone|ls-remote)\b/.test(line))) throw deny("proceso-con-red", line);
+    if (/^(node|python)/i.test(name) && env && !env.some((e) => /^NODE_OPTIONS=.*node_guard/i.test(e))) throw deny("hijo-sin-barrera", file);
   };
+  const spawn = childProcess.ChildProcess.prototype.spawn;
+  childProcess.ChildProcess.prototype.spawn = function guarded(options) {
+    check(options.file, options.args, options.envPairs);
+    if (/^chrome-headless-shell/i.test(path.basename(options.file))) {
+      options.args = [options.args[0], "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1", "--no-proxy-server", ...options.args.slice(1)];
+    }
+    return spawn.call(this, options);
+  };
+  for (const name of ["spawnSync", "execFileSync"]) {
+    const original = childProcess[name];
+    childProcess[name] = function guarded(file, args, options) {
+      const opts = Array.isArray(args) ? options : args;
+      if (opts && opts.shell) throw deny("proceso", file);
+      check(file, Array.isArray(args) ? args : [], opts && opts.env ? Object.entries(opts.env).map(([k, v]) => `${k}=${v}`) : null);
+      return original.call(childProcess, file, args, options);
+    };
+  }
+  childProcess.execSync = (command) => { throw deny("proceso", command); };
   require("node:module").syncBuiltinESMExports();
 }

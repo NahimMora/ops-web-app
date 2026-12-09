@@ -160,6 +160,33 @@ const migrations: Array<{ version: number; name: string; statements: string[] }>
       CONSTRAINT fk_temp_upload_command FOREIGN KEY (command_id) REFERENCES commands(id) ON DELETE SET NULL
     ) ENGINE=InnoDB`,
   ],
+}, {
+  version: 3,
+  name: "notifications",
+  statements: [
+    `CREATE TABLE IF NOT EXISTS notifications (
+      id CHAR(32) PRIMARY KEY,
+      incident_key VARCHAR(300) NOT NULL,
+      kind VARCHAR(20) NOT NULL,
+      severity VARCHAR(20) NOT NULL,
+      severity_rank TINYINT UNSIGNED NOT NULL,
+      title VARCHAR(300) NOT NULL,
+      detail TEXT NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      occurrences INT UNSIGNED NOT NULL,
+      first_at DATETIME(3) NOT NULL,
+      last_at DATETIME(3) NOT NULL,
+      resolved_at DATETIME(3) NULL,
+      INDEX idx_notifications_status (status, last_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS notification_reads (
+      user_id CHAR(36) NOT NULL,
+      notification_id CHAR(32) NOT NULL,
+      severity_rank TINYINT UNSIGNED NOT NULL,
+      PRIMARY KEY (user_id, notification_id),
+      CONSTRAINT fk_notification_read FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  ],
 }];
 
 export async function runMigrations(pool: Pool): Promise<void> {

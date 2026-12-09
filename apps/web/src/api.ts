@@ -1,7 +1,9 @@
-import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
+import type { CommandRecord, CommandType, NotificationRecord } from "../../../packages/contracts/src/index";
 
 let csrfToken = "";
 const inflight = new Map<string, Promise<any>>();
+
+export type NotificationFeed = { items: NotificationRecord[]; unread: number; monitor: { lastSyncAt: string | null; silent: boolean } };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...init, credentials: "same-origin", headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...(csrfToken && init.method && init.method !== "GET" ? { "X-CSRF-Token": csrfToken } : {}), ...(init.headers ?? {}) } });
@@ -20,6 +22,8 @@ export const getCommands = (limit = 200) => request<{ items: CommandRecord[] }>(
 export const getMyCommands = (type?: CommandType, limit = 30) => request<{ items: CommandRecord[] }>(`/api/commands/mine?limit=${limit}${type ? `&type=${encodeURIComponent(type)}` : ""}`);
 export const getCommand = (id: string) => request<{ command: CommandRecord }>(`/api/commands/${encodeURIComponent(id)}`).then((data) => data.command);
 export const getCommandEvents = (id: string) => request<any>(`/api/commands/${encodeURIComponent(id)}/events`);
+export const getNotifications = () => request<NotificationFeed>("/api/notifications");
+export const markNotificationsRead = (ids: string[]) => request<{ unread: number }>("/api/notifications/read", { method: "POST", body: JSON.stringify({ ids }) });
 export const getAudit = () => request<any>("/api/audit");
 export const cancelCommand = (id: string) => request<any>(`/api/commands/${encodeURIComponent(id)}/cancel`, { method: "POST", body: "{}" });
 export const retryCommand = (id: string) => request<any>(`/api/commands/${encodeURIComponent(id)}/retry`, { method: "POST", body: "{}" });

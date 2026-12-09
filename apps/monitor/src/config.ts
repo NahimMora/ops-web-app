@@ -18,6 +18,13 @@ const schema = z.object({
   // Gmail shows app passwords in groups of four ("abcd efgh ..."); both forms work.
   OPS_ALERT_SMTP_PASSWORD: z.string().default("").transform((v) => v.replace(/\s+/g, "")),
   OPS_ALERT_EMAIL_TO: z.string().default(""),
+  // Switch to ops_only once the notification centre is validated.
+  OPS_ALERT_EMAIL_MODE: z.enum(["all", "ops_only"]).default("all"),
+  OPS_AGENT_ID: z.string().default("pc-holasalta-01"),
+  OPS_AGENT_TOKEN: z.string().default(""),
+  OPS_BAILEYS_URL: z.string().url().default("http://127.0.0.1:8791"),
+  // News' data/v2 folder (ops_notices.json). Empty = News is not watched.
+  OPS_NEWS_DATA_DIR: z.string().default(""),
   OPS_HEALTH_REPORT_INTERVAL_HOURS: z.coerce.number().positive().default(72),
 });
 const raw = schema.parse(process.env);
@@ -30,6 +37,10 @@ export const monitorConfig = {
   stateDir: raw.OPS_AGENT_STATE_DIR || resolve(opsRoot, "agent-state"),
   agentEntry: resolve(opsRoot, "dist", "agent", "main.js"),
   opsRoot,
+  emailMode: raw.OPS_ALERT_EMAIL_MODE,
+  agent: { id: raw.OPS_AGENT_ID, token: raw.OPS_AGENT_TOKEN },
+  baileysUrl: raw.OPS_BAILEYS_URL.replace(/\/$/, ""),
+  newsDataDir: raw.OPS_NEWS_DATA_DIR,
   reportIntervalHours: raw.OPS_HEALTH_REPORT_INTERVAL_HOURS,
   smtp: {
     host: raw.OPS_ALERT_SMTP_HOST, port: raw.OPS_ALERT_SMTP_PORT,

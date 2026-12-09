@@ -156,3 +156,22 @@ export function resourceKeyFor(type: CommandType, payload: Record<string, unknow
 export function hasExternalSideEffect(type: CommandType): boolean {
   return ["news.publish", "wordpress.share", "xvideo.publish", "xvideo.batch.publish", "xvideo.share_test", "instagram.pending.retry", "whatsapp.group_set.save"].includes(type);
 }
+
+export const severities = ["info", "warning", "error", "critical"] as const;
+export type Severity = typeof severities[number];
+// The monitor owns incidents and sends whole rows; the server upserts by id.
+export const incidentRowSchema = z.object({
+  id: z.string().regex(/^[a-f0-9]{32}$/),
+  key: z.string().min(1).max(300),
+  kind: z.enum(["condition", "event"]),
+  severity: z.enum(severities),
+  title: z.string().min(1).max(300),
+  detail: z.string().max(6000),
+  status: z.enum(["open", "resolved"]),
+  count: z.number().int().min(1),
+  firstAt: z.string().datetime(),
+  lastAt: z.string().datetime(),
+  resolvedAt: z.string().datetime().nullable(),
+}).strict();
+export type IncidentRow = z.infer<typeof incidentRowSchema>;
+export type NotificationRecord = IncidentRow & { read: boolean };

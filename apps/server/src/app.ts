@@ -13,6 +13,7 @@ import { z } from "zod";
 import {
   agentHeartbeatSchema, agentUpdateSchema, commandCreateSchema, commandStatusSchema, hasExternalSideEffect,
   isCommandType, parseCommandPayload, requiredCapability, resourceKeyFor, type CommandStatus, type CommandType, type SnapshotRecord,
+  incidentRowSchema,
 } from "../../../packages/contracts/src/index.js";
 import { AuthService } from "./auth.js";
 import { config, r2BrowserOrigins } from "./config.js";
@@ -386,6 +387,30 @@ export async function createApp(repository: Repository) {
   });
   app.get("/api/audit", async (req, rep) => { const ctx = await auth.requireUser(req, rep); if (!ctx) return; if (ctx.user.role !== "admin") return rep.code(403).send({ error: "FORBIDDEN" }); rep.send({ items: await repository.listAudit(500) }); });
 
+  app.get("/api/notifications", async (req, rep) => {
+    const ctx = await auth.requireUser(req, rep); if (!ctx) return;
+    if (ctx.user.role !== "admin") return rep.code(403).send({ error: "FORBIDDEN" });
+    const [items, unread, sync] = await Promise.all([repository.listNotifications(ctx.user.id, 200), repository.countUnreadNotifications(ctx.user.id), repository.getSnapshot(MONITOR_SYNC_KEY)]);
+    rep.send({ items, unread, monitor: { lastSyncAt: sync?.capturedAt ?? null, silent: !!sync && Date.now() - Date.parse(sync.capturedAt) > MONITOR_SILENT_MS } });
+  });
+  app.post("/api/notifications/read", async (req, rep) => {
+    const ctx = await auth.requireUser(req, rep, true); if (!ctx) return;
+    if (ctx.user.role !== "admin") return rep.code(403).send({ error: "FORBIDDEN" });
+    const body = z.object({ ids: z.array(incidentRowSchema.shape.id).min(1).max(200) }).strict().safeParse(req.body);
+    if (!body.success) return rep.code(400).send({ error: "INVALID_REQUEST" });
+    await repository.markNotificationsRead(ctx.user.id, body.data.ids);
+    rep.send({ unread: await repository.countUnreadNotifications(ctx.user.id) });
+  });
+  app.post("/api/agent/notifications", async (req, rep) => {
+    const agent = await requireAgent(req, rep, repository); if (!agent) return;
+    const body = z.object({ items: z.array(incidentRowSchema).max(50) }).strict().safeParse(req.body);
+    if (!body.success) return rep.code(400).send({ error: "INVALID_NOTIFICATIONS" });
+    await repository.upsertNotifications(body.data.items);
+    const now = new Date().toISOString();
+    await repository.upsertSnapshot(agent.id, { key: MONITOR_SYNC_KEY, revision: 1, schemaVersion: 1, payload: {}, contentHash: "monitor", capturedAt: now, updatedAt: now });
+    rep.send({ ok: true });
+  });
+
   app.post("/api/agent/heartbeat", async (req, rep) => { const agent = await requireAgent(req, rep, repository); if (!agent) return; const body = agentHeartbeatSchema.safeParse(req.body); if (!body.success || body.data.agentId !== agent.id) return rep.code(400).send({ error: "INVALID_HEARTBEAT" }); const updated = await repository.heartbeatAgent(agent.id, body.data.version, body.data.capabilities, body.data.localHealth); rep.send({ ok: true, agent: updated && { ...updated, tokenHash: undefined }, serverTime: new Date().toISOString() }); });
   app.post("/api/agent/commands/claim", async (req, rep) => {
     const agent = await requireAgent(req, rep, repository); if (!agent) return;
@@ -540,6 +565,9 @@ function publicCommand(c: CommandInternal) {
   void leaseTokenHash; void idempotencyKey; void payloadHash;
   return publicValue;
 }
+const MONITOR_SYNC_KEY = "monitor.sync";
+// The monitor runs every 5 minutes.
+const MONITOR_SILENT_MS = 20 * 60_000;
 function withFreshness(snapshot: SnapshotRecord) { const ageSeconds = Math.max(0, Math.floor((Date.now() - Date.parse(snapshot.capturedAt)) / 1000)); return { ...snapshot, ageSeconds, fresh: ageSeconds < 60 }; }
 
 function decodeManualImage(dataUrl: string): { bytes: Buffer; extension: "jpg" | "png" | "webp"; mimeType: string } | null {

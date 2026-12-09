@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { CommandRecord, CommandStatus, CommandType, SnapshotRecord } from "../../../packages/contracts/src/index.js";
+import { type CommandRecord, type CommandStatus, type CommandType, type IncidentRow, type NotificationRecord, severities, type SnapshotRecord } from "../../../packages/contracts/src/index.js";
 import { expiredLeaseOutcome, isTerminal } from "./command-state.js";
 
 export interface UserRecord {
@@ -68,8 +68,16 @@ export interface Repository {
   createTemporaryMediaUpload(upload: Omit<TemporaryMediaUploadRecord, "createdAt" | "updatedAt" | "consumedAt">): Promise<TemporaryMediaUploadRecord>;
   getTemporaryMediaUpload(id: string): Promise<TemporaryMediaUploadRecord | null>;
   updateTemporaryMediaUpload(id: string, patch: Partial<Pick<TemporaryMediaUploadRecord, "actualSizeBytes" | "etag" | "status" | "commandId" | "errorMessage" | "consumedAt">>): Promise<TemporaryMediaUploadRecord | null>;
+  upsertNotifications(rows: IncidentRow[]): Promise<void>;
+  listNotifications(userId: string, limit: number): Promise<NotificationRecord[]>;
+  countUnreadNotifications(userId: string): Promise<number>;
+  markNotificationsRead(userId: string, ids: string[]): Promise<void>;
   reapExpired(now: string): Promise<number>;
 }
+
+// A read incident becomes unread again only if it gets more severe.
+export const severityRank = (row: Pick<IncidentRow, "severity">) => severities.indexOf(row.severity);
+export const NOTIFICATION_RETENTION_DAYS = 90;
 
 function nowIso(): string { return new Date().toISOString(); }
 function clone<T>(value: T): T { return structuredClone(value); }
@@ -77,6 +85,22 @@ function clone<T>(value: T): T { return structuredClone(value); }
 export class MemoryRepository implements Repository {
   private users = new Map<string, UserRecord>(); private sessions = new Map<string, SessionRecord>(); private agents = new Map<string, AgentRecord>();
   private commands = new Map<string, CommandInternal>(); private events: CommandEvent[] = []; private snapshots = new Map<string, SnapshotRecord>(); private audits: AuditRecord[] = []; private mediaUploads = new Map<string, TemporaryMediaUploadRecord>();
+  private notifications = new Map<string, IncidentRow>(); private notificationReads = new Map<string, number>();
+  async upsertNotifications(rows: IncidentRow[]) {
+    for (const row of rows) this.notifications.set(row.id, clone(row));
+    const cutoff = Date.now() - NOTIFICATION_RETENTION_DAYS * 86_400_000;
+    for (const row of this.notifications.values()) if (row.resolvedAt && Date.parse(row.resolvedAt) < cutoff) this.notifications.delete(row.id);
+  }
+  private isRead(userId: string, row: IncidentRow) { return (this.notificationReads.get(`${userId}:${row.id}`) ?? -1) >= severityRank(row); }
+  async listNotifications(userId: string, limit: number) {
+    return [...this.notifications.values()]
+      .sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || b.lastAt.localeCompare(a.lastAt))
+      .slice(0, limit).map((row) => ({ ...clone(row), read: this.isRead(userId, row) }));
+  }
+  async countUnreadNotifications(userId: string) { return [...this.notifications.values()].filter((row) => row.severity !== "info" && !this.isRead(userId, row)).length; }
+  async markNotificationsRead(userId: string, ids: string[]) {
+    for (const id of ids) { const row = this.notifications.get(id); if (row) this.notificationReads.set(`${userId}:${id}`, severityRank(row)); }
+  }
   async initialize(bootstrap: BootstrapInput): Promise<void> {
     const existing = [...this.users.values()].find((u) => u.email === bootstrap.adminEmail);
     if (!existing) this.users.set("bootstrap-admin", { id: "bootstrap-admin", email: bootstrap.adminEmail, displayName: "Administrador", passwordHash: bootstrap.passwordHash, role: "admin", status: "active", failedLoginCount: 0, lockedUntil: null, lastLoginAt: null, totpSecretEncrypted: null, totpEnabled: false });

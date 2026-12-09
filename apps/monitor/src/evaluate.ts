@@ -25,7 +25,7 @@ export type SupervisorKind = "supervisor_started" | "planned_restart" | "backend
 export interface SupervisorLine { ts: string; kind: SupervisorKind; text: string }
 // `text` is the one-line form (report, recurrence); a job failure's mail
 // shows `headline` plus one indented line per entry in `details` instead.
-export interface Failure { ts: string; signature: string; text: string; category: string; headline?: string; details?: string[] }
+export interface Failure { ts: string; signature: string; text: string; category: string; headline?: string; details?: string[]; level?: "warning" }
 
 export interface MonitorState {
   version: 1;
@@ -127,7 +127,7 @@ function problemsFor(snap: Snapshot): Record<string, string> {
 // stops posting to X for the day) - it's not something anyone needs to be
 // mailed about. errorCode can hold several codes ("a,b") when the platform's
 // items failed for different reasons; only an all-quota failure is ignored.
-const isQuotaOnly = (name: string, o: PlatformOutcome) => name === "x" && !!o.errorCode && o.errorCode.split(",").every((c) => c === "x_rate_limited");
+export const isQuotaOnly = (name: string, o: PlatformOutcome) => name === "x" && !!o.errorCode && o.errorCode.split(",").every((c) => c === "x_rate_limited");
 
 // The source post simply has no video (deleted, private, not a video): the
 // backend skips it and nothing on our side can change that.
@@ -200,7 +200,7 @@ const ALERT_WARNING = /watchdog|needs_intervention|interrupted|stale jobs/i;
 export function eventFailure(event: BackendEvent): Failure | null {
   if (event.level !== "error" && !(event.level === "warning" && ALERT_WARNING.test(event.message))) return null;
   const text = [`${event.source}: ${event.message}`, event.errorCode, event.detail].filter(Boolean).join(" - ").slice(0, 400);
-  return { ts: event.ts, signature: `event:${event.source}:${normalizeMessage(event.message)}`, text, category: "event" };
+  return { ts: event.ts, signature: `event:${event.source}:${normalizeMessage(event.message)}`, text, category: "event", ...(event.level === "warning" ? { level: "warning" as const } : {}) };
 }
 
 const SUPERVISOR_ALERT: Partial<Record<SupervisorKind, string>> = {
@@ -225,9 +225,17 @@ export interface EvaluateInput {
   // First run: everything already on disk is history, not news - it's
   // recorded for the stats but never mailed.
   baseline: boolean;
+  // "ops_only": everything goes to the notification centre in the panel and
+  // mail is left only for what the centre itself can't report.
+  emailMode?: "all" | "ops_only";
+  // Consecutive passes in which the panel did not accept the notifications.
+  syncFailures?: number;
 }
 
-export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Mail | null } {
+const OPS_OWN_CONDITIONS = new Set(["panel", "agent", "supervisor", "ops_sync"]);
+const SYNC_FAILURES_TO_MAIL = 3;
+
+export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Mail | null; fresh: Failure[] } {
   const { snapshot: snap, now, baseline } = input;
   const nowIso = now.toISOString();
   const state: MonitorState = structuredClone(input.state);
@@ -235,16 +243,19 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
 
   // --- service conditions -------------------------------------------------
   const problems = problemsFor(snap);
+  const opsOnly = input.emailMode === "ops_only";
+  const mailable = (key: string) => !opsOnly || OPS_OWN_CONDITIONS.has(key);
+  if (opsOnly && (input.syncFailures ?? 0) >= SYNC_FAILURES_TO_MAIL) problems.ops_sync = "El panel de Ops no esta recibiendo las notificaciones.";
   const down: string[] = []; const recovered: string[] = [];
   for (const [key, detail] of Object.entries(problems)) {
     const cond = state.conditions[key] ?? { since: nowIso, consecutive: 0, notified: false, detail };
     cond.consecutive += 1; cond.detail = detail;
-    if (!cond.notified && cond.consecutive >= requiredFor(key)) { down.push(`${detail} (desde ${formatLocal(cond.since)})`); cond.notified = true; }
+    if (!cond.notified && cond.consecutive >= requiredFor(key)) { if (mailable(key)) down.push(`${detail} (desde ${formatLocal(cond.since)})`); cond.notified = true; }
     state.conditions[key] = cond;
   }
   for (const [key, cond] of Object.entries(state.conditions)) {
     if (problems[key]) continue;
-    if (cond.notified) recovered.push(`${cond.detail.replace(/\.$/, "")} -> se recupero (estuvo mal ${formatDuration(now.getTime() - Date.parse(cond.since))}).`);
+    if (cond.notified && mailable(key)) recovered.push(`${cond.detail.replace(/\.$/, "")} -> se recupero (estuvo mal ${formatDuration(now.getTime() - Date.parse(cond.since))}).`);
     delete state.conditions[key];
   }
 
@@ -276,7 +287,7 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
   state.failures.push(...fresh);
 
   const failureLines: string[] = [];
-  if (!baseline) {
+  if (!baseline && !opsOnly) {
     const bySignature = new Map<string, Failure[]>();
     for (const f of fresh) bySignature.set(f.signature, [...(bySignature.get(f.signature) ?? []), f]);
     for (const [signature, group] of bySignature) {
@@ -299,7 +310,7 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
   state.samples = state.samples.filter((s) => Date.parse(s.at) >= cutoff);
   for (const [sig, ts] of Object.entries(state.lastAlertBySignature)) if (Date.parse(ts) < cutoff) delete state.lastAlertBySignature[sig];
 
-  if (!down.length && !recovered.length && !failureLines.length) return { state, alert: null };
+  if (!down.length && !recovered.length && !failureLines.length) return { state, alert: null, fresh };
   const sections: string[] = [];
   if (down.length) sections.push(`SERVICIOS CAIDOS / CON PROBLEMAS\n${down.map((l) => `  - ${l}`).join("\n")}`);
   if (failureLines.length) sections.push(`FALLAS\n${failureLines.map((l) => `  - ${l}`).join("\n")}`);
@@ -307,7 +318,7 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
   const subject = down.length ? `[HolaSalta] CAIDO: ${down.length} servicio(s) con problemas`
     : failureLines.length ? `[HolaSalta] ${failureLines.length} falla(s) nueva(s)${failureLines.some((l) => l.startsWith("[VIENE FALLANDO")) ? " - algo viene fallando" : ""}`
       : `[HolaSalta] Servicio recuperado`;
-  return { state, alert: { subject, text: `${sections.join("\n\n")}\n\n${statusBlock(snap)}\n\n-- Monitor de salud HolaSalta (PC ${hostLabel()}), ${formatLocal(nowIso)}` } };
+  return { state, fresh, alert: { subject, text: `${sections.join("\n\n")}\n\n${statusBlock(snap)}\n\n-- Monitor de salud HolaSalta (PC ${hostLabel()}), ${formatLocal(nowIso)}` } };
 }
 
 export function reportDue(state: MonitorState, now: Date, intervalHours: number): boolean {

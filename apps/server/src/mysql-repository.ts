@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
-import type { CommandStatus, CommandType, SnapshotRecord } from "../../../packages/contracts/src/index.js";
+import type { CommandStatus, CommandType, IncidentRow, NotificationRecord, SnapshotRecord } from "../../../packages/contracts/src/index.js";
 import { expiredLeaseOutcome, isTerminal } from "./command-state.js";
 import { runMigrations } from "./migrations.js";
+import { NOTIFICATION_RETENTION_DAYS, severityRank } from "./repository.js";
 import type { AgentRecord, AuditRecord, BootstrapInput, CommandEvent, CommandInternal, CreateCommandInput, Repository, SessionRecord, TemporaryMediaUploadRecord, UpdateInput, UserRecord } from "./repository.js";
 
 type DbConfig = { host: string; port: number; user: string; password: string; database: string };
@@ -245,6 +246,33 @@ export class MySqlRepository implements Repository {
     );
     return this.getTemporaryMediaUpload(id);
   }
+  async upsertNotifications(rows: IncidentRow[]) {
+    if (!rows.length) return;
+    await this.pool.query(
+      `INSERT INTO notifications (id,incident_key,kind,severity,severity_rank,title,detail,status,occurrences,first_at,last_at,resolved_at) VALUES ?
+       ON DUPLICATE KEY UPDATE severity=VALUES(severity),severity_rank=VALUES(severity_rank),title=VALUES(title),detail=VALUES(detail),status=VALUES(status),occurrences=VALUES(occurrences),last_at=VALUES(last_at),resolved_at=VALUES(resolved_at)`,
+      [rows.map((r) => [r.id, r.key, r.kind, r.severity, severityRank(r), r.title, r.detail, r.status, r.count, toDbDate(r.firstAt), toDbDate(r.lastAt), toDbDate(r.resolvedAt)])],
+    );
+    await this.pool.query("DELETE FROM notifications WHERE status='resolved' AND resolved_at<UTC_TIMESTAMP(3) - INTERVAL ? DAY", [NOTIFICATION_RETENTION_DAYS]);
+  }
+  async listNotifications(userId: string, limit: number) {
+    const [rows] = await this.pool.query<DbRow[]>(
+      `SELECT n.*,r.severity_rank AS read_rank FROM notifications n LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.user_id=?
+       ORDER BY n.status='open' DESC,n.last_at DESC LIMIT ?`, [userId, limit]);
+    return rows.map(mapNotification);
+  }
+  async countUnreadNotifications(userId: string) {
+    const [rows] = await this.pool.query<DbRow[]>(
+      `SELECT COUNT(*) AS total FROM notifications n LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.user_id=?
+       WHERE n.severity<>'info' AND (r.severity_rank IS NULL OR r.severity_rank<n.severity_rank)`, [userId]);
+    return Number(rows[0]?.total ?? 0);
+  }
+  async markNotificationsRead(userId: string, ids: string[]) {
+    if (!ids.length) return;
+    await this.pool.query(
+      `INSERT INTO notification_reads (user_id,notification_id,severity_rank) SELECT ?,n.id,n.severity_rank FROM notifications n WHERE n.id IN (?)
+       ON DUPLICATE KEY UPDATE severity_rank=VALUES(severity_rank)`, [userId, ids]);
+  }
   async reapExpired(now: string) {
     const [rows] = await this.pool.query<DbRow[]>("SELECT * FROM commands WHERE status IN ('claimed','running') AND lease_expires_at<=?", [toDbDate(now)]); let count = 0;
     for (const row of rows) {
@@ -272,6 +300,7 @@ function mapAgent(r: DbRow): AgentRecord { return { id: String(r.id), name: Stri
 function mapCommand(r: DbRow): CommandInternal { return { id: String(r.id), type: r.type as CommandType, status: r.status as CommandStatus, payload: jsonParse(r.payload_json, {}), priority: Number(r.priority), requiredCapability: String(r.required_capability), resourceKey: r.resource_key ? String(r.resource_key) : null, currentStage: r.current_stage ? String(r.current_stage) : null, progressPercent: Number(r.progress_percent), localJobId: r.local_job_id ? String(r.local_job_id) : null, result: jsonParse(r.result_json, null), errorCode: r.error_code ? String(r.error_code) : null, errorMessage: r.error_message ? String(r.error_message) : null, retryable: Boolean(r.retryable), attemptCount: Number(r.attempt_count), maxAttempts: Number(r.max_attempts), createdAt: iso(r.created_at)!, updatedAt: iso(r.updated_at)!, completedAt: iso(r.completed_at), createdBy: String(r.created_by), idempotencyKey: String(r.idempotency_key), payloadHash: String(r.payload_hash), assignedAgentId: r.assigned_agent_id ? String(r.assigned_agent_id) : null, leaseTokenHash: r.lease_token_hash ? String(r.lease_token_hash) : null, leaseExpiresAt: iso(r.lease_expires_at), sideEffectStarted: Boolean(r.side_effect_started) }; }
 function mapEvent(r: DbRow): CommandEvent { return { id: String(r.id), commandId: String(r.command_id), eventType: String(r.event_type), level: String(r.level), message: String(r.message), metadata: jsonParse(r.metadata_json, {}), createdAt: iso(r.created_at)! }; }
 function mapSnapshot(r: DbRow): SnapshotRecord { return { key: String(r.snapshot_key), revision: Number(r.revision), schemaVersion: Number(r.schema_version), payload: jsonParse(r.payload_json, {}), contentHash: String(r.content_hash), capturedAt: iso(r.captured_at)!, updatedAt: iso(r.updated_at)! }; }
+function mapNotification(r: DbRow): NotificationRecord { return { id: String(r.id), key: String(r.incident_key), kind: r.kind, severity: r.severity, title: String(r.title), detail: String(r.detail), status: r.status, count: Number(r.occurrences), firstAt: iso(r.first_at)!, lastAt: iso(r.last_at)!, resolvedAt: iso(r.resolved_at), read: r.read_rank != null && Number(r.read_rank) >= Number(r.severity_rank) }; }
 function mapAudit(r: DbRow): AuditRecord { return { id: String(r.id), actorType: String(r.actor_type), actorId: r.actor_id ? String(r.actor_id) : null, action: String(r.action), targetType: r.target_type ? String(r.target_type) : null, targetId: r.target_id ? String(r.target_id) : null, result: String(r.result), metadata: jsonParse(r.metadata_json, {}), createdAt: iso(r.created_at)! }; }
 function mapTemporaryMediaUpload(r: DbRow): TemporaryMediaUploadRecord {
   return {

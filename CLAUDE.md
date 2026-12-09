@@ -105,9 +105,8 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   backend, reconstruye/reinstala solo lo que cambió, reinicia solo el
   proceso correspondiente (el supervisor lo relevanta solo), y termina
   con `doctor.ps1`. Uso: `cd C:\HolaSalta\Ops; git pull; .\scripts\deploy.ps1`.
-  También corre `npm ci` en `backend/x_video_pipeline/remotion` (la plantilla de
-  reels de medios con la que se renderizan los videos de Videos) si faltan sus
-  `node_modules` o cambió el lock, y mata su render server si cambió la plantilla.
+  Conserva `backend/.env` del backend (ya no está en Git): no actualizar ese repo
+  con `git pull` a mano. Los videos usan la instalación de Remotion de News.
 - `install-agent-task.ps1`: registra la tarea programada. Usa
   `$env:COMPUTERNAME`, no `$env:USERDOMAIN` (ver Gotchas).
 - `init-new-pc.bat`: instalador maestro para una PC nueva/definitiva — clona
@@ -146,6 +145,8 @@ no alcanza con Node 18, que es lo que pide el backend para SU parte
 - **Cola de Instagram** (Automatización): muestra los pendientes reales del AutoPublicador y
   del Manager (`instagram.queue`, vía `GET /api/instagram/queue`). `instagram.manual` toma una
   nota, la confirma o la devuelve; quién la gana lo decide el backend. No hay cola propia en Ops.
+- **Reenvío a propósito**: la casilla "Volver a publicar…" manda `forceResend`. Sin ella, una nota
+  que ya salió en Instagram, Facebook o WhatsApp no se repite. Nunca usarla en un reintento.
 - **Monitor y cupo diario de X**: `x_rate_limited` es esperado (X corta los
   posts del día y el backend descarta el resto, ver su CLAUDE.md "X: cupo
   diario...") y no se mailea ni cuenta como falla; los lotes

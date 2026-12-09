@@ -37,6 +37,7 @@ export const SOURCE_OPTIONS = [
   { key: "eltribuno", label: "El Tribuno" },
   { key: "infobae", label: "Infobae" },
   { key: "quepasasalta", label: "Qué Pasa Salta" },
+  { key: "informatesalta", label: "Informate Salta" },
 ] as const;
 
 const SOURCE_LABELS = Object.fromEntries(SOURCE_OPTIONS.map((source) => [source.key, source.label]));

@@ -145,6 +145,9 @@ no alcanza con Node 18, que es lo que pide el backend para SU parte
 - **Cola de Instagram** (Automatización): muestra los pendientes reales del AutoPublicador y
   del Manager (`instagram.queue`, vía `GET /api/instagram/queue`). `instagram.manual` toma una
   nota, la confirma o la devuelve; quién la gana lo decide el backend. No hay cola propia en Ops.
+- **Videos pedidos por el bot de WhatsApp**: aparecen en la sección Videos como cualquier otro trabajo (mismo
+  trabajo y misma cola del backend; el bot no tiene cola propia). Se publican desde el panel o desde el bot con
+  confirmación; si ya hay una publicación en curso, el backend rechaza la segunda. Sin cambios en Ops.
 - **Reenvío a propósito**: la casilla "Volver a publicar…" manda `forceResend`. Sin ella, una nota
   que ya salió en Instagram, Facebook o WhatsApp no se repite. Nunca usarla en un reintento.
 - **Monitor y cupo diario de X**: `x_rate_limited` es esperado (X corta los

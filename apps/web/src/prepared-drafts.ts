@@ -17,6 +17,8 @@ export type ArticleEdit = {
   title?: string;
   excerpt?: string;
   body?: string;
+  // Empty = written by the engine.
+  instagramCaption?: string;
   // Escape hatch: publish this note verbatim, skipping the AI pass.
   skipAi?: boolean;
 };
@@ -38,6 +40,7 @@ export function editorValues(item: ContentItem, edit: ArticleEdit | undefined) {
     title: edit?.title ?? articleTitle(item),
     excerpt: edit?.excerpt ?? articleExcerpt(item),
     body: edit?.body ?? articleBody(item),
+    instagramCaption: edit?.instagramCaption ?? String(item.instagram_caption ?? ""),
     skipAi: Boolean(edit?.skipAi ?? item.manual_override),
   };
 }
@@ -56,6 +59,7 @@ export function applyEdit(item: ContentItem, edit: ArticleEdit | undefined): Con
   }
   if (edit.excerpt !== undefined && edit.excerpt.trim() !== articleExcerpt(item)) next.extracto = edit.excerpt.trim();
   if (edit.body !== undefined && edit.body.trim() !== articleBody(item)) next.parrafos = splitParagraphs(edit.body);
+  if (edit.instagramCaption !== undefined && edit.instagramCaption.trim() !== String(item.instagram_caption ?? "").trim()) next.instagram_caption = edit.instagramCaption.trim();
   if (edit.skipAi !== undefined) next.manual_override = edit.skipAi;
   return next;
 }
@@ -66,6 +70,7 @@ export function isEditDirty(item: ContentItem, edit: ArticleEdit | undefined): b
   return applied.titulo !== item.titulo
     || applied.extracto !== item.extracto
     || applied.parrafos !== item.parrafos
+    || applied.instagram_caption !== item.instagram_caption
     || Boolean(applied.manual_override) !== Boolean(item.manual_override);
 }
 

@@ -95,7 +95,7 @@ async function publishNews(p: Record<string, any>, api: LocalApi, ctx: Execution
   // in Preparadas (raw title/body/image, untouched by AI).
   const directNewsItems = p.directNewsItems;
   await ctx.sideEffect();
-  const queued = await api.post("/api/publish/", { selected_indices: p.selectedIndices, direct_news_items: directNewsItems, platforms: p.platforms, whatsapp_groups: p.whatsappGroups, whatsapp_group_set: p.whatsappGroupSet, instagram_emojis: p.instagramEmojis, trace_id: ctx.traceId }, 60_000);
+  const queued = await api.post("/api/publish/", { selected_indices: p.selectedIndices, direct_news_items: directNewsItems, platforms: p.platforms, whatsapp_groups: p.whatsappGroups, whatsapp_group_set: p.whatsappGroupSet, force_resend: Boolean(p.forceResend), requested_by: `Ops ${ctx.traceId}`, trace_id: ctx.traceId }, 60_000);
   const jobId = String(queued.job_id); await ctx.progress("local_job_queued", 5, jobId);
   const job = await pollPublishJob(api, jobId, ctx);
   return { status: mapStatus(job.status), result: job, localJobId: jobId } as ExecutionResult;
@@ -120,7 +120,7 @@ async function shareWordPress(p: Record<string, any>, api: LocalApi, ctx: Execut
     platforms: p.platforms,
     whatsapp_groups: p.whatsappGroups,
     whatsapp_group_set: p.whatsappGroupSet,
-    instagram_emojis: p.instagramEmojis,
+    force_resend: Boolean(p.forceResend), requested_by: `Ops ${ctx.traceId}`, trace_id: ctx.traceId,
   });
   const jobId = String(queued.job_id); const job = await pollPublishJob(api, jobId, ctx);
   return { status: mapStatus(job.status), result: job, localJobId: jobId } as ExecutionResult;

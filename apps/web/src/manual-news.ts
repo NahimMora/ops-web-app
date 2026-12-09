@@ -6,6 +6,7 @@ export type ManualNewsDraft = {
   body: string;
   image: string;
   category: string;
+  instagramCaption?: string;
   // Whether the AI editorial pass may polish this note before publishing.
   // Defaults to true: most manual notes arrive as rough drafts (often in
   // ALL CAPS, copied from social posts) and need the pass. The operator
@@ -21,6 +22,7 @@ export const EMPTY_MANUAL_NEWS_DRAFT: ManualNewsDraft = {
   body: "",
   image: "",
   category: "",
+  instagramCaption: "",
   aiRewrite: true,
 };
 
@@ -70,6 +72,7 @@ export function buildManualNewsItem(draft: ManualNewsDraft): ContentItem {
     extracto: excerpt,
     ...(image ? { imagen: image, imagen_url: image, imagenes_url: [image] } : {}),
     ...(category ? { categoria: category } : {}),
+    ...(draft.instagramCaption?.trim() ? { instagram_caption: draft.instagramCaption.trim() } : {}),
     source,
     fuente: source,
     source_id: `manual-${draft.sourceId || crypto.randomUUID()}`,

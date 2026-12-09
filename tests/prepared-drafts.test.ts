@@ -35,6 +35,12 @@ describe("prepared drafts edit overlay", () => {
     expect(item.manual_override).toBeUndefined();
   });
 
+  it("keeps a hand-written Instagram text and counts it as a change", () => {
+    expect(applyEdit(scraped, { instagramCaption: " Mi texto " }).instagram_caption).toBe("Mi texto");
+    expect(isEditDirty(scraped, { instagramCaption: "Mi texto" })).toBe(true);
+    expect(isEditDirty(scraped, { instagramCaption: "" })).toBe(false);
+  });
+
   it("only skips the AI pass when the operator asks for it explicitly", () => {
     expect(applyEdit(scraped, { skipAi: true }).manual_override).toBe(true);
     expect(editorValues(scraped, undefined).skipAi).toBe(false);

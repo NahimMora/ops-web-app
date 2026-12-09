@@ -18,6 +18,7 @@ import {
   PlatformChooser,
   Progress,
   ResultSummary,
+  ResendOption,
   ReviewModal,
   SOURCE_OPTIONS,
   TechnicalDetails,
@@ -161,7 +162,7 @@ export function Scrapers({ commands, snapshots, run }: ContentProps) {
     if (command) setDetailCommandId(command.id);
   }
 
-  async function handlePublish() {
+  async function handlePublish(forceResend: boolean) {
     if (!selectedItems.length || !platforms.length) return;
     if (platforms.includes("whatsapp") && !selectedGroups.length) return;
     setReviewOpen(false);
@@ -171,7 +172,7 @@ export function Scrapers({ commands, snapshots, run }: ContentProps) {
       platforms,
       whatsappGroups: selectedGroups,
       whatsappGroupSet: selectedGroupSet,
-      instagramEmojis: true,
+      forceResend,
     }, "Publicación encolada");
     if (command) setPublishCommandId(command.id);
   }
@@ -291,7 +292,7 @@ export function Scrapers({ commands, snapshots, run }: ContentProps) {
         groups={selectedGroups}
         busy={publishBusy}
         onClose={() => setReviewOpen(false)}
-        onConfirm={() => void handlePublish()}
+        onConfirm={(forceResend) => void handlePublish(forceResend)}
       />
     </div>
   );
@@ -342,7 +343,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
     setReviewItem(buildManualNewsItem(draft));
   }
 
-  async function publish() {
+  async function publish(forceResend: boolean) {
     if (!reviewItem || !platforms.length) return;
     setReviewItem(null);
     const command = await run("news.publish", {
@@ -351,7 +352,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
       platforms,
       whatsappGroups: selectedGroups,
       whatsappGroupSet: selectedGroupSet,
-      instagramEmojis: true,
+      forceResend,
     }, "Publicación manual encolada");
     if (command) setPublishCommandId(command.id);
   }
@@ -411,6 +412,9 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
               <input type="checkbox" checked={draft.aiRewrite} onChange={(event) => update("aiRewrite", event.target.checked)} />
               Dejar que la IA repase y reescriba el texto antes de publicar
             </label>
+            <Field label="Texto de Instagram" hint="Opcional. Si lo dejás vacío se escribe solo, con el mismo estilo que las notas automáticas.">
+              <textarea value={draft.instagramCaption} onChange={(event) => update("instagramCaption", event.target.value)} maxLength={2200} rows={4} />
+            </Field>
             {!draft.aiRewrite && <p className="card-intro">Se va a publicar exactamente lo que escribiste arriba, sin pasar por el reescritor editorial.</p>}
             <div className="manual-meta-grid">
               <Field label="Categoría" hint="Si no elegís una, el pipeline la clasifica según el título y el contenido.">
@@ -473,7 +477,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
         groups={selectedGroups}
         busy={isActive(publishCommand)}
         onClose={() => setReviewItem(null)}
-        onConfirm={() => void publish()}
+        onConfirm={(forceResend) => void publish(forceResend)}
       />
     </div>
   );
@@ -539,7 +543,7 @@ export function Prepared({ commands, snapshots, run }: ContentProps) {
     setSavedEdits({ commandId: command.id, edits });
   }
 
-  async function handlePublish() {
+  async function handlePublish(forceResend: boolean) {
     if (!selectedItems.length || !platforms.length) return;
     setReviewOpen(false);
     const command = await run("news.publish", {
@@ -548,7 +552,7 @@ export function Prepared({ commands, snapshots, run }: ContentProps) {
       platforms,
       whatsappGroups: selectedGroups,
       whatsappGroupSet: selectedGroupSet,
-      instagramEmojis: true,
+      forceResend,
     }, "Publicación de noticias encolada");
     if (command) setPublishCommandId(command.id);
   }
@@ -617,7 +621,7 @@ export function Prepared({ commands, snapshots, run }: ContentProps) {
         groups={selectedGroups}
         busy={isActive(publishCommand)}
         onClose={() => setReviewOpen(false)}
-        onConfirm={() => void handlePublish()}
+        onConfirm={(forceResend) => void handlePublish(forceResend)}
       />
     </div>
   );
@@ -758,15 +762,16 @@ export function WhatsAppSelector({
 
 function WordPressArchive({ posts, platforms, groups, groupSet, run }: { posts: ContentItem[]; platforms: string[]; groups: ContentItem[]; groupSet: ContentItem | null; run: RunCommand }) {
   const [search, setSearch] = useState("");
+  const [forceResend, setForceResend] = useState(false);
   const filtered = posts.filter((post) => articleTitle(post).toLocaleLowerCase("es").includes(search.toLocaleLowerCase("es")));
   return (
     <Card title="Publicados en WordPress" eyebrow="Archivo reciente" actions={<span className="small-count">{posts.length} posts</span>}>
-      <div className="filter-row"><Field label="Buscar en WordPress"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar post…" /></Field></div>
+      <div className="filter-row"><Field label="Buscar en WordPress"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar post…" /></Field><ResendOption checked={forceResend} onChange={setForceResend} /></div>
       <div className="wp-list">
         {filtered.map((post, index) => (
           <article key={String(post.id ?? articleUrl(post) ?? index)}>
             <div>{articleImage(post) && <img src={articleImage(post)} alt="" loading="lazy" />}<span><strong>{articleTitle(post)}</strong><small>{shortDate(post.fecha ?? post.date)}</small></span></div>
-            <button disabled={!platforms.length || (platforms.includes("whatsapp") && !groups.length)} onClick={() => void run("wordpress.share", { post, platforms, whatsappGroups: groups, whatsappGroupSet: groupSet, instagramEmojis: true }, "Distribución del post encolada")}>Compartir en redes</button>
+            <button disabled={!platforms.length || (platforms.includes("whatsapp") && !groups.length)} onClick={() => void run("wordpress.share", { post, platforms, whatsappGroups: groups, whatsappGroupSet: groupSet, forceResend }, "Distribución del post encolada")}>Compartir en redes</button>
           </article>
         ))}
         {!filtered.length && <Empty text="No hay posts de WordPress sincronizados" />}

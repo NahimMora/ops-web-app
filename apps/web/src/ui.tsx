@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
 import { applyEdit, editorValues, type ArticleEdit } from "./prepared-drafts";
 
@@ -538,6 +538,7 @@ export function ArticleList({
                   {titleLocked && <small className="article-editor-hint">Título corregido a mano: se publica tal cual, la IA no lo cambia.</small>}
                   <label className="article-editor-field" onClick={stopToggle}><span>Extracto</span><textarea value={values.excerpt} rows={3} onChange={(event) => onEdit?.(index, { excerpt: event.target.value })} /></label>
                   <label className="article-editor-field" onClick={stopToggle}><span>Contenido completo</span><textarea className="article-content-input" value={values.body} rows={10} onChange={(event) => onEdit?.(index, { body: event.target.value })} /></label>
+                  <label className="article-editor-field" onClick={stopToggle}><span>Texto de Instagram (vacío = se escribe solo)</span><textarea value={values.instagramCaption} rows={3} maxLength={2200} onChange={(event) => onEdit?.(index, { instagramCaption: event.target.value })} /></label>
                   <label className="switch-row" onClick={stopToggle}><input type="checkbox" checked={values.skipAi} onChange={(event) => onEdit?.(index, { skipAi: event.target.checked })} />Publicar sin pasar por la IA (texto final)</label>
                 </>
               ) : (
@@ -570,6 +571,10 @@ export function PlatformChooser({ selected, onChange, allowed }: { selected: str
   );
 }
 
+export function ResendOption({ checked, onChange }: { checked: boolean; onChange(next: boolean): void }) {
+  return <label className="switch-row"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />Volver a publicar en Instagram, Facebook y WhatsApp aunque ya haya salido</label>;
+}
+
 export function ReviewModal({
   open,
   title,
@@ -587,8 +592,10 @@ export function ReviewModal({
   groups: ContentItem[];
   busy?: boolean;
   onClose(): void;
-  onConfirm(): void;
+  onConfirm(forceResend: boolean): void;
 }) {
+  const [forceResend, setForceResend] = useState(false);
+  useEffect(() => { if (!open) setForceResend(false); }, [open]);
   if (!open) return null;
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -604,7 +611,8 @@ export function ReviewModal({
         <div className="review-destinations">{platforms.map((platform) => <span key={platform}>{PLATFORM_OPTIONS.find((item) => item.key === platform)?.label ?? platform}</span>)}</div>
         <div className="review-items">{items.slice(0, 12).map((item, index) => <div key={`${articleTitle(item)}-${index}`}><strong>{articleTitle(item)}</strong><small>{sourceLabel(item.source)} · {articleAge(item)}</small></div>)}</div>
         {items.length > 12 && <p className="muted">Y {items.length - 12} artículos más.</p>}
-        <div className="actions modal-actions"><button onClick={onClose}>Volver</button><button className="primary" disabled={busy} onClick={onConfirm}>{busy ? "Encolando…" : "Confirmar publicación"}</button></div>
+        <ResendOption checked={forceResend} onChange={setForceResend} />
+        <div className="actions modal-actions"><button onClick={onClose}>Volver</button><button className="primary" disabled={busy} onClick={() => onConfirm(forceResend)}>{busy ? "Encolando…" : "Confirmar publicación"}</button></div>
       </section>
     </div>
   );

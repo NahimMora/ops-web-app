@@ -39,7 +39,9 @@ export const commandPayloadSchemas = {
     platforms: z.array(publishPlatforms).min(1),
     whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]),
     whatsappGroupSet: jsonObject.nullish(),
-    instagramEmojis: z.boolean().default(true),
+    // A person asked to repeat something already published. Never set by a retry.
+    forceResend: z.boolean().default(false),
+    instagramEmojis: z.boolean().optional(), // unused; tabs opened before refactor-v2 still send it
   }).strict(),
   "publish.clear": z.object({}).strict(),
   "automation.start": z.object({}).strict(),
@@ -80,7 +82,7 @@ export const commandPayloadSchemas = {
   "xvideo.clear_cache": z.object({}).strict(),
   "xvideo.clear_jobs": z.object({}).strict(),
   "xvideo.export_r2": z.object({ jobId: z.string().min(1).max(128), filename: z.string().max(200).optional() }).strict(),
-  "wordpress.share": z.object({ post: jsonObject, platforms: z.array(publishPlatforms).min(1), whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(), instagramEmojis: z.boolean().default(true) }).strict(),
+  "wordpress.share": z.object({ post: jsonObject, platforms: z.array(publishPlatforms).min(1), whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(), forceResend: z.boolean().default(false), instagramEmojis: z.boolean().optional() }).strict(),
 } as const;
 
 export const commandTypes = Object.keys(commandPayloadSchemas) as Array<keyof typeof commandPayloadSchemas>;

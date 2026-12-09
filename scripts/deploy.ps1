@@ -30,12 +30,35 @@ function Section([string]$Title) {
   Write-Host "=== $Title ===" -ForegroundColor Cyan
 }
 
-function Pull-Repo([string]$Path, [string]$Label) {
+# Files with this PC's real settings that were versioned until refactor-v2. The
+# pull that stops tracking them would refuse to run (local changes) or delete
+# them, and a rollback would overwrite them with the old version: the live copy
+# is kept aside and put back whatever happens.
+function Pull-KeepingLocalFiles([string[]]$Files) {
+  $kept = @()
+  foreach ($file in $Files) {
+    if (-not (Test-Path -LiteralPath $file)) { continue }
+    $copy = Join-Path $OpsRoot (".secrets/{0}.bak" -f $file.Replace("/", "_"))
+    Copy-Item -LiteralPath $file -Destination $copy -Force -ErrorAction Stop
+    $kept += [pscustomobject]@{ File = $file; Copy = $copy }
+  }
+  try {
+    foreach ($item in $kept) { if (git ls-files -- $item.File) { git checkout --quiet -- $item.File } }
+    git pull --ff-only | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "git pull fallo en $(Get-Location)." }
+  } finally {
+    foreach ($item in $kept) {
+      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $item.File) | Out-Null
+      Copy-Item -LiteralPath $item.Copy -Destination $item.File -Force
+    }
+  }
+}
+
+function Pull-Repo([string]$Path, [string]$Label, [string[]]$LocalFiles = @()) {
   Push-Location $Path
   try {
     $before = (git rev-parse HEAD).Trim()
-    git pull --ff-only
-    if ($LASTEXITCODE -ne 0) { throw "git pull fallo en $Label ($Path)." }
+    Pull-KeepingLocalFiles -Files $LocalFiles
     $after = (git rev-parse HEAD).Trim()
     $changedFiles = @()
     if ($before -ne $after) {
@@ -67,7 +90,7 @@ Section "Ops ($OpsRoot)"
 $opsChanged = Pull-Repo -Path $OpsRoot -Label "Ops"
 
 Section "Backend ($BackendRoot)"
-$backendChanged = Pull-Repo -Path $BackendRoot -Label "Backend"
+$backendChanged = Pull-Repo -Path $BackendRoot -Label "Backend" -LocalFiles @("backend/.env")
 
 if ($opsChanged) {
   Section "Reconstruyendo agente"

@@ -73,17 +73,13 @@ if not exist "%BACKEND_ROOT%\.git" (
 )
 echo.
 
-echo [4/9] Verificando backend\.env y frontend\.env...
+echo [4/9] Verificando backend\.env...
 if not exist "%BACKEND_ROOT%\backend\.env" (
   echo [ERROR] Falta %BACKEND_ROOT%\backend\.env
-  echo         Copie el .env real desde un backup seguro antes de continuar.
+  echo         No viene con el repositorio: copie el .env real desde un backup seguro y vuelva a correr esto.
   goto :fail
 )
-if not exist "%BACKEND_ROOT%\frontend\.env" (
-  echo [ERROR] Falta %BACKEND_ROOT%\frontend\.env
-  goto :fail
-)
-echo   OK, ambos presentes.
+echo   OK.
 echo.
 
 echo [5/9] Instalando dependencias del backend ^(puede tardar varios minutos^)...

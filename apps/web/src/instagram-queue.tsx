@@ -28,12 +28,15 @@ export function InstagramQueue({ snapshot, run }: { snapshot: any; run: Run }) {
   const all = [...rows("news"), ...rows("manager")];
   const items = [...all.filter((item) => item.estado === "manual"), ...all.filter((item) => item.estado !== "manual")];
   const linked = linkedNote();
+  const risky = items.filter((item) => item.puede_vencer).length;
+  const timed = items.filter((item) => item.estimado && !item.puede_vencer).length;
   return (
     <Card title="Cola de Instagram" eyebrow="AutoPublicador y Manager">
       <p>
         Último cambio: {shortDate(snapshot.capturedAt)}. {payload.news.proxima_corrida && `Próxima corrida automática: cerca de las ${hour(payload.news.proxima_corrida)}. `}
         Los horarios son aproximados: cambian si entran notas con más prioridad.
       </p>
+      {items.length > 0 && <p><strong>{timed}</strong> con horario estimado · <strong>{risky}</strong> {risky === 1 ? "podría" : "podrían"} vencer antes de su turno</p>}
       {payload.news.error && <p className="alert warning">{payload.news.error}</p>}
       {linked && !payload.news.error && !items.some((item) => item.id === linked) && <p className="alert warning">La nota del enlace no está en la cola: ya salió, se confirmó o se canceló.</p>}
       <div className="ig-pending-list">
@@ -79,6 +82,7 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
         {item.media && <span>Multimedia<strong>{MEDIA[item.media] ?? item.media}</strong></span>}
         <span>Salida estimada<strong>{item.estimado ? `${hour(item.estimado.desde)} a ${hour(item.estimado.hasta)}` : "Sin horario"}</strong></span>
       </div>
+      {item.puede_vencer && <p className="alert warning">Podría vencer antes de su turno. Si es importante, publicala a mano.</p>}
       <p>
         {item.motivo}{item.codigo ? ` (${igPendingReasonLabel(item.codigo)})` : ""}{manual && item.tomada ? ` · desde ${shortDate(item.tomada)}` : ""}{" "}
         {item.web && <a href={item.web} target="_blank" rel="noreferrer">Ver en la web</a>}{" "}

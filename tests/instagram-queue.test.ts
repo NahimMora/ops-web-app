@@ -16,6 +16,12 @@ describe("Instagram queue", () => {
     for (const text of ["1. Nota uno", "90", "Salta", "13:00", "13:40", "Del Manager", "no sale sola", "Sin horario", "Copiar texto", "Descargar"]) expect(html).toContain(text);
     expect(html.split("Publicar a mano")).toHaveLength(3);
   });
+  it("separates posts with a time from those that may expire first", () => {
+    const html = render([row, { ...row, id: "k2", puede_vencer: true }, { ...row, id: "k3", estimado: null, puede_vencer: true }]);
+    expect(html).toContain("<strong>1</strong> con horario estimado · <strong>2</strong> podrían vencer");
+    expect(html.split("Podría vencer antes de su turno")).toHaveLength(3);
+    expect(render([row])).not.toContain("Podría vencer");
+  });
   it("offers confirm and return only for a taken post, and nothing while it is publishing", () => {
     const taken = render([{ ...row, estado: "manual" }]);
     expect(taken).toContain("Ya la publiqué");

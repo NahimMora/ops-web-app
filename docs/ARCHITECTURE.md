@@ -39,6 +39,11 @@ guarda un token R2 separado y limitado al bucket; nunca recibe el binario.
 | Después de marcar una publicación/efecto externo | `requires_attention` |
 | Destino confirma parte del lote | `partial_success` |
 | API local no puede verificar el resultado | `completed_unverified` o `requires_attention` |
+| El trabajo local termina en `failed`/`waiting_manual_retry` (ej. un video que no se pudo descargar) | ese estado, con el `error_code` y el motivo del backend |
+
+El agente cierra con `complete` solo los éxitos (`completed`, `partial_success`, `completed_unverified`); un resultado
+local fallido va por `fail` con su código y su motivo (`failureOf` en `apps/agent/src/executors.ts`). Antes del
+10/12/2026 se cerraba con `complete` y el servidor lo guardaba como `completed` sin motivo.
 
 `requires_attention` nunca se reintenta solo. Un operador debe verificar Facebook/Instagram/X/WhatsApp/WordPress antes de usar Reintentar.
 

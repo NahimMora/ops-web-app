@@ -396,6 +396,17 @@ async function poll(api: LocalApi, path: string, unwrap: (data: any) => any, ter
   while (Date.now() - start < timeoutMs) { const value = unwrap(await api.get(path, 60_000)); const status = String(value?.status ?? ""); const percent = Number(value?.progress_percent ?? Math.min(95, 10 + attempt)); await ctx.progress(String(value?.current_stage ?? status ?? "processing"), Number.isFinite(percent) ? Math.min(95, percent) : 20, jobId); if (terminals.includes(status) && (!extraDone || extraDone(value))) return value; attempt++; await delay(2000); }
   throw new Error(`Local job ${jobId} did not reach terminal status before timeout`);
 }
+/** Incidente 2026-12-10: un resultado local fallido se cerraba con "complete" y el servidor (que solo acepta exitos
+ * en complete) lo guardaba como completed, sin codigo ni motivo. Devuelve lo que hace falta para cerrarlo con "fail":
+ * el codigo y el motivo del trabajo local (el lote ya trae los de su video fallido). */
+export function failureOf(execution: ExecutionResult): { status: CommandStatus; errorCode: string; errorMessage: string } | null {
+  if (execution.status !== "failed" && execution.status !== "waiting_manual_retry") return null;
+  const result = (execution.result ?? {}) as Record<string, any>;
+  const final = (result.final ?? result) as Record<string, any>;
+  const errorCode = String(final.error_code || "local_job_failed").slice(0, 100);
+  const errorMessage = String(final.error_message || final.error || "El trabajo local termino con error.").slice(0, 2000);
+  return { status: execution.status, errorCode, errorMessage };
+}
 function ok(result: unknown): ExecutionResult { return { status: "completed", result }; }
 function resultStatus(result: any): ExecutionResult { const failed = Number(result?.failed ?? 0); const success = Number(result?.success ?? 0); return { status: failed && success ? "partial_success" : failed ? "failed" : "completed", result }; }
 function mapStatus(value: unknown): CommandStatus { const status = String(value ?? ""); if (["success", "completed", "ready"].includes(status)) return "completed"; if (status === "partial_success") return "partial_success"; if (status === "completed_unverified") return "completed_unverified"; if (status === "waiting_manual_retry") return "waiting_manual_retry"; if (status === "cancelled") return "cancelled"; return "failed"; }

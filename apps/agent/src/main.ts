@@ -1,6 +1,6 @@
 import type { CommandType } from "../../../packages/contracts/src/index.js";
 import { agentConfig, capabilities } from "./config.js";
-import { executeCommand } from "./executors.js";
+import { executeCommand, failureOf } from "./executors.js";
 import { LocalApi, LocalApiError } from "./local-api.js";
 import { OpsClient } from "./ops-client.js";
 import { syncSnapshots } from "./snapshots.js";
@@ -117,8 +117,14 @@ async function runCommand(workerId: number, claim: NonNullable<Awaited<ReturnTyp
           await ops.commandHeartbeat(command.id, leaseToken, stage, progress, result.localJobId ?? localJobId);
         }, true);
       }
-      await ops.complete(command.id, leaseToken, result.status, result.result, result.localJobId ?? localJobId);
-      console.log(`[agent#${workerId}] completed ${command.id} (${result.status})`);
+      const failure = failureOf(result);
+      if (failure) {
+        await ops.fail(command.id, leaseToken, failure.status, failure.errorCode, failure.errorMessage, false, result.localJobId ?? localJobId, result.result);
+        console.error(`[agent#${workerId}] failed ${command.id}: ${failure.errorCode}`);
+      } else {
+        await ops.complete(command.id, leaseToken, result.status, result.result, result.localJobId ?? localJobId);
+        console.log(`[agent#${workerId}] completed ${command.id} (${result.status})`);
+      }
     } catch (error) {
       const message = safeError(error); const retryable = !sideEffect && (!(error instanceof LocalApiError) || error.status >= 500 || error.status === 429); const status = sideEffect ? "requires_attention" : "failed";
       await ops.fail(command.id, leaseToken, status, sideEffect ? "external_result_unknown" : "execution_failed", message, retryable, localJobId).catch((reportError) => console.error(`[agent#${workerId}] could not report failure for ${command.id}: ${safeError(reportError)}`)); console.error(`[agent#${workerId}] failed ${command.id}: ${message}`);

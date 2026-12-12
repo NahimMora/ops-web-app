@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { WhatsAppSelector, normalizeGroups } from "../news/content";
+import { WhatsAppSelector } from "../../components/publishing/WhatsAppSelector";
+import { normalizeGroups } from "../../lib/whatsapp-groups";
 import type { RunCommand, ContentItem } from "../../ui";
-import { PLATFORMS, defaultPlatforms, isSuspended, suspendedReason, type PlatformKey } from "../../lib/platforms";
+import { PLATFORMS, isSuspended, suspendedReason, type PlatformKey } from "../../lib/platforms";
 
 export type Destinations = { platforms: string[]; groups: ContentItem[]; groupSet: ContentItem | null; ready: boolean; problem: string };
 
 /** Destinos de UNA publicación: cada tarjeta y cada alta tiene los suyos. X aparece deshabilitado con su motivo. */
-export function DestinationPicker({ keys, snapshots, run, onChange }: { keys: PlatformKey[]; snapshots: Record<string, any>; run: RunCommand; onChange(next: Destinations): void }) {
-  const [platforms, setPlatforms] = useState<string[]>(() => defaultPlatforms(keys));
+export function DestinationPicker({ keys, snapshots, run, onChange, blocked }: { keys: PlatformKey[]; blocked?: ReadonlySet<string>; snapshots: Record<string, any>; run: RunCommand; onChange(next: Destinations): void }) {
+  const [platforms, setPlatforms] = useState<string[]>([]);
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [groupSet, setGroupSet] = useState<ContentItem | null>(null);
   const all = normalizeGroups(snapshots["whatsapp.groups"]?.payload);
@@ -27,7 +28,7 @@ export function DestinationPicker({ keys, snapshots, run, onChange }: { keys: Pl
           const reason = suspendedReason(platform.key);
           return (
             <button type="button" key={platform.key} className={`dest-chip${active ? " active" : ""}`} aria-pressed={active}
-              disabled={isSuspended(platform.key)} title={reason ?? undefined}
+              disabled={isSuspended(platform.key) || blocked?.has(platform.key)} title={reason ?? undefined}
               onClick={() => setPlatforms(active ? platforms.filter((key) => key !== platform.key) : [...platforms, platform.key])}>
               <span aria-hidden>{active ? "✓" : "+"}</span>{platform.label}
             </button>

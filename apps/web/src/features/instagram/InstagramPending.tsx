@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { commandRefusal } from "../../lib/command-result";
+import { Icon } from "../../components/Icon";
 import { Badge, CopyButton, Empty, TechnicalDetails, igPendingReasonLabel, shortDate, type ContentItem, type RunCommand } from "../../ui";
 import { confirmed } from "../../lib/format";
 
@@ -25,7 +28,18 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
   const lastError = String(item.last_error ?? item.error ?? "").trim();
   const source = String(item.source ?? "").trim();
   const igKey = String(payload.ig_key ?? item.ig_key ?? "").trim();
-  const busy = status === "retrying";
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const busy = status === "retrying" || sending;
+  async function act(type: "instagram.pending.retry" | "instagram.pending.delete") {
+    if (!id || busy) return;
+    setSending(true);
+    setProblem("");
+    try {
+      const command = await run(type, { pendingId: id });
+      setProblem(command ? await commandRefusal(command.id) : "Pedido sin confirmar. Revisá Trabajos antes de repetirlo.");
+    } finally { setSending(false); }
+  }
 
   return (
     <article className="ig-pending-card">
@@ -35,8 +49,8 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
           <strong>{igPendingReasonLabel(String(item.reason ?? ""))}</strong>
         </div>
         <div className="actions">
-          <button disabled={busy || status === "manual"} onClick={() => void run("instagram.pending.retry", { pendingId: id })}>{busy ? "Reintentando…" : "Reintentar"}</button>
-          <button className="danger-ghost" onClick={() => confirmed("¿Eliminar este pendiente de Instagram? Esta acción no se puede deshacer.") && void run("instagram.pending.delete", { pendingId: id })}>Eliminar</button>
+          <button disabled={busy || status === "manual"} onClick={() => void act("instagram.pending.retry")}>{busy ? "Reintentando…" : "Reintentar"}</button>
+          <button className="danger-ghost" disabled={busy} onClick={() => confirmed("¿Eliminar este pendiente de Instagram? Esta acción no se puede deshacer.") && void act("instagram.pending.delete")}>Eliminar</button>
         </div>
       </div>
 
@@ -48,6 +62,7 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
         {igKey && <span>Clave<strong>{igKey.slice(0, 16)}</strong></span>}
       </div>
 
+      {problem && <p role="alert" className="note tone-warn">{problem}</p>}
       {lastError && <div className="inline-error"><strong>Error técnico: </strong>{lastError}</div>}
 
       {caption ? (
@@ -68,7 +83,7 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
             <figure className="ig-pending-image" key={`${id}-${index}`}>
               <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} />
               <a className="button" href={url} download target="_blank" rel="noreferrer">
-                Descargar{images.length > 1 ? ` imagen ${index + 1}` : " imagen"}
+                <Icon name="download" size={16} /> Descargar{images.length > 1 ? ` imagen ${index + 1}` : " imagen"}
               </a>
             </figure>
           ))}

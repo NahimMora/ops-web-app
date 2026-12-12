@@ -187,6 +187,13 @@ const migrations: Array<{ version: number; name: string; statements: string[] }>
       CONSTRAINT fk_notification_read FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
+}, {
+  // Contexto editorial de un video propio (lo que pasa, dónde, qué importa): solo lo lee el redactor; nunca se publica.
+  version: 4,
+  name: "temporary_media_uploads_editorial_context",
+  statements: [
+    "ALTER TABLE temporary_media_uploads ADD COLUMN editorial_context TEXT NULL",
+  ],
 }];
 
 export async function runMigrations(pool: Pool): Promise<void> {
@@ -210,7 +217,17 @@ export async function runMigrations(pool: Pool): Promise<void> {
 async function applyMigration(connection: PoolConnection, migration: typeof migrations[number]): Promise<void> {
   await connection.beginTransaction();
   try {
-    for (const statement of migration.statements) await connection.query(statement);
+    // ALTER hace commit implícito. Si hubo un corte antes de registrar v4, validar la columna y retomar.
+    let appliedDdl = false;
+    if (migration.version === 4) {
+      const [rows] = await connection.query(
+        "SELECT DATA_TYPE, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'temporary_media_uploads' AND COLUMN_NAME = 'editorial_context'",
+      );
+      const column = (rows as Array<{ DATA_TYPE: string; IS_NULLABLE: string }>)[0];
+      if (column && (column.DATA_TYPE !== "text" || column.IS_NULLABLE !== "YES")) throw new Error("Incompatible editorial_context column");
+      appliedDdl = Boolean(column);
+    }
+    if (!appliedDdl) for (const statement of migration.statements) await connection.query(statement);
     await connection.query("INSERT INTO schema_migrations (version, name) VALUES (?, ?)", [migration.version, migration.name]);
     await connection.commit();
   } catch (error) {

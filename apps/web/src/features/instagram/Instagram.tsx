@@ -1,22 +1,25 @@
+import { Segmented } from "../../components/ui/Segmented";
 import { Card, Empty, type RunCommand } from "../../ui";
 import { normalizeItems } from "../../lists";
 import { InstagramQueue } from "./instagram-queue";
 import { InstagramPendingCard } from "./InstagramPending";
 
 /** Instagram: lo que espera publicación manual y lo que quedó pendiente de reintento, en un solo lugar. */
-export function Instagram({ snapshots, run }: { snapshots: Record<string, any>; run: RunCommand }) {
+export function Instagram({ sub, go, snapshots, run }: { sub?: string; go?(sub: string): void; snapshots: Record<string, any>; run: RunCommand }) {
   const pendingPayload = snapshots["instagram.pending"]?.payload;
   const pending = normalizeItems(pendingPayload?.pending ?? pendingPayload);
   return (
     <div className="flow-page">
-      <InstagramQueue snapshot={snapshots["instagram.queue"]} run={run} />
+      <Segmented label="Instagram" value={sub || "manual"} onChange={(id) => go?.(id === "manual" ? "" : id)}
+        options={[{ id: "manual", label: "Publicación manual" }, { id: "pendientes", label: "Pendientes", count: pending.length }]} />
+      {sub !== "pendientes" ? <InstagramQueue snapshot={snapshots["instagram.queue"]} run={run} /> :
       <Card title="Pendientes de reintento" eyebrow={`${pending.length} en espera`}>
         <p className="muted">Nada se marca como publicado desde acá: si ya la subiste a mano, el sistema lo detecta solo.</p>
         <div className="ig-pending-list">
           {pending.map((item, index) => <InstagramPendingCard key={String(item.id ?? item.pending_id ?? index)} item={item} run={run} />)}
           {!pending.length && <Empty text="No hay pendientes" detail="Nada espera reintento ni intervención manual." />}
         </div>
-      </Card>
+      </Card>}
     </div>
   );
 }

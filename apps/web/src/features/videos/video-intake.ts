@@ -11,12 +11,16 @@ export type Quality = "borrador" | "rapido" | "normal";
 export type IntakeAction = "process" | "download" | "publish";
 
 // Semántica real del motor (x_video_pipeline/service.py): auto redacta con IA y respeta lo que escribas;
-// manual y disabled NO usan IA y parten del texto de la fuente (hoy se comportan igual).
+// manual y disabled NO usan IA (el motor los trata igual: parte del texto de la fuente). Los valores son los históricos.
 export const TEXT_MODES: ReadonlyArray<{ value: TextMode; label: string; help: string }> = [
-  { value: "auto", label: "Generar automáticamente", help: "El sistema redacta título y texto para redes. Lo que escribas vos se respeta y solo completa lo que falte." },
-  { value: "manual", label: "Escribir manualmente", help: "No se usa IA. Se parte del texto de la fuente y lo corregís después en el detalle." },
-  { value: "disabled", label: "Sin generación automática", help: "No se usa IA ni se redacta nada: queda el texto original de la fuente." },
+  { value: "auto", label: "Redactar con IA", help: "La IA redacta título y texto con tu contexto y el material del video. Lo que escribas como definitivo se respeta tal cual." },
+  { value: "manual", label: "Usar texto definitivo propio", help: "Sin IA: se publica el título y el texto que escribas acá." },
+  { value: "disabled", label: "Conservar texto de origen", help: "Sin IA: queda el texto de la publicación original. Lo podés corregir después en el detalle." },
 ];
+
+export const CONTEXT_HELP = "Contanos qué sucede en el video, dónde ocurrió y qué información es importante. La IA utilizará estos datos para redactar el título y el texto para redes.";
+export const CONTEXT_EXAMPLE = "Vecinos del barrio San Benito reclaman por la falta de agua desde el lunes.";
+export const EDITORIAL_CONTEXT_MAX = 2000;
 export const QUALITIES: ReadonlyArray<{ value: Quality; label: string }> = [
   { value: "borrador", label: "Borrador" },
   { value: "rapido", label: "Rápido" },
@@ -30,11 +34,11 @@ export const ACTIONS: ReadonlyArray<{ value: IntakeAction; label: string }> = [
 
 const KNOWN_HOSTS = /^(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be)(?:[/?#]|$)/i;
 
-export type ParsedUrls = { urls: string[]; invalid: string[]; duplicates: number };
+export type ParsedUrls = { urls: string[]; invalid: string[]; duplicates: number; duplicateUrls: string[] };
 
 /** Acepta una URL, varias por línea o separadas por espacios/comas. Sin esquema, completa https:// para dominios conocidos. */
 export function parseSourceUrls(text: string): ParsedUrls {
-  const urls: string[] = []; const invalid: string[] = []; let duplicates = 0;
+  const urls: string[] = []; const invalid: string[] = []; const duplicateUrls: string[] = []; let duplicates = 0;
   for (const raw of text.split(/[\s,;]+/)) {
     const token = raw.trim().replace(/[)\]>"'.,;]+$/, "").replace(/^[<("']+/, "");
     if (!token) continue;
@@ -42,16 +46,18 @@ export function parseSourceUrls(text: string): ParsedUrls {
     let valid = "";
     if (candidate) { try { valid = new URL(candidate).toString(); } catch { valid = ""; } }
     if (!valid) { invalid.push(token); continue; }
-    if (urls.includes(valid)) { duplicates += 1; continue; }
+    if (urls.includes(valid)) { duplicates += 1; duplicateUrls.push(valid); continue; }
     urls.push(valid);
   }
-  return { urls, invalid, duplicates };
+  return { urls, invalid, duplicates, duplicateUrls };
 }
 
 export type IntakeInput = {
   text: string;
   title: string;
   caption: string;
+  /** Lo que el operador cuenta del video para el redactor. Nunca se publica. */
+  editorialContext?: string;
   quality: Quality;
   textMode: TextMode;
   action: IntakeAction;
@@ -69,16 +75,18 @@ export function buildIntake(input: IntakeInput): IntakeBuild {
   if (!parsed.urls.length) return { ok: false, error: parsed.invalid.length ? "No reconocí ningún enlace válido. Pegá enlaces de X o YouTube." : "Pegá al menos un enlace." };
   if (parsed.urls.length > MAX_BATCH_URLS) return { ok: false, error: `Podés preparar hasta ${MAX_BATCH_URLS} videos por vez.` };
   const title = input.title.trim(); const caption = input.caption.trim();
+  const context = input.textMode === "auto" ? (input.editorialContext ?? "").trim().slice(0, EDITORIAL_CONTEXT_MAX) : "";
+  if (input.textMode === "manual" && !title && !caption) return { ok: false, error: "Con \"Usar texto definitivo propio\" escribí al menos el título o el texto para redes." };
   const warnings: string[] = [];
   if (parsed.invalid.length) warnings.push(`Se ignoraron ${parsed.invalid.length} texto(s) que no son enlaces.`);
   if (parsed.duplicates) warnings.push(`Se descartaron ${parsed.duplicates} enlace(s) repetido(s).`);
-  const hasOwnText = Boolean(title || caption);
-  if (hasOwnText && parsed.urls.length > 1) return { ok: false, error: "El título y el texto propios se aplican a un solo video. Dejalos vacíos o pegá un solo enlace." };
+  const hasOwnText = Boolean(title || caption || context);
+  if (hasOwnText && parsed.urls.length > 1) return { ok: false, error: "El contexto, el título y el texto se aplican a un solo video. Dejalos vacíos o pegá un solo enlace." };
   if (hasOwnText) {
-    if (input.action !== "process") return { ok: false, error: "Con título o texto propio, preparalo para revisión y publicalo desde el detalle." };
+    if (input.action !== "process") return { ok: false, error: "Con contexto, título o texto propio, preparalo para revisión y publicalo desde el detalle." };
     // Solo se envían los campos que el operador completó: vacío = "no tocar", nunca una edición.
     return { ok: true, type: "xvideo.create_url", count: 1, publishes: false, warnings,
-      payload: { sourceUrl: parsed.urls[0], quality: input.quality, textMode: input.textMode, ...(title ? { title } : {}), ...(caption ? { caption } : {}) } };
+      payload: { sourceUrl: parsed.urls[0], quality: input.quality, textMode: input.textMode, ...(title ? { title } : {}), ...(caption ? { caption } : {}), ...(context ? { editorialContext: context } : {}) } };
   }
   const platforms = input.action === "publish" ? sendablePlatforms(input.platforms) : [];
   if (input.action === "publish" && !platforms.length) return { ok: false, error: "Elegí al menos un destino para publicar." };
@@ -107,4 +115,11 @@ export function pendingIntakes(commands: ReadonlyArray<{ id: string; type: strin
       waiting: command.status === "queued",
     }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Enlaces que ya tienen un trabajo en la lista (mismo origen): se avisan antes de enviar; el servidor igual deduplica. */
+export function alreadyListed(urls: readonly string[], jobs: ReadonlyArray<Record<string, any>>): string[] {
+  const norm = (value: string) => value.replace(/^https?:\/\/(www\.|mobile\.|m\.)?/i, "").replace(/twitter\.com/i, "x.com").replace(/[?#].*$/, "").replace(/\/(video|photo)\/\d+$/, "").replace(/\/$/, "").toLowerCase();
+  const known = new Set(jobs.map((job) => norm(String(job.source_url ?? ""))).filter(Boolean));
+  return urls.filter((url) => known.has(norm(url)));
 }

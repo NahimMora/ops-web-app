@@ -36,7 +36,7 @@ describe("Instagram queue", () => {
   });
   it("opens the note linked by the bot, or says it is no longer queued", () => {
     vi.stubGlobal("window", { location: { search: "?nota=k1" } });
-    expect(render([row])).toContain('<details open="">');
+    expect(render([row])).toContain('aria-current="true"');
     expect(render([{ ...row, id: "k2" }])).toContain("La nota del enlace no está en la cola");
     vi.unstubAllGlobals();
   });

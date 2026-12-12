@@ -1,0 +1,1042 @@
+{
+ "320": {
+  "inicio": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1533,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2692,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos/nuevo": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2692,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/encontradas": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1091,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/preparadas": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1035,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/publicadas": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 11897,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/nueva": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2196,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1456,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram/pendientes": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1114,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 721,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/trabajos": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2818,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/avisos": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 676,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/estado": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2307,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/mantenimiento": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 1244,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/auditoria": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 2195,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/cuenta": {
+   "hOverflow": false,
+   "scrollWidth": 320,
+   "height": 918,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  }
+ },
+ "390": {
+  "inicio": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1391,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 2647,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos/nuevo": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 2647,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/encontradas": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1042,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/preparadas": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 986,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/publicadas": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 11897,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/nueva": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 2070,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1413,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram/pendientes": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1068,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 844,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/trabajos": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 2796,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/avisos": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 844,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/estado": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 2255,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/mantenimiento": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1070,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/auditoria": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 1322,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/cuenta": {
+   "hOverflow": false,
+   "scrollWidth": 390,
+   "height": 844,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  }
+ },
+ "430": {
+  "inicio": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1352,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 2625,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos/nuevo": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 2625,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/encontradas": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 999,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/preparadas": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 986,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/publicadas": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 11897,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/nueva": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 2051,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1458,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram/pendientes": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1067,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 932,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/trabajos": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 2759,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/avisos": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 932,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/estado": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1945,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/mantenimiento": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1021,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/auditoria": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 1031,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/cuenta": {
+   "hOverflow": false,
+   "scrollWidth": 430,
+   "height": 932,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  }
+ },
+ "768": {
+  "inicio": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1271,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 2603,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos/nuevo": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 2603,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/encontradas": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1028,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/preparadas": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1029,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/publicadas": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 14301,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/nueva": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1802,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1838,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram/pendientes": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1161,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1024,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/trabajos": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1318,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/avisos": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1024,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/estado": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1397,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/mantenimiento": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1024,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/auditoria": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1024,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/cuenta": {
+   "hOverflow": false,
+   "scrollWidth": 768,
+   "height": 1024,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  }
+ },
+ "1440": {
+  "inicio": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 1131,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 2539,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "videos/nuevo": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 2539,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/encontradas": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 961,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/preparadas": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 965,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/publicadas": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 14237,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "noticias/nueva": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 1685,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 1230,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "instagram/pendientes": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 1065,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/trabajos": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 1186,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 600",
+    "Barlow 700"
+   ]
+  },
+  "mas/avisos": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/estado": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/mantenimiento": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/auditoria": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  },
+  "mas/cuenta": {
+   "hOverflow": false,
+   "scrollWidth": 1440,
+   "height": 900,
+   "smallTargets": 0,
+   "smallSample": [],
+   "tinyText": 0,
+   "fonts": [
+    "Barlow 500",
+    "Barlow 700"
+   ]
+  }
+ }
+}

@@ -39,6 +39,7 @@ export type TemporaryVideoUploadRequest = {
   caption: string;
   quality: "borrador" | "rapido" | "normal";
   textMode: "auto" | "manual" | "disabled";
+  editorialContext?: string;
 };
 export type TemporaryVideoUploadTicket = {
   uploadId: string;

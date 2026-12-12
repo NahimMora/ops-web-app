@@ -12,5 +12,5 @@ export async function commandRefusal(id: string, tries = 60): Promise<string> {
     if (command?.completedAt) return command.status === "completed" ? "" : reason(command.errorMessage);
     await new Promise((done) => setTimeout(done, 2000));
   }
-  return "Sin respuesta de la PC; mirar la Cola de trabajos";
+  return "Sin respuesta de la PC. Revisá Trabajos antes de repetir el pedido.";
 }

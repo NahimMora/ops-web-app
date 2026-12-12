@@ -6,7 +6,7 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = 9333;
 export const SHOTS = "./shots";
 
-export async function launch() {
+export async function launch(output = SHOTS) {
   const proc = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, "--user-data-dir=./chrome-profile", "--no-first-run", "--disable-gpu", "--hide-scrollbars=false", "about:blank"], { stdio: "ignore" });
   let ws;
   for (let i = 0; i < 40; i++) {
@@ -24,7 +24,7 @@ export async function launch() {
   const viewport = (w, h, mobile) => send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile, screenWidth: w, screenHeight: h });
   const shot = async (name, full = false) => {
     const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: full, ...(full ? { fromSurface: true } : {}) });
-    fs.writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(r.data, "base64")); return name;
+    fs.writeFileSync(`${output}/${name}.png`, Buffer.from(r.data, "base64")); return name;
   };
   const goto = async (url) => { await send("Page.navigate", { url }); await sleep(1500); };
   const close = async () => { try { await send("Browser.close"); } catch {} proc.kill(); };

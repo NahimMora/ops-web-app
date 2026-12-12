@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { articleBody, articleExcerpt, articleTitle, type ContentItem } from "../../ui";
 
 // Operator edits on scraped notes ("Preparadas" and the Scrapers step) are
@@ -26,7 +26,12 @@ export type ArticleEdit = {
 export type ArticleEdits = Record<string, ArticleEdit>;
 
 export function articleKey(item: ContentItem): string {
-  return String(item.source_id ?? item.id_fuente ?? item.url ?? item.source_url ?? item.titulo ?? item.title ?? "").trim();
+  for (const value of [item.source_id, item.id_fuente, item.url, item.source_url]) {
+    const key = String(value ?? "").trim();
+    if (key) return key;
+  }
+  if (item.wordpress_post_id) return `wp:${item.wordpress_post_id}`;
+  return String(item.url_wordpress || item.web_url || item.wordpress_url || item.titulo || item.title || "").trim();
 }
 
 export function splitParagraphs(value: string): string[] {
@@ -84,10 +89,49 @@ export function withoutSavedEdits(current: ArticleEdits, saved: ArticleEdits): A
   return next;
 }
 
-export function usePreparedDrafts(baseItems: ContentItem[]) {
-  const [edits, setEdits] = useState<ArticleEdits>({});
+function readStored(storageKey?: string): ArticleEdits {
+  if (!storageKey) return {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as ArticleEdits : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * `storageKey` (opcional): las ediciones sin guardar sobreviven a un cambio de sección o a recargar la página (solo texto, en
+ * este navegador, por cuenta). Se borran al guardarse o al descartarlas.
+ */
+export function usePreparedDrafts(baseItems: ContentItem[], storageKey?: string) {
+  const [edits, setEdits] = useState<ArticleEdits>(() => readStored(storageKey));
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      if (Object.keys(edits).length) localStorage.setItem(storageKey, JSON.stringify(edits));
+      else localStorage.removeItem(storageKey);
+    } catch {
+      // Sin espacio o almacenamiento bloqueado: las ediciones siguen en memoria.
+    }
+  }, [edits, storageKey]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
 
+  // Antes las importadas sin URL de origen usaban el título. Solo trasladar borradores inequívocos.
+  useEffect(() => {
+    setEdits((current) => {
+      let next = current;
+      for (const item of baseItems) {
+        const legacy = String(item.source_id ?? item.id_fuente ?? item.url ?? item.source_url ?? item.titulo ?? item.title ?? "").trim();
+        const key = articleKey(item);
+        if (legacy === key || !current[legacy] || current[key]) continue;
+        if (baseItems.filter((other) => articleTitle(other) === legacy).length !== 1) continue;
+        if (next === current) next = { ...current };
+        next[key] = current[legacy]!;
+        delete next[legacy];
+      }
+      return next;
+    });
+  }, [baseItems]);
   const items = useMemo(() => baseItems.map((item) => applyEdit(item, edits[articleKey(item)])), [baseItems, edits]);
   const presentKeys = useMemo(() => new Set(baseItems.map(articleKey)), [baseItems]);
   const dirtyCount = useMemo(
@@ -120,5 +164,8 @@ export function usePreparedDrafts(baseItems: ContentItem[]) {
   const clearSaved = useCallback((saved: ArticleEdits) => setEdits((current) => withoutSavedEdits(current, saved)), []);
   const clearAll = useCallback(() => setEdits({}), []);
 
-  return { items, edits, editAt, edit, dirtyCount, selected, setSelected, clearSaved, clearAll };
+  const editByKey = useCallback((key: string, patch: ArticleEdit) => setEdits((current) => ({ ...current, [key]: { ...current[key], ...patch } })), []);
+  const discard = useCallback((key: string) => setEdits((current) => { const next = { ...current }; delete next[key]; return next; }), []);
+
+  return { items, edits, editAt, edit, editByKey, discard, dirtyCount, selected, selectedKeys, setSelected, setSelectedKeys, clearSaved, clearAll };
 }

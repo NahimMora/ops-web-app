@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildIntake, parseSourceUrls, pendingIntakes, type IntakeInput } from "../apps/web/src/features/videos/video-intake.js";
+import { alreadyListed, buildIntake, parseSourceUrls, pendingIntakes, type IntakeInput } from "../apps/web/src/features/videos/video-intake.js";
 import { clearUserDrafts, countUserDrafts, editField, loadDraft, markSaved, reconcileField, saveDraft, fieldValue, isDirty } from "../apps/web/src/lib/drafts.js";
 
 vi.mock("../apps/agent/src/config.js", () => ({ agentConfig: { r2: {} } }));
@@ -22,11 +22,31 @@ describe("alta de videos: un solo campo", () => {
   });
 
   it("una URL sin texto propio usa el lote (el camino que ya funciona) y manda textMode tal cual", () => {
-    for (const textMode of ["auto", "manual", "disabled"] as const) {
+    for (const textMode of ["auto", "disabled"] as const) {
       const built = buildIntake({ ...base, text: X1, textMode });
       expect(built).toMatchObject({ ok: true, type: "xvideo.batch.create", count: 1 });
       expect((built as any).payload).toMatchObject({ sourceUrls: [X1], textMode, action: "process", platforms: [] });
     }
+  });
+
+  it("texto definitivo propio exige escribirlo; el contexto viaja solo con IA y con un solo enlace", () => {
+    expect(buildIntake({ ...base, text: X1, textMode: "manual" })).toMatchObject({ ok: false });
+    expect(buildIntake({ ...base, text: X1, textMode: "manual", title: "Titulo" })).toMatchObject({ ok: true, type: "xvideo.create_url" });
+    const withContext = buildIntake({ ...base, text: X1, textMode: "auto", editorialContext: "  Vecinos reclaman agua  " });
+    expect(withContext).toMatchObject({ ok: true, type: "xvideo.create_url", payload: { sourceUrl: X1, editorialContext: "Vecinos reclaman agua", textMode: "auto" } });
+    expect((withContext as any).payload.title).toBeUndefined();
+    // Sin IA, el contexto no se manda (no tendría quién lo lea).
+    const noAi = buildIntake({ ...base, text: X1, textMode: "disabled", editorialContext: "algo" });
+    expect((noAi as any).payload.editorialContext).toBeUndefined();
+    expect(buildIntake({ ...base, text: `${X1}
+https://x.com/b/status/2`, textMode: "auto", editorialContext: "algo" })).toMatchObject({ ok: false });
+  });
+
+  it("muestra antes de enviar los enlaces repetidos y los que ya están en la lista", () => {
+    const parsed = parseSourceUrls(`${X1} ${X1} hola`);
+    expect(parsed.duplicateUrls).toEqual([X1]);
+    expect(parsed.invalid).toEqual(["hola"]);
+    expect(alreadyListed([X1, "https://x.com/otro/status/9"], [{ source_url: X1.replace("x.com", "twitter.com") + "/video/1" }])).toEqual([X1]);
   });
 
   it("con titulo o texto propio usa el comando individual y NO envia campos vacios como ediciones", () => {
@@ -126,6 +146,22 @@ describe("agente: el modo de texto llega al motor sin cambiar su semantica", () 
     expect(sent!.get("caption")).toBe("");
     expect((form.mock.calls as any)[0][0]).toBe("/api/x-video/jobs");
   });
+  it("archivo propio: el agente pasa el contexto separado a Manager", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", async () => new Response(new Blob(["demo"], { type: "video/mp4" })));
+    try {
+      const form = vi.fn<(path: string, body: FormData) => Promise<{ job_id: string }>>().mockResolvedValue({ job_id: "j1" });
+      const get = async () => ({ status: "failed" });
+      const upload = { fileName: "demo.mp4", contentType: "video/mp4", sizeBytes: 4, editorialContext: "Salta", title: "Portada", caption: "Redes", textMode: "auto", quality: "normal" };
+      const running = executeCommand({ type: "xvideo.create_upload", payload: { uploadId: "u1" } } as any, { form, get } as any,
+        { ...ctx, getTemporaryMediaUpload: async () => ({ upload, downloadUrl: "https://example.test/demo" }), completeTemporaryMediaUpload: async () => ({}) } as any);
+      await vi.runAllTimersAsync();
+      await running;
+      const [path, body] = form.mock.calls[0]!;
+      expect(path).toBe("/api/x-video/jobs");
+      expect(Object.fromEntries(body.entries())).toMatchObject({ editorial_context: "Salta", title: "Portada", caption: "Redes", text_mode: "auto" });
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
+  });
   it("xvideo.batch.create envia text_mode y action del lote", async () => {
     vi.useFakeTimers();
     const post = vi.fn(async () => ({ batch: { job_id: "b1" } }));
@@ -169,4 +205,17 @@ describe("lista de videos", () => {
     expect(filterJobs(jobs, "ready", "choque")).toHaveLength(0);
   });
   it("la carga progresiva es de 20 en 20", () => { expect(PAGE_SIZE).toBe(20); });
+});
+
+describe("estado del guardado de un video", () => {
+  const base = { dirty: false, sending: false, conflict: false, commandStatus: null, rerenderPending: false, jobStatus: "ready", savedNow: false };
+  it("aceptar el pedido no es lo mismo que guardar", async () => {
+    const { editorStateOf } = await import("../apps/web/src/features/videos/video-helpers.js");
+    expect(editorStateOf({ ...base, dirty: true, commandStatus: "queued" })).toBe("accepted");
+    expect(editorStateOf({ ...base, commandStatus: "completed", savedNow: true, rerenderPending: true, jobStatus: "queued" })).toBe("rendering");
+    expect(editorStateOf({ ...base, commandStatus: "completed", savedNow: true })).toBe("saved");
+    expect(editorStateOf({ ...base, dirty: true, commandStatus: "failed" })).toBe("error");
+    expect(editorStateOf({ ...base, dirty: true })).toBe("dirty");
+    expect(editorStateOf({ ...base, dirty: true, conflict: true })).toBe("conflict");
+  });
 });

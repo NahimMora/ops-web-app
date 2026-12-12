@@ -79,6 +79,7 @@ const temporaryUploadCreateSchema = z.object({
   caption: z.string().max(2200).default(""),
   quality: z.enum(["borrador", "rapido", "normal"]).default("normal"),
   textMode: z.enum(["auto", "manual", "disabled"]).default("auto"),
+  editorialContext: z.string().max(2000).default(""),
 }).strict();
 const temporaryUploadIdSchema = z.object({ id: z.string().uuid() });
 
@@ -228,6 +229,7 @@ export async function createApp(repository: Repository) {
       caption: body.data.caption,
       quality: body.data.quality,
       textMode: body.data.textMode,
+      editorialContext: body.data.editorialContext,
       commandId: null,
       errorMessage: null,
       expiresAt,
@@ -468,6 +470,7 @@ export async function createApp(repository: Repository) {
         caption: updated!.caption,
         quality: updated!.quality,
         textMode: updated!.textMode,
+        editorialContext: updated!.editorialContext ?? "",
       },
       downloadUrl,
       expiresAt: new Date(Date.now() + config.uploadR2.urlTtlSeconds * 1000).toISOString(),

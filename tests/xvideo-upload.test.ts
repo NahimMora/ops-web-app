@@ -136,13 +136,15 @@ describe("temporary X video uploads", () => {
         fileName: "canary.mp4",
         contentType: "video/mp4",
         sizeBytes: 1024,
-        title: "",
-        caption: "",
+        title: "Portada",
+        caption: "Texto final",
+        editorialContext: "Solo redacción",
         quality: "normal",
         textMode: "auto",
       },
     });
     const uploadId = created.json().uploadId as string;
+    expect(await repository.getTemporaryMediaUpload(uploadId)).toMatchObject({ editorialContext: "Solo redacción", title: "Portada", caption: "Texto final" });
     r2.head.sizeBytes = 1000;
     const rejected = await app!.inject({
       method: "POST",
@@ -183,6 +185,7 @@ describe("temporary X video uploads", () => {
       actualSizeBytes: 1024,
       etag: "etag",
       status: "uploaded",
+      editorialContext: "Barrio San Benito",
       title: "",
       caption: "",
       quality: "normal",
@@ -197,6 +200,7 @@ describe("temporary X video uploads", () => {
     };
     const claimed = await app!.inject({ method: "GET", url: `/api/agent/media-uploads/${upload.id}`, headers });
     expect(claimed.statusCode).toBe(200);
+    expect(claimed.json().upload).toMatchObject({ editorialContext: "Barrio San Benito", title: "", caption: "" });
     expect(claimed.json().downloadUrl).toContain("?get=1");
     expect(r2.deleted).toEqual([]);
 

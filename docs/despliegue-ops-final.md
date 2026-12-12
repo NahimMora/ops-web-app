@@ -1,0 +1,15 @@
+# Ops V2 — Despliegue final (ejecución Low)
+
+Autorizado por el operador. Ejecutá directamente el despliegue coordinado de la versión auditada: Ops 3a21976 (feat/ops-v2-quality; los commits posteriores exclusivamente documentales pueden incluirse) y Manager a52121d. Main de Ops esperado: 981ba5a. No repitas auditorías, benchmarks, capturas ni suites completas ya realizadas; no uses subagentes. Seguí la sección "Despliegue y reversión" de docs/ops-v2/calidad/README.md y LOCAL_AGENT_RUNBOOK.md; consultá solo los pasos necesarios de ARQUITECTURA.md y CLAUDE.md.
+
+1. Preflight: comprobar SHAs, estado limpio, compatibilidad y avance rápido de ramas; registrar versiones de rollback y respaldar MySQL de manera segura. Confirmar acceso y mecanismo de despliegue de Hostinger. Pausar nuevas altas por el mecanismo existente y esperar que terminen los trabajos activos, sin descartarlos ni interrumpir publicaciones. Si no se puede garantizar una transición segura, detenerse antes de modificar producción.
+2. Manager primero: integrar a52121d en main y release/v4-rc1 según la guía existente, actualizar producción conservando .env y reiniciar con cola vacía mediante supervisor. Verificar health y soporte del contexto editorial opcional.
+3. Ops: avance rápido de feat/ops-v2-quality a main, verificar CI y despliegue efectivo en Hostinger, migración v4 (columna editorial_context TEXT NULL y registro de migración), salud y lecturas del servidor. No ejecutar migraciones destructivas.
+4. Actualizar agente y monitor local a la misma revisión siguiendo el runbook. Comprobar conexión, snapshots, compatibilidad del contexto y R2 mediante verificaciones mínimas seguras, sin publicar ni consumir IA. No modificar políticas ni eliminar objetos de R2.
+5. Reabrir altas solo cuando los componentes estén compatibles y saludables. Si falla una comprobación crítica después de comenzar, seguir el rollback documentado (revert de Ops, agente anterior, Manager al final si hace falta; conservar columna nullable, datos y trabajos). No usar force push ni git checkout main en Manager. Si el despliegue no puede verificarse, no declararlo exitoso.
+
+Sin nuevas funcionalidades, refactorizaciones, cambios de LVR, Remotion, News, fuentes, cuotas, credenciales o almacenamiento. No publicar contenido de prueba. Las pruebas físicas del celular quedan para el operador. El error conocido de colección de El Once Salta se documenta, no se corrige en esta intervención.
+
+Ahorrá cuota: agrupar comandos, leer solo salidas relevantes y evitar explicaciones durante la ejecución salvo bloqueos. Usar un registro local breve de fase, versiones, respaldo y estado de altas para poder continuar sin repetir pasos si se corta la sesión. No comenzar una transición si no se dispone de margen para completarla o revertirla con seguridad.
+
+Al terminar, informar en pocas líneas: commits efectivos, migración, health de servidor/agente/Manager, comprobación R2, altas habilitadas o pausadas, limitaciones y rollback si se usó. Nada más.

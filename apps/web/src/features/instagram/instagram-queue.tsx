@@ -1,7 +1,8 @@
+import { Icon } from "../../components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { commandRefusal } from "../../lib/command-result";
 import { linkedNote } from "../news/linked-note";
-import { Card, CopyButton, Empty, igPendingReasonLabel, shortDate } from "../../ui";
+import { CopyButton, Empty, igPendingReasonLabel, shortDate } from "../../ui";
 
 const MEDIA: Record<string, string> = {
   lista: "Placa y texto listos", falta_texto: "Falta el texto final", se_rehace: "La placa se vuelve a armar", sin_placa: "Falta armar la placa", preparando: "Preparando",
@@ -26,24 +27,29 @@ export function InstagramQueue({ snapshot, run }: { snapshot: any; run: Run }) {
   if (!payload?.news) return null; // backend anterior
   const rows = (origin: Origin): any[] => (payload[origin]?.items ?? []).map((item: any) => ({ ...item, origin }));
   const all = [...rows("news"), ...rows("manager")];
-  const items = [...all.filter((item) => item.estado === "manual"), ...all.filter((item) => item.estado !== "manual")];
+  const priority = (item: typeof all[number]) => item.estado === "manual" ? 0 : item.estado === "espera_manual" || item.puede_vencer ? 1 : 2;
+  const items = all.sort((a, b) => priority(a) - priority(b));
   const linked = linkedNote();
   const risky = items.filter((item) => item.puede_vencer).length;
   const timed = items.filter((item) => item.estimado && !item.puede_vencer).length;
   return (
-    <Card title="Cola de Instagram" eyebrow="AutoPublicador y Manager">
+    <section aria-label="Cola de Instagram">
+      <details className="ig-summary">
+        <summary>Cola ({items.length}) · Horarios y prioridad</summary>
       <p>
         Último cambio: {shortDate(snapshot.capturedAt)}. {payload.news.proxima_corrida && `Próxima corrida automática: cerca de las ${hour(payload.news.proxima_corrida)}. `}
         Los horarios son aproximados: cambian si entran notas con más prioridad.
       </p>
       {items.length > 0 && <p><strong>{timed}</strong> con horario estimado · <strong>{risky}</strong> {risky === 1 ? "podría" : "podrían"} vencer antes de su turno</p>}
+      </details>
+      {payload.manager?.error && <p className="alert warning">{payload.manager.error}</p>}
       {payload.news.error && <p className="alert warning">{payload.news.error}</p>}
       {linked && !payload.news.error && !items.some((item) => item.id === linked) && <p className="alert warning">La nota del enlace no está en la cola: ya salió, se confirmó o se canceló.</p>}
       <div className="ig-pending-list">
         {items.map((item) => <QueueItem key={`${item.origin}-${item.id}`} item={item} run={run} />)}
-        {!items.length && !payload.news.error && <Empty text="No hay publicaciones esperando" />}
+        {!items.length && !payload.news.error && !payload.manager?.error && <Empty text="No hay publicaciones esperando" />}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -54,25 +60,22 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
   const linked = linkedNote() === item.id;
   const card = useRef<HTMLElement>(null);
   useEffect(() => { if (linked) card.current?.scrollIntoView({ block: "start" }); }, [linked]);
-  const images: string[] = item.imagenes ?? [];
+  const images: string[] = Array.isArray(item.imagenes) ? item.imagenes : [];
   const act = async (action: Action) => {
     if (QUESTIONS[action] && !window.confirm(QUESTIONS[action])) return;
     setBusy(true);
     setProblem("");
     const command = await run("instagram.manual", { origin: item.origin, id: item.id, action });
-    if (command) setProblem(await commandRefusal(command.id, 210));
+    setProblem(command ? await commandRefusal(command.id, 210) : "Pedido sin confirmar. Revisá Trabajos antes de repetirlo.");
     setBusy(false);
   };
   return (
-    <article className="ig-pending-card" ref={card}>
+    <article className="ig-pending-card" ref={card} aria-current={linked ? "true" : undefined}>
       <div className="ig-pending-head">
         <div className="ig-pending-headline"><strong>{item.posicion ? `${item.posicion}. ` : ""}{item.titulo || "Sin título"}</strong></div>
-        <div className="actions">
-          {["en_cola", "espera_manual"].includes(item.estado) && <button disabled={busy} onClick={() => void act("tomar")}>Publicar a mano</button>}
-          {manual && <button disabled={busy || item.media !== "lista"} onClick={() => void act("publicada")}>Ya la publiqué</button>}
-          {manual && <button className="danger-ghost" disabled={busy} onClick={() => void act("devolver")}>{item.origin === "news" ? "Devolver al automático" : "Dejar de publicar a mano"}</button>}
-        </div>
       </div>
+      <details>
+        <summary>{STATES[item.estado] ?? item.estado} · Detalles</summary>
       <div className="ig-pending-meta">
         <span>Estado<strong>{STATES[item.estado] ?? item.estado}</strong></span>
         <span>Origen<strong>{item.origin === "news" ? `AutoPublicador · ${item.fuente}` : "Manager"}</strong></span>
@@ -82,17 +85,17 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
         {item.media && <span>Multimedia<strong>{MEDIA[item.media] ?? item.media}</strong></span>}
         <span>Salida estimada<strong>{item.estimado ? `${hour(item.estimado.desde)} a ${hour(item.estimado.hasta)}` : "Sin horario"}</strong></span>
       </div>
+      </details>
       {item.puede_vencer && <p className="alert warning">Podría vencer antes de su turno. Si es importante, publicala a mano.</p>}
-      <p>
+      {(item.motivo || item.codigo || item.tomada || item.web || item.fuente_url) && <p>
         {item.motivo}{item.codigo ? ` (${igPendingReasonLabel(item.codigo)})` : ""}{manual && item.tomada ? ` · desde ${shortDate(item.tomada)}` : ""}{" "}
         {item.web && <a href={item.web} target="_blank" rel="noreferrer">Ver en la web</a>}{" "}
         {item.fuente_url && <a href={item.fuente_url} target="_blank" rel="noreferrer">Ver la fuente</a>}
-      </p>
+      </p>}
       {item.aviso && <p className="alert warning">{item.aviso}</p>}
       {busy && <p>Trabajando en la PC… preparar una placa puede tardar un par de minutos.</p>}
       {problem && <p role="alert" className="alert error">{problem}</p>}
-      <details open={manual || linked}>
-        <summary>Imagen y texto</summary>
+      <div className="ig-content">
         {item.caption && (
           <div className="ig-pending-caption">
             <div className="ig-pending-caption-head"><span>{item.media === "lista" ? "Texto final" : "Texto provisorio"}</span><CopyButton text={item.caption} label="Copiar texto" /></div>
@@ -103,11 +106,17 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
           {images.map((url, index) => (
             <figure className="ig-pending-image" key={url}>
               <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              <a className="button" href={url} download target="_blank" rel="noreferrer">Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>
+              <a className="button" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={16} /> Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>
             </figure>
           ))}
         </div>
-      </details>
+        <a className="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Icon name="instagram" />Abrir Instagram</a>
+      </div>
+        <div className="actions">
+          {["en_cola", "espera_manual"].includes(item.estado) && <button disabled={busy} onClick={() => void act("tomar")}>Publicar a mano</button>}
+          {manual && <button disabled={busy || item.media !== "lista"} onClick={() => void act("publicada")}>Ya la publiqué</button>}
+          {manual && <button className="danger-ghost" disabled={busy} onClick={() => void act("devolver")}>{item.origin === "news" ? "Devolver al automático" : "Dejar de publicar a mano"}</button>}
+        </div>
     </article>
   );
 }

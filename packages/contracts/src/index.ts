@@ -59,6 +59,8 @@ export const commandPayloadSchemas = {
     sourceUrl: z.string().url(), title: z.string().max(180).default(""), caption: z.string().max(2200).default(""),
     quality: z.enum(["borrador", "rapido", "normal"]).default("normal"),
     textMode: z.enum(["auto", "manual", "disabled"]).default("auto"),
+    // Lo que el operador cuenta del video (hechos, lugar, qué importa). Solo lo lee el redactor; no se publica.
+    editorialContext: z.string().max(2000).default(""),
   }).strict(),
   "xvideo.create_upload": z.object({
     uploadId: z.string().uuid(),

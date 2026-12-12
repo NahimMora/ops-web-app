@@ -19,7 +19,7 @@ export interface TemporaryMediaUploadRecord {
   id: string; createdBy: string; objectKey: string; fileName: string; contentType: string;
   expectedSizeBytes: number; actualSizeBytes: number | null; etag: string | null;
   status: "created" | "uploaded" | "processing" | "consumed" | "cleanup_error" | "failed" | "expired";
-  title: string; caption: string; quality: string; textMode: string;
+  title: string; caption: string; quality: string; textMode: string; editorialContext?: string;
   commandId: string | null; errorMessage: string | null; expiresAt: string;
   createdAt: string; updatedAt: string; consumedAt: string | null;
 }

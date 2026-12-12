@@ -1,7 +1,9 @@
+import { Icon } from "./components/Icon";
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
 import { isSuspended, suspendedReason } from "./lib/platforms";
+import { newsImage } from "./lib/news-image";
 import { applyEdit, editorValues, type ArticleEdit } from "./features/news/prepared-drafts";
 
 export type RunCommand = (
@@ -73,14 +75,7 @@ export function articleUrl(item: ContentItem) {
 }
 
 export function articleImage(item: ContentItem) {
-  return String(
-    item.preview_image_url
-    ?? item.imagen_optimizada
-    ?? item.imagen
-    ?? item.image
-    ?? item.thumbnail
-    ?? "",
-  ).trim();
+  return newsImage(item);
 }
 
 export function articleExcerpt(item: ContentItem) {
@@ -120,6 +115,7 @@ export function articleAge(item: ContentItem, now = Date.now()) {
   const candidates = [
     item.fecha_publicacion,
     item.published_at,
+    item.fecha_scraping,
     item.date,
     item.fecha,
     item.fecha_texto,
@@ -299,7 +295,7 @@ export function CopyButton({ text, label = "Copiar texto", copiedLabel = "Copiad
   };
   return (
     <button type="button" className={className} disabled={!text} onClick={onClick}>
-      {copied ? copiedLabel : label}
+      <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? copiedLabel : label}
     </button>
   );
 }

@@ -1,0 +1,26 @@
+tipo,grupo,cantidad,porcentaje
+xvideo.batch.create,Videos,521,19.6
+news.publish,Noticias: publicar,518,19.5
+instagram.pending.delete,Instagram: pendientes,397,15.0
+xvideo.publish,Videos,182,6.9
+xvideo.update,Videos,162,6.1
+xvideo.create_upload,Videos,139,5.2
+xvideo.clear_jobs,Limpieza,89,3.4
+scraper.all.titles,Fuentes (buscar/preparar),88,3.3
+scraper.all.details,Fuentes (buscar/preparar),71,2.7
+scraper.clear,Limpieza,66,2.5
+scraper.titles,Fuentes (buscar/preparar),64,2.4
+instagram.manual,Instagram: manual,60,2.3
+news.clear_cache,Limpieza,54,2.0
+publish.clear,Limpieza,53,2.0
+scraper.details,Fuentes (buscar/preparar),45,1.7
+xvideo.batch.publish,Videos,36,1.4
+automation.jobs.clear,Limpieza,28,1.1
+wordpress.share,Redistribuir web,28,1.1
+automation.start,Automatizacion (iniciar/reiniciar/cancelar),15,0.6
+automation.restart,Automatizacion (iniciar/reiniciar/cancelar),13,0.5
+xvideo.clear_cache,Limpieza,12,0.5
+news.load_wordpress,Noticias: WordPress,8,0.3
+xvideo.create_url,Videos,2,0.1
+automation.job.cancel,Automatizacion (iniciar/reiniciar/cancelar),1,0.0
+xvideo.share_test,Videos,1,0.0

@@ -1,0 +1,118 @@
+// Servidor de capturas: sirve el build REAL actual de Ops (apps/web) con datos FICTICIOS.
+// Solo lectura: cualquier POST/PUT/PATCH/DELETE responde 405. No toca producción ni red externa.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(process.argv[2]);
+const PORT = Number(process.argv[3] || 5180);
+const now = Date.now();
+const iso = (minAgo) => new Date(now - minAgo * 60000).toISOString();
+const hex = (n) => n.toString(16).padStart(32, "0");
+
+const LONG_TITLE = "Tras horas de intenso operativo, vecinos de zona sur denuncian cortes de agua prolongados y el municipio anunció un plan de contingencia con camiones cisterna para barrios afectados";
+const LONG_CAPTION = "🚨 Demo: cortes de agua en zona sur.\n\nVecinos de varios barrios reclaman soluciones tras más de 48 horas sin suministro. El municipio anunció camiones cisterna y una mesa de trabajo con la empresa prestataria.\n\n¿Cómo te afecta a vos? Contanos en los comentarios.\n\n#Salta #HolaSalta #Demo";
+const img = (n) => `/placeholder/${n}.svg`;
+
+const articles = [
+  { id: "a1", source: "infobae", titulo: LONG_TITLE, extracto: "Vecinos de varios barrios reclaman soluciones. El municipio anunció camiones cisterna.", parrafos: ["Vecinos de varios barrios reclaman soluciones tras más de 48 horas sin suministro.", "El municipio anunció camiones cisterna y una mesa de trabajo con la empresa prestataria.", "Se espera normalizar el servicio durante la tarde."], imagen: img(1), web_url: "https://ejemplo.test/nota-1", fecha_texto: "Hace 25 minutos", caption: LONG_CAPTION },
+  { id: "a2", source: "tn", titulo: "Demo: se juega la fecha del torneo regional con tres equipos salteños", extracto: "Programación completa y horarios.", parrafos: ["Programación completa y horarios del fin de semana."], imagen: img(2), web_url: "https://ejemplo.test/nota-2", fecha_texto: "Hace 1 hora" },
+  { id: "a3", source: "eltribuno", titulo: "Demo: nueva edición de la feria de artesanos reúne a más de cien puestos", extracto: "La feria se realizará en la plaza central.", parrafos: ["La feria se realizará en la plaza central durante todo el fin de semana."], imagen: img(3), web_url: "https://ejemplo.test/nota-3", fecha_texto: "Hace 2 horas" },
+  { id: "a4", source: "elonce", titulo: "Demo: alerta amarilla por tormentas para el norte de la provincia", extracto: "Rige desde la tarde.", parrafos: ["Rige desde la tarde."], imagen: "", web_url: "https://ejemplo.test/nota-4", fecha_texto: "Hace 3 horas" },
+  { id: "a5", source: "quepasasalta", titulo: "Demo: reabre el museo con una muestra de fotografía histórica", extracto: "Entrada libre y gratuita.", parrafos: ["Entrada libre y gratuita."], imagen: img(5), web_url: "https://ejemplo.test/nota-5", fecha_texto: "Hace 5 horas" },
+];
+
+const groups = Array.from({ length: 14 }, (_, i) => ({ id: `g${i}@g.us`, nombre: `Grupo demo ${i + 1}` }));
+const wpPosts = articles.slice(0, 4).map((a, i) => ({ id: `wp${i}`, title: a.titulo, titulo: a.titulo, url: a.web_url, web_url: a.web_url, imagen: a.imagen, date: iso(60 * (i + 2)), extracto: a.extracto }));
+
+const platform_results_partial = {
+  instagram: { status: "completed", permalink: "https://ejemplo.test/ig/1" },
+  facebook: { "pagina_a": { status: "completed", video_id: "demo1" }, "pagina_b": { status: "unverified", error: "Sin respuesta útil de la plataforma al finalizar" } },
+  whatsapp: { status: "failed", error: "Grupo sin respuesta" },
+};
+const videos = [
+  { job_id: "v-1001", status: "ready", title: LONG_TITLE, caption: LONG_CAPTION, created_at: iso(90), updated_at: iso(20), preview_url: "/placeholder/clip.mp4", preview_upload_status: "ready", preview_revision: 2, render_revision: 2 },
+  { job_id: "v-1002", status: "processing", title: "Demo: video en preparación", caption: "", created_at: iso(30), updated_at: iso(1), render_progress_percent: 46 },
+  { job_id: "v-1003", status: "ready", title: "Demo: título cambiado, falta nueva versión", caption: "Texto de ejemplo", created_at: iso(300), updated_at: iso(50), rerender_pending: true, preview_url: "/placeholder/clip.mp4", preview_upload_status: "ready", preview_revision: 1, render_revision: 2 },
+  { job_id: "v-1004", status: "completed", title: "Demo: video publicado parcialmente", caption: "Texto de ejemplo", created_at: iso(900), updated_at: iso(400), platform_results: platform_results_partial },
+  { job_id: "v-1005", status: "failed", title: "Demo: falló la descarga", caption: "", created_at: iso(1300), updated_at: iso(1200), error_code: "download_blocked", error: "download_blocked" },
+  { job_id: "v-1006", status: "queued", title: "", caption: "", created_at: iso(5), updated_at: iso(5) },
+];
+const pending = [
+  { id: "p1", titulo: "Demo: nota pendiente de Instagram", caption: "Texto demo", reason: "rate_limited", attempts: 2, created_at: iso(200), imagen: img(2) },
+];
+const queue = { news: { items: [
+  { id: "q1", title: "Demo: nota en cola de Instagram", caption: "Texto de ejemplo para publicar a mano", position: 1, reason: "Esperando cupo", eta: iso(-40), image: img(1) },
+  { id: "q2", title: "Demo: segunda nota en cola", caption: "Otro texto", position: 2, reason: "Esperando cupo", image: img(3) } ], proxima_corrida: iso(-25) }, manager: { items: [] } };
+
+const snap = (key, payload, ageMin = 1) => ({ key, revision: 1, schemaVersion: 1, payload, contentHash: "h" + key, capturedAt: iso(ageMin), updatedAt: iso(ageMin), fresh: true });
+const snapshots = [
+  snap("automation.status", { status: "running", workers: 2, queue: 3 }),
+  snap("automation.jobs", { jobs: [{ id: "j1", type: "news_publish", status: "completed", created_at: iso(120), updated_at: iso(110) }, { id: "j2", type: "x_video_publish", status: "partial_success", created_at: iso(500), updated_at: iso(480) }] }),
+  snap("news.current", { articles }),
+  snap("whatsapp.groups", { grupos: groups }),
+  snap("whatsapp.group_sets", { sets: [{ id: "s1", nombre: "Conjunto demo principal", default: true, grupos: groups.slice(0, 6) }] }),
+  snap("wordpress.posts", { posts: wpPosts }),
+  snap("xvideo.jobs", { jobs: videos }),
+  snap("instagram.pending", { pending }),
+  snap("instagram.queue", queue),
+  snap("system.health", { status: "running" }),
+];
+
+const cmd = (n, type, status, minAgo, extra = {}) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, type, status, payload: {}, priority: 0, requiredCapability: "core", resourceKey: null, currentStage: null, progressPercent: status === "completed" ? 100 : 0, localJobId: null, result: null, errorCode: null, errorMessage: null, retryable: false, attemptCount: 1, maxAttempts: 3, createdAt: iso(minAgo), updatedAt: iso(minAgo - 1), completedAt: status === "running" ? null : iso(minAgo - 1), ...extra });
+const commands = [
+  cmd(1, "xvideo.update", "running", 4, { currentStage: "Preparando video", progressPercent: 35, payload: { jobId: "v-1003", title: "Demo", caption: "x" } }),
+  cmd(2, "xvideo.batch.create", "running", 12, { currentStage: "Descargando", progressPercent: 20 }),
+  cmd(3, "xvideo.publish", "partial_success", 400, { payload: { jobId: "v-1004", platforms: ["instagram", "facebook", "whatsapp"] }, result: { ...videos[3], status: "ready", publish_status: "partial_success" } }),
+  cmd(4, "news.publish", "completed", 130, { payload: { platforms: ["web", "instagram", "facebook"] } }),
+  cmd(5, "instagram.manual", "requires_attention", 220, { errorMessage: "No se pudo confirmar el estado de la publicación", payload: { origin: "news", id: "q1", action: "tomar" } }),
+  cmd(6, "xvideo.batch.create", "failed", 1300, { errorCode: "download_blocked", errorMessage: "download_blocked" }),
+  cmd(7, "scraper.all.titles", "completed", 180, { payload: { maxArticlesPerSource: 10 }, result: { articles } }),
+  cmd(8, "news.publish", "completed_unverified", 260, { errorMessage: "No pudimos confirmar la publicación en Facebook" }),
+  cmd(9, "xvideo.create_upload", "completed", 700),
+  cmd(10, "snapshot.refresh", "completed", 30),
+];
+const sev = ["warning", "critical", "info"];
+const notifications = { unread: 3, monitor: { lastSyncAt: iso(3), silent: false }, items: [
+  { id: hex(1), key: "agent", kind: "condition", severity: "critical", title: "Agente sin conexión con el panel", detail: "El agente no consulta al servidor desde hace 18 minutos. Los trabajos iniciados pueden continuar en la PC.", status: "open", count: 4, firstAt: iso(40), lastAt: iso(2), resolvedAt: null, read: false },
+  { id: hex(2), key: "ig", kind: "condition", severity: "warning", title: "Cupo de Instagram agotado", detail: "Las notas esperan en cola. Se retoman cuando se renueve el cupo.", status: "open", count: 2, firstAt: iso(300), lastAt: iso(60), resolvedAt: null, read: false },
+  { id: hex(3), key: "disk", kind: "event", severity: "info", title: "Se limpiaron archivos de video publicados", detail: "3 videos publicados en todos sus destinos perdieron sus archivos locales.", status: "resolved", count: 1, firstAt: iso(900), lastAt: iso(900), resolvedAt: iso(890), read: true },
+] };
+const audit = Array.from({ length: 12 }, (_, i) => ({ id: `au${i}`, createdAt: iso(i * 37), actorType: i % 3 ? "user" : "agent", action: ["command.create", "auth.login", "command.cancel", "command.retry"][i % 4], targetType: "command", result: i % 5 ? "success" : "failure" }));
+
+const dashboard = () => ({ agent: { online: true, status: "running", lastSeenAt: iso(0.1) }, counts: { active: 2, attention: 3 }, commands, snapshots });
+const user = { id: "u1", email: "operador@ejemplo.test", role: "admin", totpEnabled: true };
+
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".png": "image/png" };
+const json = (res, data, code = 200) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
+
+http.createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  const p = url.pathname;
+  if (p.startsWith("/api/")) {
+    if (req.method !== "GET") return json(res, { error: "READ_ONLY_CAPTURE", message: "Entorno de capturas: solo lectura" }, 405);
+    if (p === "/api/auth/me") return json(res, { user });
+    if (p === "/api/auth/csrf") return json(res, { csrfToken: "demo" });
+    if (p === "/api/dashboard") return json(res, dashboard());
+    if (p === "/api/commands" || p === "/api/commands/mine") return json(res, { items: commands });
+    let m = p.match(/^\/api\/commands\/([^/]+)\/events$/);
+    if (m) return json(res, { items: [{ id: "e1", eventType: "created", level: "info", message: "Comando recibido", createdAt: iso(10) }, { id: "e2", eventType: "started", level: "info", message: "El agente comenzó a ejecutarlo", createdAt: iso(9) }] });
+    m = p.match(/^\/api\/commands\/([^/]+)$/);
+    if (m) return json(res, { command: commands.find((c) => c.id === m[1]) ?? commands[0] });
+    if (p === "/api/notifications") return json(res, notifications);
+    if (p === "/api/audit") return json(res, { items: audit });
+    return json(res, { error: "NOT_FOUND" }, 404);
+  }
+  if (p.startsWith("/placeholder/")) {
+    const f = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, "")), p);
+    if (fs.existsSync(f)) { res.writeHead(200, { "Content-Type": mime[path.extname(f)] ?? "application/octet-stream" }); return fs.createReadStream(f).pipe(res); }
+    const n = p.match(/(\d+)/)?.[1] ?? "0";
+    const hues = ["#3b4a63", "#5a3b4f", "#3b5a4a", "#5a523b", "#4a3b5a"];
+    res.writeHead(200, { "Content-Type": "image/svg+xml" });
+    return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${hues[Number(n) % 5]}"/><text x="320" y="190" font-family="sans-serif" font-size="28" fill="#fff" text-anchor="middle">Imagen demo ${n}</text></svg>`);
+  }
+  let f = path.join(ROOT, p === "/" ? "index.html" : p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(ROOT, "index.html");
+  res.writeHead(200, { "Content-Type": mime[path.extname(f)] ?? "application/octet-stream" });
+  fs.createReadStream(f).pipe(res);
+}).listen(PORT, "127.0.0.1", () => console.log("mock listo", PORT));

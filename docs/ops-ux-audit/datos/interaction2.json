@@ -1,0 +1,57 @@
+{
+ "prepared_firstArticle": {
+  "y": 1430,
+  "h": 733,
+  "w": 330
+ },
+ "prepared_reviewBtn": {
+  "y": 772,
+  "h": 39,
+  "w": 330
+ },
+ "videos_firstCard": {
+  "y": 1989,
+  "h": 785,
+  "w": 330
+ },
+ "videos_firstPublicar": {
+  "y": 2721,
+  "h": 39,
+  "w": 89
+ },
+ "videos_cardHeight": {
+  "y": 1989,
+  "h": 785,
+  "w": 330
+ },
+ "videos_preview": {
+  "y": 2040,
+  "h": 360,
+  "w": 302
+ },
+ "manual_pageH": 1943,
+ "manual_reviewBtn": {
+  "y": 1786,
+  "h": 39,
+  "w": 330
+ },
+ "scrapers_firstArticle": {
+  "y": 832,
+  "h": 404,
+  "w": 330
+ },
+ "scrapers_pageH": 2963,
+ "wp_first": {
+  "y": 872,
+  "h": 80,
+  "w": 330
+ },
+ "navButtonH": 41,
+ "bottomNavExists": false,
+ "themeColor": "#07111f",
+ "focusVisibleRules": 0,
+ "reducedMotionRules": 0,
+ "safeAreaInset": false,
+ "interFontLoaded": true,
+ "fontUsed": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSyst"
+}

@@ -99,7 +99,8 @@ No subir `.secrets`, `.env`, `agent-state`, logs, cookies ni perfiles de navegad
 ## Auditoría UX/UI previa al rediseño
 
 - [Resumen independiente](docs/OPS_UX_AUDIT_RESUMEN.md)
-- [Informe completo](docs/OPS_UX_AUDIT.md)
+- [Informe completo](docs/OPS_UX_AUDIT.md) (Parte I: Codex; Parte II: revisión R2 con uso real, capturas, móvil, marca y navegación)
+- [Inventario de capturas](docs/ops-ux-audit/INVENTARIO_CAPTURAS.md)
 
 Para analizar o planificar el rediseño con ChatGPT o Claude, leer ambos documentos y la arquitectura vigente. La auditoría distingue evidencia de hipótesis; sus propuestas no constituyen un diseño aprobado ni autorización para implementar o desplegar.
 

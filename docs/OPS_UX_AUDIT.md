@@ -1,6 +1,17 @@
 # HolaSalta Ops — auditoría UX/UI previa al rediseño
 
-Fecha: 12/12/2026. Investigación de solo lectura. Documento de investigación para consulta en el repositorio. No constituye un diseño aprobado ni una instrucción de implementación.
+**Documento en dos partes.**
+- **Parte I (secciones 1–16): informe original de Codex, 12/12/2026**, conservado. Los hallazgos siguen vigentes salvo
+  las precisiones marcadas **[R2-CORR]** en la Parte II sección 17.
+- **Parte II (secciones 17–29): revisión R2 de Claude, 12/12/2026**: uso real ampliado, auditoría visual y móvil con
+  capturas, identidad visual, navegación revisada, flujos prioritarios, matriz de funcionalidades, riesgos y decisiones.
+
+Etiquetas: **[CODEX]** original · **[R2]** observación nueva · **[R2-CORR]** corrección. Evidencia: C comprobado, D
+documentado, I inferencia, P propuesta. Recursos: `docs/ops-ux-audit/` (capturas, datos agregados, consultas, herramientas).
+Resumen para compartir: [OPS_UX_AUDIT_RESUMEN.md](OPS_UX_AUDIT_RESUMEN.md). Inventario de capturas:
+[ops-ux-audit/INVENTARIO_CAPTURAS.md](ops-ux-audit/INVENTARIO_CAPTURAS.md).
+
+Investigación de solo lectura y diseño conceptual. No es un diseño aprobado ni una instrucción de implementación.
 
 ## 1. Resumen ejecutivo
 
@@ -16,6 +27,8 @@ Prioridades fundamentadas:
 6. Recuperar la marca real: fucsia, neutrales, logotipo y lenguaje periodístico; evaluar claro, oscuro y mixto sin elegir todavía.
 
 Se accedió en lectura a FERNANDO. El monitor conserva 361 registros de trabajos con finalizaciones entre el 2 y el 12 de diciembre UTC: 319 completed, 25 failed, 15 partial_success y 2 cancelled. No representan 361 acciones humanas ni una tasa mensual del sistema. No hay telemetría comprobada suficiente para ordenar pantallas por visitas, contar todas las ediciones o medir clicks reales.
+
+> **[R2]** Esta limitación se cerró parcialmente: ver §17 (capturas con datos ficticios, 56 imágenes y mediciones).
 
 La percepción visual del operador tiene respaldo en CSS: fondos violetas oscuros, degradados fucsia-violeta, tarjetas repetidas y texto auxiliar de 9–11 px. La calidad responsive y la apariencia renderizada no se verificaron con navegador interactivo. No se incluyen capturas simuladas como evidencia.
 
@@ -144,6 +157,8 @@ El cambio de título en segundo plano y la normalización de /status/id/video/n 
 
 La documentación registra que Limpiar trabajos eliminó 42 trabajos de video el 11/12, conservándose el registro común. Esto sesga el inventario presente. Los logs históricos contienen muchas líneas por comando; no se usaron frecuencias de nombres como conteos de operaciones.
 
+> **[R2]** Ampliado en la sección 18 con 53 días de pedidos del agente (2.653) y tendencias por semana y hora. MySQL de Hostinger sigue sin leerse (consultas listas en `ops-ux-audit/datos/consultas_mysql_solo_lectura.sql`). El dispositivo no es medible: el servidor no guarda user-agent ni IP.
+
 ### Preguntas de uso todavía sin respuesta fiable
 
 | Pregunta | Evidencia disponible / límite |
@@ -228,6 +243,8 @@ Responsive declarado: 1180/860/560, body mínimo 320, menú móvil, grillas a un
 
 ## 8. Identidad de HolaSalta
 
+> **[R2]** Completada en la sección 20 (tokens, contrastes medidos, tipografía y marca compacta).
+
 El PNG local data/logo_HolaSalta.png se inspeccionó: palabra HolaSalta.com inclinada, blanco/fucsia y sombra gris. No coincide con el monograma HS construido con CSS. Hay logo cuadrado, Anton y recursos de marca en News y Manager.
 
 Se leyó remotion/src/brand.ts solo como referencia:
@@ -267,6 +284,8 @@ Acceso
 Ya existe agrupación contenido/operación. Persisten etiquetas que reflejan implementación y dos clases de trabajos. Instagram se esconde en Automatización. La repetición de editor entre Scrapers/Preparadas puede ser útil para completar el recorrido sin navegar; el problema es conservar contexto y texto al cambiar.
 
 ## 10. Propuesta de reorganización
+
+> **[R2-CORR]** Revisada con datos de uso en la sección 21: cuatro destinos (Hoy, Videos, Noticias, Instagram) más «Más». La propuesta de Codex que sigue se conserva como referencia.
 
 ```mermaid
 flowchart TD
@@ -398,6 +417,8 @@ Solo frontend: tokens, tipografía, layouts, copy, navegación visual, resultado
 
 ## 14. Mejoras por impacto y dificultad
 
+> **[R2]** Reordenada y ampliada en la sección 26.
+
 | Orden | Mejora | Impacto | Dificultad relativa | Condición |
 |---|---|---|---|---|
 | 1 | Resultados de video por destino/página e incertidumbre | Muy alto | Media | Forma real de platform_results |
@@ -438,6 +459,8 @@ Manager y News: sin cambios previstos para rediseño base; referencias de contra
 
 ## 16. Información faltante y decisiones del operador
 
+> **[R2]** Estado actualizado en las secciones 28 (decisiones D1–D14) y 29 (límites y cómo cerrarlos).
+
 - Observar noticia manual desde texto recibido, selección de fuentes, cambio de título de video, descarga y recuperación de parcial.
 - Confirmar número de personas/cuentas, uso de cuenta compartida y proporción escritorio/celular. No inferirlo del rol técnico.
 - Definir guardar: sobrevivir cambio de tab, recarga, otro día o continuar en otro dispositivo.
@@ -458,3 +481,472 @@ El operador debe responder sin JSON: qué pieza es, qué versión edita, si se g
 ### Límites del entregable
 
 Inventario y auditoría estática del frontend completados para las superficies identificadas, con muestra operativa real y propuestas. No se completó validación visual autenticada, observación de sesiones humanas, análisis de visitas por pantalla, lectura de MySQL de Hostinger ni feed visual reciente de Instagram. No se inventan estadísticas para cubrir esos faltantes. La especificación de implementación para Claude Code debe redactarse después de resolver las decisiones anteriores.
+
+
+---
+
+# PARTE II — Revisión R2 (Claude, 12/12/2026)
+
+Esta parte **agrega y corrige** la auditoría de Codex (Parte I, secciones 1–16). Nada de la Parte I se borró.
+Convenciones de origen: **[CODEX]** hallazgo original; **[R2]** observación nueva de esta revisión; **[R2-CORR]**
+corrección o precisión a Codex. Evidencia: **C** comprobado (código, registro o medición), **D** documentado,
+**I** inferencia, **P** propuesta. Prioridad: P1 riesgo de publicación/pérdida/interpretación; P2 fricción importante;
+P3 refinamiento.
+
+Alcance respetado: solo lectura y diseño conceptual. No se implementó el rediseño, no se modificó código de la
+aplicación, no se tocó producción, motores, Remotion, LVR, R2 ni archivos históricos, no se publicó nada y no se
+agregaron dependencias. Lo único escrito en este repositorio son documentos, capturas, datos agregados y herramientas
+de captura (carpeta `docs/ops-ux-audit/`).
+
+## 17. Qué cambió respecto de la Parte I
+
+### 17.1 Límites de Codex que R2 pudo cerrar, y los que no
+
+| Límite declarado por Codex | Estado en R2 |
+|---|---|
+| Sin capturas ni prueba responsive | **Cerrado con salvedad**: 56 capturas y mediciones en 390/768/1440 de la interfaz real con **datos ficticios** (`INVENTARIO_CAPTURAS.md`). No son del sitio autenticado ni de un celular físico |
+| Sin análisis de uso por tipo de operación | **Cerrado en gran parte**: bitácora del agente de FERNANDO, 53 días (20/10–11/12), 2.653 pedidos (sección 18). Sigue sin ser navegación por pantalla |
+| Sin MySQL de Hostinger | **No cerrado**: FERNANDO no guarda credenciales de MySQL (solo las del agente) y entrar al panel exige contraseña + 2FA, que Claude no ingresa. Se dejó `datos/consultas_mysql_solo_lectura.sql` con 10 consultas de agregados para correr en phpMyAdmin |
+| Sin feed de Instagram ni placas recientes | **No cerrado**: sin acceso a Instagram ni a Chrome. Se revisaron los recursos de marca del repositorio de News (sección 20) |
+| Sin sesiones observadas | **No cerrado** (requiere al operador; protocolo en 29) |
+| Dispositivo móvil | **No se puede medir con los datos actuales**: ni `sessions` ni `audit_log` guardan user-agent ni IP (C: migraciones y servidor). Ver 18.5 |
+
+### 17.2 Correcciones y precisiones a la Parte I
+
+| Ref. | Parte I decía | R2 |
+|---|---|---|
+| [R2-CORR] §1/§4 | Uso solo por 361 registros del monitor (2–12/12) | Se amplía a 53 días con otra fuente (bitácora del agente). Ambas coinciden en que **Videos pesa más** que el resto. La bitácora cuenta **pedidos creados desde el panel/API** y no distingue persona ni dispositivo |
+| [R2-CORR] §7 responsive | "No afirmar que carece de responsive" | **Confirmado**: 0 desbordes horizontales de página en las 33 combinaciones sección×ancho. Lo que falla en móvil no es que "se rompa" sino la **ergonomía** (secciones 19–23) |
+| [R2-CORR] UX13 (X) | X en defaults y selector | **Verificado visualmente**: X viene marcada de fábrica y figura en la confirmación final (`m03`, `m04`) |
+| [R2-CORR] UX15 | Ausencia presentada como cero | Se agrega un caso **concreto y más serio** (R2-01): el detalle de un pedido de publicación de video muestra "Pendiente" en cada destino aunque el estado sea éxito parcial |
+| [R2-CORR] §7 modales | Sin `role=dialog`, `aria-modal`, Escape | **Verificado en ejecución**: no hay `role`, `aria-modal`, y la tecla Escape **no cierra** la confirmación final |
+| [R2-CORR] §7 tipografía | Labels 11, ayudas 10, tarjetas 10, badges 9 | **Medido**: los campos de texto de Manual y Videos son de **11 px** y los de edición en Preparadas de **10–12 px**. Más de la mitad de los textos visibles en móvil son menores de 12 px (sección 19) |
+| [R2-CORR] §10 Instagram | "Instagram se esconde en Automatización" | Con datos: Instagram es **17,2 % de todos los pedidos** y **35 % de los de la última semana**. Pasa de "escondido" a candidato de primer nivel (sección 21) |
+| [R2-CORR] §8 identidad | "El violeta no reproduce el logo real" | Se concreta con tokens, contrastes medidos y un uso de cada tipografía (sección 20). El rosa del panel es `#ff2d8d`, el de la marca `#ED1666` |
+| Ratifica [CODEX] | UX01–UX20 | Ninguna quedó refutada. R2 reconfirmó por ejecución UX02/UX04/UX13/UX15 y el §7 de modales; el resto sigue siendo lectura de código |
+
+## 18. Uso real ampliado
+
+### 18.1 Fuentes y cómo leerlas
+
+| Fuente (lectura, sin modificar) | Qué contiene | Qué NO prueba |
+|---|---|---|
+| `Ops/agent-state/agent.stdout.log(.history)` | Cada pedido que el agente **reclamó** (`claimed <id> (<tipo>)`) del 20/10 al 11/12, 53 días con actividad, hora local de Argentina | Quién lo pidió, desde qué dispositivo, ni el resultado de negocio (solo "completed" del pedido). Los fallos se ven en otras fuentes |
+| `Ops/agent-state/agent.stderr.log.history` | 14.749 líneas de errores del agente (red hacia Hostinger) | Duración de cada corte |
+| `Ops/agent-state/monitor-state.json`, `incidents.json` | Ver Parte I §4 | — |
+| `Scrapping_HolaSalta/data/autopub_v2.sqlite3` (abierta `mode=ro`) | Tabla `publications` del registro común: lo **automático** | Acciones humanas; el registro de WordPress/Facebook empieza el 7/12 |
+| `ARQUITECTURA.md` §7 | 136 comandos fallidos desde el 22/10, clasificados | Es una cifra documentada del 11/12, no recontada |
+
+Una cuenta suele crear varios pedidos por acción (ej.: un lote genera `xvideo.batch.create` y sus hijos corren
+dentro). **Un pedido no es una acción humana ni una pieza**. 2.653 reclamos corresponden a 2.617 pedidos distintos (36
+reclamos repetidos por reintentos). Las tablas de 18.2 cuentan **reclamos**. 2.489 figuran "completed" en la bitácora del agente; los ~128 restantes (≈5 %)
+coinciden en orden de magnitud con los 136 fallidos documentados el 11/12 (cortes de fecha distintos: no se afirma
+identidad).
+
+Datos crudos agregados: `datos/uso_por_tipo_comando.csv`, `datos/uso_semanal_por_grupo.csv`,
+`datos/uso_por_hora_argentina.csv`.
+
+### 18.2 Qué hace el operador (53 días, 2.653 pedidos)
+
+| Grupo | Pedidos | % | Tipos principales |
+|---|---:|---:|---|
+| **Videos** | 1.043 | 39,3 | lote `batch.create` 521, publicar 182, **cambiar título/caption 162**, subir archivo 139, publicar lote 36, prueba WA 1, URL suelta **2** |
+| Noticias: publicar | 518 | 19,5 | `news.publish` 515 |
+| Instagram: pendientes | 397 | 15,0 | `pending.delete` 397 |
+| Limpieza | 302 | 11,4 | `xvideo.clear_jobs` 89, `scraper.clear` 66, `news.clear_cache` 54, `publish.clear` 53, `automation.jobs.clear` 28, `xvideo.clear_cache` 12 |
+| Fuentes (buscar/preparar) | 268 | 10,1 | `scraper.all.titles` 88, `all.details` 71, `titles` 64, `details` 45 |
+| Instagram: manual | 60 | 2,3 | `instagram.manual` (tomar/publicada/devolver) |
+| Automatización | 29 | 1,1 | iniciar 15, reiniciar 13, cancelar 1 |
+| Redistribuir web | 28 | 1,1 | `wordpress.share` |
+| Importar de WordPress | 8 | 0,3 | `news.load_wordpress` |
+
+### 18.3 Cómo cambió el trabajo (pedidos por semana, lunes de inicio)
+
+| Semana | Videos | Noticias: publicar | Instagram (pend.+manual) | Fuentes | Limpieza | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| 19/10 | 81 | 82 | 76 | 47 | 62 | 364 |
+| 26/10 | 95 | 130 | 96 | 79 | 79 | 482 |
+| 2/11 | 171 | 120 | 114 | 71 | 58 | 560 |
+| 9/11 | 174 | 89 | 73 | 35 | 50 | 427 |
+| 16/11 | 117 | 65 | 22 | 11 | 22 | 245 |
+| 23/11 | 141 | 20 | 15 | 18 | 19 | 217 |
+| 30/11 | 172 | 4 | 0 | 3 | 6 | 185 |
+| 7/12 (5 días) | 92 | 8 | 61 | 4 | 6 | 173 |
+
+Lectura **[R2, I]**: desde fines de noviembre el trabajo humano en Ops pasó de **noticias, fuentes e Instagram a
+Videos**; en diciembre reaparece Instagram, ahora como `instagram.manual` (60 pedidos en una semana). La coincidencia
+con la cadena automática de News y con V4 es temporal, no probada como causa. Implicación de diseño: **un rediseño
+organizado alrededor de "buscar y preparar noticias" sirve a lo que se hacía en octubre, no a lo que se hace hoy**.
+Pero nada de lo poco usado se elimina (sección 25): la automatización puede fallar y el operador volver a mandar.
+
+### 18.4 Rutinas y horarios (hora de Argentina, 2.653 pedidos)
+
+- **Mañana 8–10 h: 600 pedidos (22,6 %)**; **noche 20–23 h: 712 (26,8 %)**; **madrugada 0–3 h: 364 (13,7 %)**; el
+  mínimo es 4–6 h. Hay un tercer pico a las 14 h (178).
+- **Fin de semana: 429 pedidos (16,2 %)**. Miércoles y viernes son los días más cargados.
+- **[I]** El uso nocturno prolongado respalda la preferencia por interfaz oscura y la necesidad de lectura sin
+  brillo; no demuestra el dispositivo. Los lotes pueden ser pedidos de noche para correr solos.
+
+### 18.5 Lo que dicen los datos sobre el diseño
+
+1. **La edición de texto de videos es parte central del flujo, no una excepción**: 162 cambios de título/caption por
+   182 publicaciones (0,9 por publicación). De los pedidos únicos de cambio, 117 de 157 figuran completados; los problemas de espera/`fetch failed`
+   están **documentados y corregidos el 12/12** (§5 de ARQUITECTURA), por lo que esa tasa histórica no debe leerse
+   como el estado actual.
+2. **Hay tres formularios de alta para una misma tarea y uno solo se usa de verdad**: lote 521 pedidos, archivo 139,
+   URL suelta 2. El formulario "Procesar URL" casi no se usa; el operador pega URL en el lote. Se ve en `m05`/`390-06-videos`.
+3. **La limpieza es 1 de cada 9 pedidos**, repartida en **6 comandos en 4 pantallas** (Scrapers, Preparadas, Videos,
+   Automatización) con tres ámbitos distintos (lista de trabajo, historial, caché). Es una señal de que las listas se
+   ensucian y el operador las "resetea" a mano. No justifica tocar retención ni historial (decisión del operador).
+4. **Borrar pendientes de Instagram de a uno fue muy frecuente en octubre–noviembre** (397, casi todos antes del 16/11)
+   y desapareció. No prioriza una acción masiva; sí confirma que el modo "manual de Instagram" vuelve a importar.
+5. **Reiniciar la automatización se usa** (28 arranques/reinicios en 53 días, uno cada ~2 días). Hoy es un botón de
+   "Acciones rápidas" junto a tareas editoriales (`m01`): debe seguir accesible, con confirmación y fuera del camino editorial.
+6. **Dispositivo: sin datos.** El servidor no guarda user-agent ni IP (C), así que "usás Ops desde el celular y la
+   computadora" es una **declaración del operador**, no medible hoy. Dos vías sin código: (a) estadísticas/registros de
+   acceso de hPanel de Hostinger (agregan agentes de usuario) y (b) observar 3–5 sesiones. Instrumentar el
+   user-agent exigiría un cambio de servidor y una decisión de privacidad.
+
+### 18.6 Lo automático frente a lo humano
+
+El registro común de News (`publications`, solo lectura) muestra lo que sale **sin intervención del panel**:
+
+| Destino | Registros completados | Desde |
+|---|---:|---|
+| Historias de Instagram | 701 | 9/11 |
+| Reels de Instagram | 420 | 9/11 |
+| Videos de WhatsApp | 422 | 16/11 |
+| Facebook (dos páginas) | 469 + 469 | 7/12 (inicio del registro común para notas) |
+| WordPress | 224 | 7/12 |
+| Videos de Facebook / Instagram | 13 / 8 | 7/12 |
+
+Reels, historias y videos de WhatsApp suman unos 85–170 por semana y por tipo en semanas completas, **por cadena automática**. El panel está para
+intervenir sobre una cadena que corre sola: corregir, publicar a mano lo retenido, recuperar fallos y sumar videos
+que el operador elige. Eso sustenta la propuesta de que la **pantalla de inicio sea "qué necesita mi atención"**
+(sección 21) y no un panel de accesos directos.
+
+### 18.7 Errores y conectividad
+
+- **[R2, C]** El agente registró en `stderr` ~1.770 consultas fallidas a la cola (978 `fetch failed` + 792
+  `timeout`), ~540 latidos fallidos y **294 respuestas `403 Forbidden` en HTML** desde el
+  alojamiento (no JSON de la API). Son líneas de log, no episodios ni minutos.
+- **Consecuencia de diseño**: el estado "Agente desconectado" será frecuente y transitorio; UX06 sube de importancia:
+  no afirmar que "nada se prepara ni se publica" sino "no podemos consultar la PC (última señal hace X); lo ya iniciado
+  puede seguir". Coincide con el pendiente 11 de ARQUITECTURA (cortes de red con Hostinger).
+- Del monitor (Parte I §4): 15 publicaciones de video parciales + 9 fallidas de 23; 10 de 16 publicaciones de
+  noticias parciales. Reafirma la prioridad de resultados por destino.
+
+## 19. Auditoría visual y móvil real (R2)
+
+Método y límites: `INVENTARIO_CAPTURAS.md`. Mediciones en `datos/metrics.json`, `interaction.json`, `interaction2.json`.
+
+### 19.1 Mediciones objetivas (390 px)
+
+| Sección | Alto de página | Interactivos | Menores de 44 px (alto o ancho) | Texto visible menor de 12 px | Desborde de página |
+|---|---:|---:|---:|---:|---|
+| Resumen | 1.989 | 21 | 16 | 92 de 131 | No (tabla con scroll interno) |
+| Scrapers | 2.963 | 34 | 34 (13 con menos de 32 px de alto) | 51 de 85 | No |
+| Preparadas | 5.214 | 67 | 47 (19 < 32 px) | 71 de 111 | No |
+| Manual | 1.943 | 30 | 22 | 30 de 68 | No |
+| WordPress | 1.284 | 26 | 18 | 26 de 64 | No |
+| Videos | 4.689 | 77 | 65 | 62 de 125 | No |
+| Automatización | 2.424 | 24 | 24 | 91 de 133 | No (tablas) |
+| Cola de trabajos | 1.503 | 17 | 16 | 82 de 108 | No (tabla) |
+| Notificaciones | 844 | 19 | 19 | 19 de 49 | No |
+| Auditoría | 1.051 | 15 | 15 | 78 de 100 | No |
+| Seguridad | 844 | 15 | 15 | 20 de 45 | No |
+
+44 px es una referencia de uso táctil cómodo, no un criterio de conformidad (WCAG 2.2 AA pide 24 px mínimo). Los
+valores de 768 y 1440 son casi iguales (el diseño no cambia de comportamiento entre tablet y celular).
+
+### 19.2 Hallazgos nuevos [R2]
+
+| ID | Prio. | Evidencia | Hallazgo e impacto | Mejora conceptual |
+|---|---|---|---|---|
+| R2-01 | **P1** | C: `executors.ts` `publishVideo` devuelve el job completo como `result`; `PublishPlatformSummary` lee `result.summary[plataforma]` y, si falta, muestra "Pendiente". Captura `m11`, `d04` (con forma de job ficticia) | En el detalle de un pedido de **publicar video**, **cada destino aparece "Pendiente"** aunque el pedido sea "Éxito parcial"; además "Queued 0 %", "Job Id" y "Platform Results: 3 propiedades" en inglés. Un parcial se lee como "no salió nada" | Resultado por destino con datos del job (`platform_results`); sin dato → "Sin información", nunca "Pendiente". **Frontend** si el job trae la forma esperada; verificar con un `platform_results` real |
+| R2-02 | **P1** | C: ejecución: Escape no cierra, sin `role=dialog` (`m04`) | La confirmación final de publicar no se maneja con teclado ni lector de pantalla | Hoja modal accesible (foco, Escape, cierre por fondo, retorno de foco). Frontend |
+| R2-03 | P2 | C: campos de 11 px (Manual, Videos) y 10–12 px (Preparadas) | Se edita todo en letra diminuta; en iOS Safari un campo menor de 16 px hace **zoom automático** al enfocarlo [I: comportamiento conocido, no probado acá] | Campos de 16 px en móvil; metadatos mínimo 12–13 px. Frontend |
+| R2-04 | P2 | C: `m06`, `m07`, `interaction.json` | Título de video = input de **una línea**: un título de 181 caracteres muestra ~29 % (276 de 955 px). Caption = 4 filas / 82 px (16 % de la pantalla con teclado). El botón "Guardar texto" queda fuera de vista | Título multilínea autoexpandible; editor de caption a pantalla completa con "Listo". Frontend |
+| R2-05 | P2 | C: `.alert`/`.ops-alert-stack` sticky `top:74px`, fondo `rgba(255,202,92,.12)` (`d03`, `m06`) | El aviso fijo es **translúcido y se superpone al contenido**: tapa botones en escritorio (`d03`) y el preview con teclado abierto (`m06`) | Avisos no superpuestos: una franja colapsable de una línea con contador, fondo opaco. Frontend |
+| R2-06 | P2 | C: `interaction2.json` (390) | **El contenido principal queda lejos**: en Preparadas la primera noticia empieza en y=1.430 (1,7 pantallas) tras la elección de destinos; en Videos la primera tarjeta en y=1.989 (2,4 pantallas) y su botón **Publicar en y=2.721 (3,2 pantallas)** tras tres formularios de alta; en Manual el botón de revisión en y=1.786 | Lista primero, acciones de alta en una hoja; destinos dentro de la confirmación. Frontend |
+| R2-07 | P2 | C: `m03`, `m04` | X (suspendido) marcado por defecto y listado en "5 destinos" de la confirmación | Destino visible pero deshabilitado con motivo ("Pausado por decisión operativa"); sin marcar. Frontend (conserva histórico) |
+| R2-08 | P2 | C: no hay navegación inferior; menú lateral oculto (`left:-304`); botones del menú de 41 px | Todo cambio de sección exige abrir la hamburguesa y llegar arriba; ninguna acción frecuente a un toque | Navegación inferior (sección 21–23). Frontend |
+| R2-09 | P2 | C: 0 reglas `:focus-visible`, 0 `prefers-reduced-motion`, 0 `safe-area-inset`; `theme-color` `#07111f` ≠ fondo `#100d14` | Sin indicador de foco propio; en teléfonos con barra/gestos inferior los controles pueden quedar tapados; el color de la barra del navegador no coincide | Tokens de foco, movimiento reducido, `env(safe-area-inset-*)`, `theme-color` de marca. Frontend |
+| R2-10 | P3 | C: `font-family: Inter…` sin `@font-face` | La fuente declarada no se entrega con el sitio: cada dispositivo cae a su fuente del sistema. Barlow/Anton no están en Ops | Tipografía propia autoalojada (licencia OFL en `remotion/public/fonts`). Frontend, copiando archivos de fuente sin tocar Remotion |
+| R2-11 | P2 | C: 72 elementos pasan el borde derecho en Resumen y Cola a 390 px | Las tablas se desplazan de lado dentro de su contenedor: leíble pero ineficiente | Filas como tarjetas en móvil (pieza, estado, hora, acción). Frontend |
+| R2-12 | P2 | C: `m01`: "Reiniciar runtime" junto a acciones editoriales | Una acción de mantenimiento a un toque, sin confirmación visible, al lado de "Buscar noticias" | Moverla a Estado del sistema con confirmación. Frontend |
+| R2-13 | P2 | C: 6 comandos de limpieza en 4 pantallas | Limpieza dispersa, con alcances distintos y sin explicación de qué se conserva | "Mantenimiento" único con alcance explícito. Frontend; **la retención no cambia sin decisión** |
+| R2-14 | P3 | C: `index.html` (`theme-color`), sin `manifest` | Ops no se puede instalar como app en el celular (pantalla completa, ícono propio) | PWA mínima: `manifest.webmanifest` + íconos; sin service worker ni offline. Frontend estático; decisión del operador |
+| R2-15 | **Positivo** | C: 33 combinaciones sin desborde de página; `mobile-menu`, grillas a una columna | La base responsive existe y no hay que "arreglar rotos" sino reorganizar | Conservar puntos de corte y la lógica de grillas |
+
+### 19.3 Qué mirar en el celular físico (pendiente)
+
+Teclado virtual real (la ventana recortada solo lo aproxima), zoom automático de iOS, barra de navegador que aparece y
+desaparece, gesto "atrás" dentro de modales, subida de archivo desde galería, reproducción de video vertical a pantalla
+completa y descarga de un video exportado. Con el celular del operador se pueden validar en 15 minutos.
+
+## 20. Identidad visual: punto de partida definitivo
+
+Dirección acordada: **oscura, superficies neutras, fucsia de HolaSalta como acento, mobile-first, sin estética de
+tablero genérico ni de herramienta de IA.**
+
+### 20.1 Recursos reales revisados
+
+- `remotion/public/brand/`: `logo_HolaSalta.png` (922×138, **transparente**, rótulo manuscrito fucsia con sombra gris
+  y contorno blanco), `www_white.png` y `social_white.png` (blancos, transparentes), `www.HolaSalta.com.png`
+  (franja fucsia 1080×100) y `logo_cuadrado.png` (**tres fichas: rosa `#F06277`, turquesa `#5CC6D0`, amarillo `#FFF688`**).
+  Capturado sobre `#141414`: `capturas/marca/logos_sobre_oscuro.png` → el rótulo y los blancos **se ven bien sobre fondo oscuro**.
+- `remotion/src/brand.ts`: fucsia `#ED1666`, panel `#2D2D2D`, fondo `#141414`, blanco `#FFFFFF`, claro `#F6F4F5`,
+  tinta `#1B1B1B`; fuentes Anton (títulos), Barlow (UI) y Barlow Condensed. Licencia OFL incluida.
+- Portada de holasalta.com (Parte I §8): categorías y jerarquía de titulares. La tipografía efectiva del sitio **no
+  se pudo determinar** (tema de WordPress; el HTML no declara una fuente propia que se haya identificado).
+- **No revisado**: feed reciente de Instagram y placas publicadas (sin acceso). Se recomienda que el operador pase 4–6
+  capturas de placas y un fotograma de cada layout de reel para cerrar este punto antes del prototipo.
+
+### 20.2 Tokens propuestos (punto de partida, no aprobados)
+
+| Token | Valor | Uso | Contraste medido |
+|---|---|---|---|
+| `--bg` | `#141414` | Fondo (el `fade` de la marca) | — |
+| `--surface-1` / `-2` / `-3` | `#1B1B1B` / `#242424` / `#2D2D2D` | Superficies; `#2D2D2D` es el panel de la marca | — |
+| `--line` | `#3A3A3A` / `#2A2A2A` | Bordes | — |
+| `--text` | `#F6F4F5` | Texto principal | 16,8 : 1 sobre `#141414` |
+| `--muted` | `#A8A3A6` | Texto secundario | 6,7 : 1 sobre `#1E1E1E`; 4,8 : 1 sobre `#2D2D2D` con `#9C9799` |
+| `--brand` | `#ED1666` | **Relleno** de la acción primaria, estado activo, foco | Blanco sobre `#ED1666` = **4,28 : 1** (solo texto grande/negrita ≥ 18,7 px). Con `#E3105F`: 4,66 : 1 (texto normal) |
+| `--brand-text` | `#FF4D8D` | Fucsia como **texto** pequeño sobre oscuro | 5,9 : 1 sobre `#141414`. `#ED1666` como texto da 4,3 : 1: no usar para texto chico |
+| `--info` | `#5CC6D0` (turquesa de la ficha) | "En curso", información | 9,2 : 1 |
+| `--ok` / `--warn` / `--bad` | `#37D49A` / `#FFCA5C` / `#FF667D` | Estados (ya existentes; se conservan) | 9,7 / 12,2 / 6,5 : 1 |
+
+Reglas: **una sola acción fucsia por pantalla**; sin degradados fucsia→violeta; el violeta del panel actual
+(`#9b5cff`) desaparece; el rosa del panel actual (`#ff2d8d`) se reemplaza por el de marca; estado = texto + ícono + color
+(nunca solo color); el amarillo de la ficha se reserva para marca, no para "advertencia".
+
+### 20.3 Tipografía
+
+| Familia | Dónde | Dónde NO |
+|---|---|---|
+| **Barlow** (Medium/SemiBold/Bold) | Todo texto de interfaz y de lectura: 16 px campos y cuerpo; 14 px listas; 12–13 px metadatos | — |
+| **Barlow Condensed** (SemiBold/Bold) | Números, etiquetas de estado, encabezados de sección y navegación inferior (rótulos cortos) | Párrafos |
+| **Anton** | Momentos de marca: título de pantalla ≥ 24 px en mayúsculas, vacíos ilustrados, y la **vista previa de la placa** de una pieza | Tablas, botones, captions, campos de edición, texto que alguien deba corregir |
+| Rótulo manuscrito (logo) | Cabecera: ancho mínimo ~120 px (≈18 px de alto); versión compacta pendiente | Como texto |
+
+Pesos y tamaño: 6 archivos TTF de ~104–110 KB y Anton 158 KB (≈0,8 MB sin comprimir). Autoalojar copia de los archivos
+OFL; costo $0; no toca las plantillas de Remotion. **Decisión D5**: confirmar el costo de carga en datos móviles (subconjunto
+latino en WOFF2 reduce mucho; requiere una herramienta de conversión, no una dependencia de ejecución).
+
+### 20.4 Marca compacta (ítem abierto)
+
+El rótulo "HolaSalta.com" es horizontal y largo; en un teléfono ocupa casi un tercio del ancho. `logo_cuadrado.png` son
+tres fichas de color, no una marca reconocible por sí sola. El monograma "HS" actual del panel **no existe en la
+marca**. **Decisión D4**: qué marca compacta usar para el ícono de la app, la pestaña y la barra (ej.: una "H" del
+rótulo, o las tres fichas). No inventar un logo sin aprobación.
+
+### 20.5 Qué hace propio a HolaSalta (y no genérico)
+
+1. Voz de redacción: títulos en voseo argentino, lenguaje periodístico ("Salió en Instagram. Facebook necesita
+   revisión"), sin jerga de motores.
+2. La pieza como protagonista: titular, imagen/preview vertical y categoría (Salta, Policiales, Nacionales,
+   Deportes, Espectáculos, Internacionales, ¿Sabías que?, Columnas) como etiquetas de color sobrio.
+3. Fucsia como señal de decisión humana ("tu acción"), no como decoración.
+4. Placa y preview con el tratamiento real de las piezas (Anton, panel `#2D2D2D`, franja fucsia) dentro del
+   editor: lo que se edita se ve como saldrá.
+5. Sin tarjetas por todos lados: listas planas con separadores y un único contenedor elevado por pantalla.
+
+## 21. Navegación revisada
+
+### 21.1 Veredicto sobre la propuesta de Codex
+
+Codex propuso 7 destinos (Inicio, Noticias, Videos, Publicaciones, Atención, Estado del sistema, Configuración). Con
+los datos de uso **no es la mejor organización para el celular**: tiene demasiados destinos para una barra inferior,
+separa "Publicaciones" de "Noticias" y "Atención" de "Inicio", y no tiene lugar para Instagram, que hoy es 17 % del
+trabajo. Se conserva su idea central (agrupar por tarea y sacar lo técnico del camino) con esta variante.
+
+### 21.2 Propuesta R2 (cuatro destinos + Más)
+
+| Destino | Contenido | Reemplaza (hoy) |
+|---|---|---|
+| **Hoy** | "Necesita tu atención" (publicaciones parciales o inciertas, pendientes/cola de Instagram, título faltante, incidentes abiertos), "En curso" (trabajos vivos con etapa) y "Últimos resultados" por pieza; accesos "Nuevo video" y "Nueva noticia" | Resumen, Notificaciones (activas), parte de Automatización y Cola |
+| **Videos** | Lista de piezas por estado → detalle (preview, título, caption, destinos, resultados, descarga); hoja "Nuevo" (pegar links / subir archivo / lote) | Videos, Descargas |
+| **Noticias** | Segmentos: *Preparadas* · *Fuentes* · *Nueva* · *Publicadas* (WordPress y redistribución) | Scrapers, Preparadas, Manual, WordPress |
+| **Instagram** | Cola de publicación manual (tomar / copiar texto / descargar placas / ya la publiqué / devolver) y pendientes | Cola IG y Pendientes IG dentro de Automatización |
+| **Más** | Estado del sistema (comandos, trabajos, runtime, reiniciar con confirmación), Notificaciones (historial), Mantenimiento (limpieza con alcance), Auditoría, Cuenta y seguridad | Automatización (técnico), Cola de trabajos, Auditoría, Seguridad, botones de limpieza |
+
+Escritorio: barra lateral con los mismos destinos y, al pie, Estado del sistema / Auditoría / Cuenta; indicador de
+conexión siempre visible. **Instagram como destino propio es una hipótesis [I]**: la publicación manual probablemente
+se hace con la app de Instagram del celular (se copia texto y se bajan las placas). **D2**: confirmar que ese flujo es
+desde el celular; si no, Instagram pasa a ser un bloque de "Hoy" y quedan tres destinos + Más.
+
+### 21.3 Mapa de equivalencias (nada se pierde)
+
+| Hoy | Dónde queda |
+|---|---|
+| Resumen | Hoy |
+| Scrapers | Noticias › Fuentes |
+| Preparadas | Noticias › Preparadas |
+| Publicación manual | Noticias › Nueva (visible al rol `operator`) |
+| WordPress (importar, buscar, compartir) | Noticias › Publicadas |
+| Videos (alta, lote, tarjetas, prueba WA, publicar, R2) | Videos (hoja Nuevo + detalle) |
+| Descargas | Videos › detalle (exportar y descargar juntos) |
+| Automatización (runtime, sesiones, trabajos) | Más › Estado del sistema |
+| Automatización (cola IG, pendientes) | Instagram |
+| Cola de trabajos | Más › Estado del sistema › Comandos; también enlazada desde cada pieza |
+| Notificaciones | Hoy (activas) y Más › Notificaciones (historial) |
+| Auditoría | Más › Auditoría |
+| Seguridad | Más › Cuenta |
+| Grupos y conjuntos de WhatsApp | Selector de destinos (hoja de publicación) con administración dentro |
+| Limpiar caché/trabajos/historial (6 comandos) | Más › Mantenimiento |
+
+## 22. Flujos prioritarios (ordenados por uso real)
+
+Conteo de toques en 390 px, sin escribir ni esperar. "Hoy" = estado actual medido; "Propuesto" = objetivo conceptual.
+
+| # | Flujo | Base de uso | Hoy | Propuesto |
+|---|---|---|---|---|
+| F1 | **Video: pegar links → revisar → publicar** | 39 % de los pedidos | Abrir menú, Videos, scroll ~2,4 pantallas hasta la primera tarjeta, ~3,2 hasta Publicar; destinos y grupos arriba, lejos del botón | Videos → **Nuevo** (hoja con campo de links y botón "Pegar") → el trabajo aparece en la lista con progreso → tocar → detalle → **Publicar…** (hoja de destinos) → confirmar. 5 toques |
+| F2 | **Cambiar título o caption de un video** | 162 pedidos / 182 publicaciones | Campos de una línea y 82 px; guardar sin estado; el título implica render | Detalle con título multilínea, caption en editor completo, indicador *Sin guardar / Guardado / Preparando nueva versión (solo el título)* y bloqueo de publicar hasta que esté listo |
+| F3 | **Instagram manual** | 60 pedidos en la última semana | Dentro de Automatización | Instagram → tomar → copiar texto / descargar placas → abrir Instagram → "Ya la publiqué" o "Devolver" |
+| F4 | **Publicar una noticia preparada** | 19 % histórico, hoy bajo | Destinos arriba, noticias a 1,7 pantallas | Lista de preparadas → editor → Publicar… (hoja de destinos y resumen por destino) |
+| F5 | **Recuperar un parcial/incierto** | 15 parciales + 25 fallidos en la muestra del monitor | Cola → modal → destinos en "Pendiente" (R2-01) | Hoy → pieza → resultado por destino → qué verificar → acción permitida |
+| F6 | Nueva noticia manual | Bajo | Formulario largo, título de una línea | Editor completo con borrador local |
+| F7 | Supervisar / reiniciar | 1 % | Resumen/Automatización | Más › Estado del sistema |
+| F8 | Descargar un video | Bajo | Exportar y descargar en lugares separados | En el detalle del video |
+
+## 23. Experiencia móvil: patrones recomendados y cómo cambian en escritorio
+
+| Necesidad (pedida) | Móvil (primero) | Escritorio |
+|---|---|---|
+| Navegación inferior | 4 destinos + Más, 56 px + safe-area, rótulos en Barlow Condensed | Barra lateral compacta con los mismos destinos |
+| Seguimiento al cambiar de sección | **Bandeja "En curso"** fija sobre la barra inferior (ej. "2 trabajos · Preparando video 46 %"): un toque abre la lista. Usa los datos que `App` ya consulta (`counts.active`, comandos) | Panel lateral derecho o chip en la barra superior |
+| Acciones a una mano | Acción primaria en una **barra inferior pegada** al detalle (Publicar / Guardar); secundarias en una hoja | Acciones en el encabezado del detalle |
+| Editores de pantalla completa | Título y caption se editan en una vista completa con "Listo"; el teclado no tapa la acción | Edición en el panel central |
+| Títulos multilínea | Campo autoexpandible con contador y aviso de largo (el aviso actual de "máx. 6 líneas" se conserva) | Igual |
+| Previsualización vertical | Preview 9:16 de hasta ~55 % de la altura, plegable; mismo marco de placa que la pieza real | Preview a la derecha, fijo mientras se edita |
+| Selección de plataformas | **Chips con estado** (activo/pausado/sin permiso) dentro de la hoja de publicar; recuerda la última selección por tipo de pieza; X deshabilitado con motivo | Misma hoja como diálogo |
+| Conservación de borradores | Autoguardado local por pieza y versión; chip *Borrador sin guardar* y aviso al salir | Igual + restaurar al volver |
+| Resultados por destino | Lista de filas: destino · resultado · hora · enlace; parcial e incierto separados | Igual en columna lateral |
+| Confirmación de publicación | Hoja inferior con resumen (cantidad, destinos, grupos, texto final); un toque; "volver a publicar" solo si ya salió | Diálogo |
+| Listas | Tarjetas apiladas con una línea de estado, un titular y una imagen (no tablas) | Tabla/lista densa + panel de detalle |
+| Notificaciones | Un contador en "Hoy"; las críticas arriba; nada de avisos fijos que tapen contenido | Igual |
+
+Qué **no** se traslada del escritorio a móvil: tablas con scroll horizontal, modales centrados, cuatro columnas de
+tarjetas, menús que requieren puntero. Qué **no** se traslada de móvil a escritorio: barra inferior, hojas a pantalla
+completa, bandeja flotante de trabajos.
+
+## 24. Seguridad editorial y continuidad: qué es frontend y qué necesita API
+
+Se preservan las correcciones de V4: render de título en segundo plano con un solo render, un cambio de caption que no
+renderiza, comparación `preview_revision` vs `render_revision` antes de mostrar el video, destinos por página de
+Facebook, envío incierto que no se reintenta solo, `forceResend` solo por pedido expreso, limpieza que borra archivos
+solo tras éxito total, y el registro común. El rediseño solo **representa** esto; no lo cambia.
+
+| Tema | Solo frontend | Requiere contrato/API (decidir aparte) |
+|---|---|---|
+| Pérdida de borradores al navegar | Mantener el estado fuera de las secciones y autoguardar en el navegador por cuenta, pieza y versión; borrar al cerrar sesión | Borrador compartido entre dispositivos |
+| Snapshots y frescura | Mostrar "última señal" y no inferir detención | Fecha de **último chequeo exitoso** por fuente (hoy solo cambia `capturedAt` al cambiar el hash) |
+| Guardar / renderizar | Chip de estado de guardado y de "nueva versión"; bloquear publicar como ya bloquea el backend | — |
+| Resultados parciales/inciertos | Filas por destino con `platform_results` o `summary`; sin dato = "Sin información" (R2-01) | Forma única y estable de resultado por destino para todos los tipos de pedido |
+| Previsualizaciones desactualizadas | Conservar la comparación de revisiones y explicar la espera | — |
+| Confirmaciones | Hoja con resumen proporcional también para videos, lotes y redistribución web (UX04) | Mostrar el **texto final** cuando hay reescritura al publicar (UX12) si el backend no lo expone antes |
+| Deduplicación | Mostrar "Ya estaba publicado" con enlace, sin ofrecer `force` | — |
+| Limpieza | Mantenimiento con alcance y conteos explícitos | Que "Limpiar trabajos" **conserve el historial** (pendiente 10 de ARQUITECTURA; decisión del operador) |
+| Estado real de servicios | "Sin conexión con la PC (última señal hace X)" separado de "proceso detenido" | Estado de News/runtime reportado por el agente aun sin conexión |
+| Concurrencia entre operadores | — | ETag/versión por pieza (solo si hay más de una persona; D1) |
+| Dispositivo | — | Guardar user-agent (cambio de servidor + decisión de privacidad) |
+| Instalación como app | `manifest.webmanifest` + íconos | Notificaciones push (servidor y claves; no se propone) |
+
+Prioridad: todo lo de la columna izquierda se puede entregar **sin tocar motores ni servidor**.
+
+## 25. Matriz de funcionalidades que deben conservarse
+
+Nada se elimina por "poco uso". El uso se ordena por pedidos en 53 días (referencia, no permiso para quitar).
+
+| Capacidad | Uso (pedidos) | Debe conservarse | Notas de rediseño |
+|---|---:|---|---|
+| Lote de videos desde URL (hasta 100), acción al terminar | 521 | Sí | Entrada principal de Videos |
+| Subir archivo de video | 139 | Sí | Hoja "Nuevo" |
+| URL suelta de video | 2 | Sí (capacidad), pero **unificar** con lote | Un solo campo que acepta 1 o N links |
+| Publicar video / lote a Instagram, Facebook, WhatsApp | 182 + 36 | Sí | Hoja de destinos; X pausado |
+| Cambiar título / caption | 162 | Sí | Editor amplio; el título implica nueva versión |
+| Prueba en grupo de WhatsApp | 1 | Sí | Acción secundaria en el detalle |
+| Exportar a R2 y descargar | n/d (no figura en la bitácora ni en el período) | Sí | En el detalle; no se modifica R2 |
+| Publicar noticias (multi-destino, grupos, reenvío expreso) | 515 | Sí | `forceResend` solo con casilla explícita |
+| Buscar y preparar noticias por fuente / todas | 268 | Sí | Segmento Fuentes |
+| Editar preparadas (título, extracto, cuerpo, caption) | n/d (se guarda con `news.save`: 0 en la bitácora) | Sí | Editor amplio + borrador |
+| Publicación manual (texto, imagen, categoría, reescritura IA) | incluida en `news.publish` | Sí | Visible al rol `operator` |
+| Redistribuir posts de WordPress | 28 | Sí | Noticias › Publicadas |
+| Importar posts de WordPress (hasta 100) | 8 | Sí | Acción dentro de Publicadas |
+| Cola de Instagram: tomar / publicada / devolver | 60 | Sí | Destino propio |
+| Pendientes de Instagram: reintentar / eliminar / copiar / descargar | 397 | Sí | Dentro de Instagram |
+| Grupos y conjuntos de WhatsApp (editar, guardar, extraer) | n/d | Sí | Selector de destinos |
+| Iniciar / reiniciar / detener la automatización; cancelar trabajo | 29 | Sí | Más › Estado, con confirmación |
+| Cola de comandos: filtros, detalle, eventos, cancelar, reintentar | n/d | Sí | Más › Estado y enlace desde la pieza |
+| Notificaciones (leídas, resueltas, informativas) | n/d | Sí | Hoy + historial |
+| Limpieza de caché, historial, trabajos, scrapers | 302 | Sí (reubicada) | Más › Mantenimiento; alcance explícito |
+| Auditoría | n/d | Sí (admin) | Más |
+| 2FA | n/d | Sí | Más › Cuenta |
+| Roles `admin` / `operator` | — | Sí | Permisos siguen en el backend |
+
+## 26. Mejoras ordenadas por impacto (R2, integra y reordena la sección 14)
+
+Se marca el origen de cada ítem: [CODEX] ya estaba en la sección 14; [R2] nuevo o reordenado por evidencia.
+
+| Orden | Mejora | Impacto | Dificultad | Alcance | Origen |
+|---|---|---|---|---|---|
+| 1 | Resultado por destino confiable (corregir "Pendiente" en pedidos de video; filas por destino; incierto ≠ fallido) | Muy alto | Baja–media | Frontend (validar forma real del job) | [CODEX] 1 + [R2] R2-01 |
+| 2 | Editor de video móvil: título multilínea, caption completo, estado *Sin guardar / Guardado / Preparando nueva versión*, barra de acción inferior | Muy alto | Media | Frontend | [R2] sobre [CODEX] 2 y 6; 162 cambios de texto |
+| 3 | Lista primero: Videos con alta en hoja y detalle; destinos dentro de la hoja de publicar | Muy alto | Media | Frontend | [R2] R2-06; F1 |
+| 4 | Borradores locales y aviso de descarte | Muy alto | Media | Frontend | [CODEX] 3 |
+| 5 | Navegación inferior + bandeja "En curso" | Alto | Media | Frontend | [R2] |
+| 6 | Hoy = atención (parciales, inciertos, IG, incidentes) con "sin conexión con la PC" honesta | Alto | Media | Frontend | [CODEX] 5/7 + [R2] |
+| 7 | Hoja de confirmación proporcional también en videos, lotes y redistribución | Alto | Media | Frontend | [CODEX] 4 |
+| 8 | Instagram como destino con acciones de copiar/descargar | Alto | Media | Frontend | [R2] (hipótesis D2) |
+| 9 | Tokens de marca, Barlow/Barlow Condensed, 16 px en campos, foco visible, modales accesibles | Alto | Media | Frontend | [CODEX] 8 + [R2] R2-02/03/09/10 |
+| 10 | Avisos no superpuestos; cortes de conexión como estado normal | Medio | Baja | Frontend | [R2] R2-05; UX06 |
+| 11 | Mantenimiento único con alcance explícito | Medio | Baja | Frontend | [CODEX] 9 + [R2] R2-13 |
+| 12 | PWA mínima (instalable) | Medio | Baja | Frontend estático | [R2] R2-14 |
+| 13 | URL por sección y retorno | Medio | Media | Frontend | [CODEX] 10 |
+| 14 | Observación de sesiones y agregados MySQL | Medio | Baja | Fuera del código | [CODEX] 11 |
+| 15 | Concurrencia / borradores entre dispositivos / user-agent / último chequeo | Alto si hay varias personas | Alta | **Contratos y servidor** | [CODEX] 12 |
+
+## 27. Riesgos técnicos adicionales [R2]
+
+1. **P1 — Reinterpretar `result` de videos.** La corrección de R2-01 depende de la forma real del job; una
+   suposición equivocada reproduce "Pendiente". Validar con un `platform_results` real antes de implementar.
+2. **P1 — Borradores locales con texto editorial** en el navegador: aislar por cuenta, borrar al cerrar sesión, no
+   usarlos en dispositivos compartidos sin aviso. No sustituyen un borrador del servidor.
+3. **P2 — Bandeja "En curso"** sobre polling existente: no debe disparar consultas nuevas ni reintentos; solo leer.
+4. **P2 — Tipografía autoalojada** aumenta la carga inicial en datos móviles; medir antes de aprobar.
+5. **P2 — 16 px en campos** reduce la densidad de las listas de edición en Preparadas; probar con textos reales.
+6. **P2 — Barra inferior fija** compite con el teclado y con la barra de acción; requiere `safe-area` y ocultarse con teclado.
+7. **P3 — Datos ficticios**: algunos hallazgos visuales (largos, formas de resultado) deben reconfirmarse con datos reales.
+
+## 28. Decisiones que requieren aprobación del operador
+
+| ID | Decisión | Recomendación R2 |
+|---|---|---|
+| D1 | ¿Cuántas personas usan Ops y desde qué dispositivo cada una? | Responder; define si hay concurrencia y borradores compartidos |
+| D2 | ¿La publicación manual de Instagram se hace desde el celular? | Si sí, Instagram como destino propio |
+| D3 | ¿Aprobás 4 destinos + Más (Hoy, Videos, Noticias, Instagram) en lugar de los 7 de Codex? | Sí |
+| D4 | Marca compacta para ícono y cabecera | Elegir (sección 20.4); no inventar |
+| D5 | Tipografía propia (Barlow/Condensed/Anton) autoalojada; costo de datos | Sí, con subconjunto latino |
+| D6 | Fucsia: `#ED1666` para rellenos y `#FF4D8D` para texto chico (o `#E3105F` si se quiere texto blanco normal) | Aprobar uno |
+| D7 | ¿Los borradores locales alcanzan (sobreviven al cambio de sección y a recargar en el mismo navegador) o se necesitan en el servidor? | Empezar local |
+| D8 | ¿Qué significa "guardar" cuando hay reescritura al publicar (UX12)? | Mostrar el texto final antes si el backend puede |
+| D9 | ¿Hoja de confirmación para videos, lotes y redistribución? ¿También para "procesar y publicar"? | Sí; el lote que publica con confirmación explícita |
+| D10 | Alcance futuro de "Limpiar trabajos" frente al historial | Decidir; no se toca en el rediseño |
+| D11 | Cómo mostrar X suspendido | Deshabilitado con motivo |
+| D12 | ¿Qué avisos interrumpen? | Solo críticos |
+| D13 | PWA instalable | Sí (sin offline) |
+| D14 | Permitir instrumentación mínima (user-agent) | Por separado, con privacidad |
+
+## 29. Límites de R2 y cómo cerrarlos
+
+- Capturas con **datos ficticios** sobre la interfaz real; no del sitio autenticado, ni de un teléfono, ni de Safari.
+- Uso: pedidos creados, no acciones ni personas; no hay dispositivo; sin MySQL.
+- Sin feed de Instagram ni placas; sin tipografía efectiva del sitio.
+- Pasos para cerrar: (1) el operador corre `consultas_mysql_solo_lectura.sql` en phpMyAdmin y pega solo los
+  resultados agregados; (2) revisar en el celular real las capturas del 19.3; (3) enviar 4–6 placas recientes y un
+  fotograma por layout de reel; (4) observar 3–5 sesiones (empezar con F1, F2, F3 y F5); (5) pasar a ChatGPT el
+  resumen ejecutivo y `INVENTARIO_CAPTURAS.md` para definir los prototipos.
+- Restricción vigente: **esta etapa es solo de investigación y diseño conceptual**; nada de lo aquí propuesto está
+  aprobado ni autoriza implementar, fusionar con `main` ni desplegar.

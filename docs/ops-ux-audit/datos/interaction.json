@@ -1,0 +1,34 @@
+{
+ "menu": [
+  41,
+  41,
+  41
+ ],
+ "publishBtnTopAfterSelect": {
+  "top": 772,
+  "h": 39
+ },
+ "modal": {
+  "cls": "modal-backdrop",
+  "role": null,
+  "aria": null
+ },
+ "modalAfterEscape": true,
+ "videoTitle": {
+  "tag": "INPUT",
+  "w": 302,
+  "h": 37,
+  "valueLen": 181,
+  "scrollW": 955,
+  "clientW": 276
+ },
+ "videoCaption": {
+  "w": 302,
+  "h": 82,
+  "rows": 4,
+  "visibleOfViewport": "16%"
+ },
+ "cmdModal": {
+  "dialog": false
+ }
+}

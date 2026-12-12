@@ -61,6 +61,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
     setSending(false);
     if (command) {
       clearSent();
+      setAction("process"); setDest(null);
       setNotice({ tone: "ok", text: `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}: ya aparece en la lista. Si hay otro procesándose, espera su turno. Podés mandar otro.` });
     } else {
       setNotice({ tone: "bad", text: "No se pudo confirmar que el pedido llegara. Lo escrito sigue acá. Antes de reenviar, mirá Pedidos en curso por si ya quedó registrado." });
@@ -102,18 +103,18 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
 
   const canSend = tab === "links" ? parsed.urls.length > 0 && parsed.urls.length <= MAX_BATCH_URLS : Boolean(file);
   const sendLabel = sending ? (tab === "file" ? stage || "Enviando…" : "Enviando…")
-    : tab === "file" ? "Cargar video" : parsed.urls.length > 1 ? `Procesar ${parsed.urls.length} videos` : "Procesar video";
+    : tab === "file" ? "Cargar video" : action === "publish" ? `Procesar y publicar (${parsed.urls.length})` : parsed.urls.length > 1 ? `Procesar ${parsed.urls.length} videos` : "Procesar video";
 
   return (
     <Sheet open={open} title="Nuevo video" onClose={onClose} footer={(
       <>
         <button type="button" className="btn ghost" onClick={onClose}>Cerrar</button>
-        <button type="button" className="btn primary" disabled={!canSend || sending} onClick={() => void (tab === "file" ? sendFile() : sendLinks())}>
+        <button type="button" className="btn primary" disabled={!canSend || sending || (tab === "links" && action === "publish" && !dest?.ready)} onClick={() => void (tab === "file" ? sendFile() : sendLinks())}>
           <Icon name={tab === "file" ? "upload" : "video"} size={18} />{sendLabel}
         </button>
       </>
     )}>
-      <Segmented<Tab> label="Origen del video" value={tab} onChange={(next) => { setTab(next); setNotice(null); }} options={[{ id: "links", label: "Enlaces" }, { id: "file", label: "Archivo propio" }]} />
+      <Segmented<Tab> label="Origen del video" value={tab} onChange={(next) => { setTab(next); setNotice(null); setAction("process"); setDest(null); }} options={[{ id: "links", label: "Enlaces" }, { id: "file", label: "Archivo propio" }]} />
 
       {tab === "links" ? (
         <label className="field"><span>Enlaces de X o YouTube</span>
@@ -139,7 +140,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
           {TEXT_MODES.map((mode) => (
             <label key={mode.value} className={`mode${textMode === mode.value ? " on" : ""}`}>
               <input type="radio" name="text-mode" value={mode.value} checked={textMode === mode.value} onChange={() => setTextMode(mode.value)} />
-              <span><strong>{mode.label}</strong><small>{mode.help}</small></span>
+              <span><strong>{mode.label}</strong>{textMode === mode.value && <small>{mode.help}</small>}</span>
             </label>
           ))}
         </div>

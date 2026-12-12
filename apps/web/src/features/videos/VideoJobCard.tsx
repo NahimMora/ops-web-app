@@ -60,15 +60,32 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   const state = editorStateOf({ dirty, sending, conflict, commandStatus: saveCommand?.status ?? null, rerenderPending, jobStatus: status, savedNow: Boolean(saveCommand && saveCommand.status === "completed") });
   const busy = rerenderPending || ["queued", "processing", "publishing", "enhancing"].includes(status);
   const ready = status === "ready" && !busy;
-  const publishing = status === "publishing" || Boolean(publishCommand && ACTIVE.includes(publishCommand.status));
+  const publishing = ["queued", "publishing"].includes(String(job.publish_status)) || status === "publishing" || Boolean(publishCommand && ACTIVE.includes(publishCommand.status));
   const errorMessage = videoErrorMessage(job);
-  const previewMatches = job.preview_url && job.preview_upload_status === "ready" && Number(job.preview_revision) === Number(job.render_revision);
+  const revision = Number(job.render_revision);
+  const previewMatches = job.preview_url && job.preview_upload_status === "ready" && !rerenderPending
+    && Number.isInteger(revision) && revision > 0 && Number(job.preview_revision) === revision;
   const previewOld = job.preview_url && job.preview_upload_status === "ready" && !previewMatches;
   const previewNeedsRetry = job.preview_upload_status === "error" || isPreviewStale(job);
   const renderProgress = status === "processing" ? Number(job.render_progress_percent ?? 0) : 0;
   const titleWarning = titleOverlayWarning(fieldValue(title));
   const results = videoDestinations(job, requested, publishing);
-  const download = (exportCommand?.result as ContentItem | null)?.downloadUrl;
+  const exportName = Number.isInteger(revision) && revision > 0 ? `r${revision}-${id}.mp4` : `${id}.mp4`;
+  const download = (exportCommand?.payload as ContentItem)?.filename === exportName
+    && exportCommand?.status === "completed" && ready ? (exportCommand.result as ContentItem)?.downloadUrl : null;
+  const previous = commands.filter((c) => c.type === "xvideo.publish" && (c.payload as ContentItem)?.jobId === id);
+  const protectedPlatforms = previous.flatMap((command) => {
+    const platforms = (command.payload as ContentItem)?.platforms;
+    if (["completed", "completed_unverified", "requires_attention", "waiting_manual_retry"].includes(command.status)) {
+      return Array.isArray(platforms) ? platforms.map(String) : [];
+    }
+    return videoDestinations(command.result as ContentItem).filter((row) =>
+      ["confirmed", "duplicate", "uncertain"].includes(row.status)).map((row) => row.key);
+  });
+  const blocked = new Set<string>([
+    ...results.filter((row) => ["confirmed", "duplicate", "uncertain"].includes(row.status)).map((row) => row.key),
+    ...protectedPlatforms,
+  ]);
 
   async function save() {
     const payload: Record<string, unknown> = { jobId: id };
@@ -81,7 +98,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
     if (command) setSaveId(command.id);
   }
   async function publish() {
-    if (!dest?.ready) return;
+    if (!dest?.ready || dest.platforms.some((platform) => blocked.has(platform))) return;
     setSubmitting(true);
     setRequested(dest.platforms);
     const command = await run("xvideo.publish", { jobId: id, platforms: dest.platforms, whatsappGroups: dest.groups, whatsappGroupSet: dest.groupSet }, "Publicación pedida");
@@ -90,7 +107,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   }
   async function exportVideo() {
     setSubmitting(true);
-    const command = await run("xvideo.export_r2", { jobId: id, filename: `${id}.mp4` }, "Preparando la descarga");
+    const command = await run("xvideo.export_r2", { jobId: id, filename: exportName }, "Preparando la descarga");
     setSubmitting(false);
     if (command) setExportId(command.id);
   }
@@ -117,12 +134,12 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       </details>
 
       <label className="field"><span>Título (va dentro del video)</span>
-        <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked} onChange={(event) => setTitle(editField(title, event.target.value.replace(/\n/g, " ")))} />
+        <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked} onChange={(event) => { setSaveId(""); setTitle(editField(title, event.target.value.replace(/\n/g, " "))); }} />
         <small>{fieldValue(title).length}/180 · cambiarlo vuelve a armar el video</small>
       </label>
       {titleWarning && <p className="note tone-warn">{titleWarning}</p>}
       <label className="field"><span>Texto para redes</span>
-        <textarea rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked} onChange={(event) => setCaption(editField(caption, event.target.value))} />
+        <textarea rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked} onChange={(event) => { setSaveId(""); setCaption(editField(caption, event.target.value)); }} />
         <small>{fieldValue(caption).length}/2200 · cambiarlo no vuelve a armar el video</small>
       </label>
       {restored && dirty && <p className="note tone-info">Recuperamos lo que estabas escribiendo. <button type="button" className="btn ghost" onClick={discard}>Descartar borrador</button></p>}
@@ -135,16 +152,16 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       )}
 
       <div className="editor-actions">
-        <button type="button" className="btn primary" disabled={(!dirty && !previewNeedsRetry) || locked} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar"}</button>
-        <button type="button" className="btn" disabled={!ready || dirty || locked} onClick={() => setPublishOpen(true)}><Icon name="publish" size={18} />Publicar</button>
+        <button type="button" className="btn primary" disabled={(!dirty && !previewNeedsRetry) || locked || busy} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar"}</button>
+        <button type="button" className="btn" disabled={!ready || dirty || locked} onClick={() => { setPublishId(""); setDest(null); setPublishOpen(true); }}><Icon name="publish" size={18} />Publicar</button>
         <button type="button" className="btn" disabled={!ready || locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
-        <button type="button" className="btn ghost" disabled={!ready} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}>Grupo de prueba</button>
+        <button type="button" className="btn ghost" disabled={!ready || dirty || locked} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}>Grupo de prueba</button>
       </div>
       {dirty && <p className="muted small">Guardá los cambios antes de publicar: se publica la versión guardada.</p>}
-      {exportCommand && (
+      {exportCommand && (ACTIVE.includes(exportCommand.status) || (exportCommand.payload as ContentItem)?.filename === exportName) && (
         <div className="note tone-info row-note" role="status">
           {ACTIVE.includes(exportCommand.status) ? <span><Icon name="processing" size={16} className="spin" /> Preparando la descarga… {exportCommand.progressPercent ?? 0}%</span>
-            : download ? <><span>Descarga lista.</span><a className="btn primary" href={String(download)} target="_blank" rel="noreferrer"><Icon name="download" size={18} />Descargar el video</a></>
+            : exportCommand.status === "completed" && !download ? <span>Esperá a que termine la versión actual.</span> : download ? <><span>Descarga lista.</span><a className="btn primary" href={String(download)} target="_blank" rel="noreferrer"><Icon name="download" size={18} />Descargar el video</a></>
               : <span>No se pudo preparar la descarga{exportCommand.errorMessage ? `: ${exportCommand.errorMessage}` : ""}.</span>}
         </div>
       )}
@@ -155,13 +172,14 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       <Sheet open={publishOpen} title="Publicar video" onClose={() => setPublishOpen(false)} footer={(
         <>
           <button type="button" className="btn ghost" onClick={() => setPublishOpen(false)}>Cerrar</button>
-          {!publishCommand && <button type="button" className="btn primary" disabled={!dest?.ready || !ready || locked || dirty} onClick={() => void publish()}><Icon name="publish" size={18} />Publicar en {dest?.platforms.length ?? 0} destino{dest?.platforms.length === 1 ? "" : "s"}</button>}
+          {!publishCommand && <button type="button" className="btn primary" disabled={!dest?.ready || dest.platforms.some((key) => blocked.has(key)) || !ready || locked || dirty} onClick={() => void publish()}><Icon name="publish" size={18} />Publicar en {dest?.platforms.length ?? 0} destino{dest?.platforms.length === 1 ? "" : "s"}</button>}
         </>
       )}>
         <section className="field"><span>Pieza</span><p className="detail-text"><strong>{serverTitle || "Sin título"}</strong></p>
           <small>Versión {Number(job.render_revision ?? 1)} del video{previewMatches ? ", la de la vista previa" : ""}.</small></section>
         {results.length > 0 && <section className="field"><span>Resultados anteriores</span><DestinationResults rows={results} compact /><small>Lo que ya salió no se repite; lo incierto no se reintenta solo.</small></section>}
-        {!publishCommand ? <section className="field"><span>Destinos</span><DestinationPicker keys={VIDEO_PLATFORM_KEYS} snapshots={snapshots} run={run} onChange={setDest} /></section>
+        {blocked.size > 0 && <p className="note tone-warn">Los destinos ya publicados o sin confirmar quedan bloqueados para evitar duplicados. Revisá el resultado en Trabajos.</p>}
+        {!publishCommand ? <section className="field"><span>Destinos</span><DestinationPicker blocked={blocked} keys={VIDEO_PLATFORM_KEYS} snapshots={snapshots} run={run} onChange={setDest} /></section>
           : <p className={`note tone-${ACTIVE.includes(publishCommand.status) ? "progress" : publishCommand.status === "completed" ? "ok" : "warn"}`}>
             {ACTIVE.includes(publishCommand.status) ? "Pedido aceptado: se está publicando. El resultado por destino aparece en el detalle." : `Terminó: ${statusLabel(publishCommand.status)}. Mirá el resultado por destino en el detalle.`}
           </p>}

@@ -42,11 +42,12 @@ export function InstagramQueue({ snapshot, run }: { snapshot: any; run: Run }) {
       </p>
       {items.length > 0 && <p><strong>{timed}</strong> con horario estimado · <strong>{risky}</strong> {risky === 1 ? "podría" : "podrían"} vencer antes de su turno</p>}
       </details>
+      {payload.manager?.error && <p className="alert warning">{payload.manager.error}</p>}
       {payload.news.error && <p className="alert warning">{payload.news.error}</p>}
       {linked && !payload.news.error && !items.some((item) => item.id === linked) && <p className="alert warning">La nota del enlace no está en la cola: ya salió, se confirmó o se canceló.</p>}
       <div className="ig-pending-list">
         {items.map((item) => <QueueItem key={`${item.origin}-${item.id}`} item={item} run={run} />)}
-        {!items.length && !payload.news.error && <Empty text="No hay publicaciones esperando" />}
+        {!items.length && !payload.news.error && !payload.manager?.error && <Empty text="No hay publicaciones esperando" />}
       </div>
     </section>
   );
@@ -59,13 +60,13 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
   const linked = linkedNote() === item.id;
   const card = useRef<HTMLElement>(null);
   useEffect(() => { if (linked) card.current?.scrollIntoView({ block: "start" }); }, [linked]);
-  const images: string[] = item.imagenes ?? [];
+  const images: string[] = Array.isArray(item.imagenes) ? item.imagenes : [];
   const act = async (action: Action) => {
     if (QUESTIONS[action] && !window.confirm(QUESTIONS[action])) return;
     setBusy(true);
     setProblem("");
     const command = await run("instagram.manual", { origin: item.origin, id: item.id, action });
-    if (command) setProblem(await commandRefusal(command.id, 210));
+    setProblem(command ? await commandRefusal(command.id, 210) : "Pedido sin confirmar. Revisá Trabajos antes de repetirlo.");
     setBusy(false);
   };
   return (

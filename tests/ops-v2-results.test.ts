@@ -73,3 +73,9 @@ describe("destinos de pedidos nuevos", () => {
     expect(sendablePlatforms(["instagram", "x"])).toEqual(["instagram"]);
   });
 });
+
+it("un rechazo y otro resultado desconocido no equivalen a un fallo total", () => {
+  expect(overallOutcome(videoDestinations(job({ whatsapp: { status: "failed" }, instagram: {} })))).toBe("uncertain");
+  const facebook = { status: "partial_success", pages: [{status:"success"}, {status:"unverified"}] };
+  expect(videoDestinations(job({ facebook }))[0]?.status).toBe("uncertain");
+});

@@ -101,7 +101,8 @@ export function videoDestinations(job: Record<string, any> | null | undefined, r
       if (pages.length) {
         row.children = pages;
         const confirmed = pages.filter((page) => page.status === "confirmed").length;
-        if (row.status === "confirmed" && confirmed < pages.length) row.status = "partial";
+        if (pages.some((page) => page.status === "uncertain")) row.status = "uncertain";
+        else if (row.status === "confirmed" && confirmed < pages.length) row.status = "partial";
         row.detail = `${confirmed} de ${pages.length} páginas`;
       }
     }
@@ -143,9 +144,8 @@ export function overallOutcome(rows: readonly DestResult[]): Outcome {
   const done = (row: DestResult) => row.status === "confirmed" || row.status === "duplicate";
   if (counted.every(done)) return "confirmed";
   if (counted.every((row) => row.status === "unknown")) return "none";
-  const hasFailure = counted.some((row) => row.status === "failed" || row.status === "skipped");
   // Sin información sobre algún destino y sin fallos conocidos: no se afirma ni éxito total ni parcial.
-  if (!hasFailure && counted.some((row) => row.status === "unknown")) return "uncertain";
+  if (counted.some((row) => row.status === "unknown") && !counted.some((row) => row.status === "partial")) return "uncertain";
   const anyOk = counted.some((row) => done(row) || row.status === "partial");
   return anyOk ? "partial" : "failed";
 }

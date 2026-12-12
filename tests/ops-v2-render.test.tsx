@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as api from "../apps/web/src/api.js";
+import { VideoJobCard } from "../apps/web/src/features/videos/VideoJobCard.js";
 import { Videos } from "../apps/web/src/features/videos/Videos.js";
 import { PlatformChooser } from "../apps/web/src/ui.js";
 
@@ -91,4 +92,62 @@ describe("destinos", () => {
     expect(x.title).toMatch(/suspendido/i);
     expect(x.getAttribute("aria-pressed")).toBe("false");
   });
+});
+
+describe("Detalle de video", () => {
+  it.each(["failed", "completed", "completed_unverified"])("permite otro destino después de %s sin repetir los confirmados o inciertos", async (status) => {
+    const host = document.createElement("div"); document.body.appendChild(host);
+    const root = createRoot(host); mounted.push(() => act(() => root.unmount()));
+    const job = { job_id: "demo", title: "Demo", status: "ready", render_revision: 2, preview_revision: 1, preview_upload_status: "ready", preview_url: "/old" };
+    const command = { id: "cmd", type: "xvideo.publish", status, payload: { jobId: "demo", platforms: ["instagram"] } } as any;
+    const run = vi.fn(async () => command);
+    function render(commands: any[]) {
+      act(() => root.render(<VideoJobCard job={job} commands={commands} snapshots={{}} run={run} />));
+    }
+    render([]);
+    expect(host.querySelector(".video-preview.is-old")).toBeTruthy();
+    act(() => button(host, /^Publicar$/).click());
+    act(() => button(host, /Instagram/).click());
+    await act(async () => { button(host, /Publicar en 1/).click(); });
+    expect(run).toHaveBeenCalledTimes(1);
+    render([{ ...command, status: "running" }]);
+    expect(button(host, /^Publicar$/).disabled).toBe(true);
+    render([command]);
+    act(() => button(host, /^Cerrar$/).click());
+    act(() => button(host, /^Publicar$/).click());
+    expect(button(host, /Facebook/).disabled).toBe(false);
+    expect(button(host, /Instagram/).disabled).toBe(status !== "failed");
+    expect(button(host, /Publicar en 0/).disabled).toBe(true);
+  });
+});
+
+it("al guardar, el polling conserva cambios y permite corregir un error posterior a la aceptación", async () => {
+  const host = document.createElement("div"); document.body.appendChild(host);
+  const root = createRoot(host); mounted.push(() => act(() => root.unmount()));
+  const command = { id: "save", type: "xvideo.update", payload: { jobId: "j" } };
+  const run = vi.fn(async () => command as any);
+  const render = (status: string, title: string) => act(() => root.render(<VideoJobCard job={{job_id:"j", status:"ready", title}} commands={status ? [{...command,status} as any] : []} snapshots={{}} run={run} />));
+  render("", "Inicial");
+  const field = host.querySelector("textarea")!;
+  typeInto(field,"Edición local");
+  render("", "Cambio remoto");
+  expect(field.value).toBe("Edición local");
+  await act(async () => button(host,/Guardar/).click());
+  render("running","Cambio remoto");
+  expect(field.disabled).toBe(true);
+  render("failed","Cambio remoto");
+  expect(field.disabled).toBe(false);
+  expect(field.value).toBe("Edición local");
+  typeInto(field,"Corregido");
+  await act(async () => button(host,/Guardar/).click());
+  render("completed","Corregido");
+  expect(host.textContent).toContain("Guardado");
+  expect(run).toHaveBeenCalledTimes(2);
+});
+
+it("la descarga vieja no se ofrece para otra revisión", () => {
+  const command = { id:"e", type:"xvideo.export_r2", payload:{jobId:"j",filename:"r1-j.mp4"}, status:"completed", result:{downloadUrl:"https://example.test/old"} };
+  const host = mount(<VideoJobCard job={{job_id:"j", status:"ready", render_revision:2}} commands={[command as any]} snapshots={{}} run={vi.fn()} />);
+  expect(host.querySelector("a[href*=old]")).toBeNull();
+  expect(button(host, /Descargar/).disabled).toBe(false);
 });

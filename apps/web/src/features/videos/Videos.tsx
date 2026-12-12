@@ -15,7 +15,7 @@ import { PAGE_SIZE, VIDEO_FILTERS, filterCounts, filterJobs, jobId, type VideoFi
 export function Videos({ creating = false, onCreate, snapshots, commands, run }: { creating?: boolean; onCreate?(open: boolean): void; snapshots: Record<string, any>; commands: CommandRecord[]; run: RunCommand }) {
   const { userId } = useSession();
   const [submitting, setSubmitting] = useState(false);
-  const { state: { filter, query, visible, selected, selecting }, set } = useListMemory(`videos:${userId}`, {
+  const { state: { filter, query, visible, selected: remembered, selecting }, set } = useListMemory(`videos:${userId}`, {
     filter: "all" as VideoFilter, query: "", visible: PAGE_SIZE, selected: [] as string[], selecting: false,
   });
   const [scroll, setScroll] = useState(0);
@@ -26,11 +26,15 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
   const pending = pendingIntakes(commands);
   const counts = filterCounts(jobs);
   const shown = filterJobs(jobs, filter, query);
+  // No incluir en el lote trabajos que desaparecieron o están ocultos por la búsqueda.
+  const listed = new Set(shown.slice(0, visible).map(jobId));
+  const selected = remembered.filter((id) => listed.has(id));
   const openJob = openId ? jobs.find((job: ContentItem, index: number) => jobId(job, index) === openId) : null;
-  if (openJob && !creating) return <VideoJobCard key={openId} job={openJob} commands={commands} snapshots={snapshots} run={run} onBack={() => setOpenId(null)} />;
+  const detail = Boolean(openJob && !creating);
 
   return (
-    <div className="flow-page videos-page">
+    <div className={`split${detail ? " has-detail" : ""}`}>
+    <div className="split-list flow-page videos-page">
       <div className="video-tools">
         <button className="btn primary" onClick={() => onCreate?.(true)}><Icon name="plus" />Nuevo video</button>
         <button className="btn ghost" aria-pressed={selecting} onClick={() => { set({ selecting: !selecting, selected: [] }); setBatchDest(null); }}>{selecting ? "Cancelar" : "Seleccionar"}</button>
@@ -76,6 +80,10 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
         </ul>
         {shown.length > visible && <button type="button" className="wide" onClick={() => set({ visible: visible + PAGE_SIZE })}>Ver más ({shown.length - visible})</button>}
         {!shown.length && <Empty text={jobs.length ? "Ningún video coincide" : "No hay videos todavía"} detail={jobs.length ? "Probá con otro filtro o búsqueda." : "Elegí Nuevo video para empezar."} />}
+    </div>
+    {detail && openJob && <section className="split-detail">
+      <VideoJobCard key={openId} job={openJob} commands={commands} snapshots={snapshots} run={run} onBack={() => setOpenId(null)} />
+    </section>}
     </div>
   );
 }

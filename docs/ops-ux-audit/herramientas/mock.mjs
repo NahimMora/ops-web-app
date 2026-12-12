@@ -41,8 +41,8 @@ const groups = Array.from({ length: 14 }, (_, i) => ({ id: `g${i}@g.us`, nombre:
 const wpPosts = Array.from({ length: 100 }, (_, i) => ({ id: 9000 + i, titulo: i % 9 === 0 ? LONG_TITLE.slice(0, 100) : `Demo post ${i + 1}: la provincia anunció el cronograma de pagos de diciembre`, extracto: "Extracto del post.", url_wordpress: `https://holasalta.ejemplo.test/post-${i}`, fecha: iso(60 * (i + 1)), imagen: i % 6 === 5 ? null : i % 11 === 10 ? "https://holasalta.ejemplo.test/rota.jpg" : img(i + 40), featured_media: i, categories: [1] }));
 
 const platform_results_partial = {
-  instagram: { status: "completed", permalink: "https://ejemplo.test/ig/1" },
-  facebook: { "pagina_a": { status: "completed", video_id: "demo1" }, "pagina_b": { status: "unverified", error: "Sin respuesta útil de la plataforma al finalizar" } },
+  instagram: { status: "success", permalink: "https://ejemplo.test/ig/1" },
+  facebook: { status: "partial_success", pages: [{ page_id: "a", status: "success", video_id: "demo1" }, { page_id: "b", status: "failed", error: "La plataforma rechazó la placa" }] },
   whatsapp: { status: "failed", error: "Grupo sin respuesta" },
 };
 const videos = [
@@ -88,7 +88,12 @@ const commands = [
   cmd(9, "xvideo.create_upload", "completed", 700),
   cmd(10, "snapshot.refresh", "completed", 30),
   cmd(11, "scraper.details", "completed", 25, { payload: { source: "nuevodiariodesalta", urls: [] }, result: { articles: editorials.slice(0, 5) } }),
-  cmd(12, "news.publish", "partial_success", 15, { payload: { platforms: ["web", "instagram"], directNewsItems: [editorials[1]] } }),
+  cmd(12, "news.publish", "partial_success", 15, { payload: { platforms: ["web", "instagram"], directNewsItems: [editorials[0], editorials[1], editorials[2]] },
+    result: { items: [
+      { news_index: 1, platform_results: { web: { status: "success" }, instagram: { status: "partial_success" } } },
+      { news_index: 0, platform_results: { web: { status: "success" }, instagram: { status: "success" } } },
+      { news_index: 2, platform_results: { web: { status: "failed" }, instagram: { status: "skipped" } } },
+    ] } }),
 ];
 const sev = ["warning", "critical", "info"];
 const notifications = { unread: 3, monitor: { lastSyncAt: iso(3), silent: false }, items: [

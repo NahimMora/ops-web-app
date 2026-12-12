@@ -12,7 +12,7 @@
 .poster { grid-row:1/4; position:relative; display:grid; place-items:center; align-self:stretch; width:100%; background:var(--surface); color:var(--muted); border-radius:var(--radius-s); overflow:hidden }
 .poster img { position:absolute; width:100%; height:100%; object-fit:cover }
 .mode-list,.mode,.stack-note { display:grid; gap:6px }
-.mode { grid-template-columns:auto 1fr; align-items:center; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); cursor:pointer }
+.mode { min-height:var(--touch); grid-template-columns:auto 1fr; align-items:center; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); cursor:pointer }
 .mode input[type=radio] { width:20px; height:20px; accent-color:var(--pink) }
 .mode.on { background:var(--pink-tint); border-color:var(--pink) }
 .mode small { display:block; color:var(--muted); font-size:14px }
@@ -25,3 +25,8 @@
 .intake { margin:10px 0; padding:0 12px; border-radius:var(--radius-m); background:var(--surface); border-left:3px solid var(--pink) }
 .intake summary { cursor:pointer; line-height:44px; font-weight:600 }
 .intake-list li { padding-bottom:10px; font-size:14px }
+
+@media (min-width:1280px) {
+  .split:not(.has-detail) .video-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+.video-row { min-width:0 }

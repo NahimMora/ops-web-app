@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CommandRecord } from "../../../../packages/contracts/src/index";
 import { AlertBanner, StatusDot, computeOpsAlerts, type RunCommand } from "../ui";
 import { bootstrapAuth, createCommand, getCommands, getDashboard, getMyCommands, logout } from "../api";
@@ -47,19 +47,33 @@ export function App() {
     return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("hashchange", onPop); };
   }, [role]);
 
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = tabs.current;
+    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!bar || !tab) return;
+    const box = tab.getBoundingClientRect();
+    const bounds = bar.getBoundingClientRect();
+    if (box.right > bounds.right) bar.scrollLeft += box.right - bounds.right;
+    if (box.left < bounds.left) bar.scrollLeft -= bounds.left - box.left;
+  }, [place.section, place.sub, user]);
+
+  const refreshVersion = useRef(0);
   const refresh = useCallback(async () => {
     if (!user) return;
+    const version = ++refreshVersion.current;
     try {
       // Admin: cola completa; operador restringido: solo lo suyo (/api/commands es solo admin).
       const [nextDashboard, nextHistory] = await Promise.all([
         getDashboard(),
         fullHistory ? (user.role === "admin" ? getCommands() : getMyCommands()) : Promise.resolve(null),
       ]);
+      if (version !== refreshVersion.current) return;
       setDashboard(nextDashboard);
       setCommands(nextHistory?.items ?? nextDashboard.commands ?? []);
       setError("");
     } catch (cause) {
-      setError(message(cause));
+      if (version === refreshVersion.current) setError(message(cause));
     }
   }, [fullHistory, user]);
 
@@ -95,7 +109,7 @@ export function App() {
     const drafts = countUserDrafts(session.userId);
     if (drafts && !confirmed(`Hay ${drafts} borrador(es) sin publicar en este navegador. Al salir se borran. ¿Salir igual?`)) return;
     clearUserDrafts(session.userId);
-    void logout().then(() => setUser(null));
+    void logout().then(() => { refreshVersion.current++; setDashboard(null); setCommands([]); setNotice(""); setError(""); setUser(null); });
   }
 
   if (checking) return <div className="center"><div className="loader" role="status" aria-label="Cargando" /></div>;
@@ -143,7 +157,7 @@ export function App() {
             </div>
           </header>
           {current.subs.length > 1 && !current.menu && (
-            <div className="subnav" role="tablist" aria-label={current.label}>
+            <div ref={tabs} className="subnav" role="tablist" aria-label={current.label}>
               {current.subs.map((sub) => <button key={sub.id} type="button" role="tab" aria-selected={sub.id === place.sub} className={sub.id === place.sub ? "active" : ""} onClick={() => go({ section: current.id, sub: sub.id })}>{sub.label}</button>)}
             </div>
           )}

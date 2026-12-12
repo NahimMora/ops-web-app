@@ -15,6 +15,12 @@ La alternativa más factible y rentable es una arquitectura híbrida. Cloud Star
 | MySQL | usuarios, sesiones hasheadas, agentes, comandos, eventos, locks, snapshots | secretos operativos locales |
 | R2 | imágenes y videos terminados | ejecución, cola o credenciales web |
 
+## Frontend (Ops V2)
+
+La SPA no tiene router: `app/sections.ts` define cinco secciones y sub-vistas, y el hash (`#/noticias/preparadas`) conserva el lugar y
+el botón Atrás del teléfono. Lo que no es de pantalla vive en `lib/` (resultados por destino, borradores, destinos) y en módulos
+`*-intake.ts`/`*-list.ts` con pruebas sin DOM. El contrato con el servidor y el agente no cambió: los mismos comandos y payloads.
+
 ## Flujo de un comando
 
 1. La interfaz valida el formulario y genera una clave de idempotencia.

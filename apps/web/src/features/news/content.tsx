@@ -9,6 +9,7 @@ import {
   validateManualNewsDraft,
   type ManualNewsDraft,
 } from "./manual-news";
+import { NEWS_PLATFORM_KEYS, defaultPlatforms } from "../../lib/platforms";
 import { usePreparedDrafts } from "./prepared-drafts";
 import {
   ArticleList,
@@ -44,7 +45,7 @@ type ContentProps = {
   run: RunCommand;
 };
 
-const DEFAULT_PLATFORMS = ["web", "instagram", "facebook", "x", "whatsapp"];
+const DEFAULT_PLATFORMS: string[] = defaultPlatforms(NEWS_PLATFORM_KEYS);
 
 export function Scrapers({ commands, snapshots, run }: ContentProps) {
   const [source, setSource] = useState("all");
@@ -629,7 +630,7 @@ export function Prepared({ commands, snapshots, run }: ContentProps) {
 
 export function WordPressShare({ commands, snapshots, run }: ContentProps) {
   const wpPosts = normalizeItems(snapshots["wordpress.posts"]?.payload);
-  const [platforms, setPlatforms] = useState<string[]>(["instagram", "facebook", "x"]);
+  const [platforms, setPlatforms] = useState<string[]>(defaultPlatforms(["instagram", "facebook", "x"]));
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [selectedGroupSet, setSelectedGroupSet] = useState<ContentItem | null>(null);
   const [operationCommandId, setOperationCommandId] = useState("");
@@ -832,7 +833,7 @@ function resolveSelectedGroups(groups: ContentItem[], selectedIds: string[], sel
   return setGroups.length ? setGroups : groups.filter((group) => selectedIds.includes(String(group.id)));
 }
 function readView(key: string): ViewMode {
-  return localStorage.getItem(key) === "compact" ? "compact" : "card";
+  return localStorage.getItem(key) === "card" ? "card" : "compact";
 }
 
 function fileAsDataUrl(file: File): Promise<string> {

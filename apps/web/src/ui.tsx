@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
+import { isSuspended, suspendedReason } from "./lib/platforms";
 import { applyEdit, editorValues, type ArticleEdit } from "./features/news/prepared-drafts";
 
 export type RunCommand = (
@@ -561,10 +562,13 @@ export function PlatformChooser({ selected, onChange, allowed }: { selected: str
   return (
     <div className="platform-grid">
       {PLATFORM_OPTIONS.filter((platform) => !allowed || allowed.includes(platform.key)).map((platform) => {
-        const active = selected.includes(platform.key);
+        const suspended = isSuspended(platform.key);
+        const active = !suspended && selected.includes(platform.key);
         return (
-          <button type="button" className={active ? "active" : ""} key={platform.key} onClick={() => onChange(active ? selected.filter((key) => key !== platform.key) : [...selected, platform.key])}>
-            <span>{active ? "✓" : "+"}</span>{platform.label}
+          <button type="button" className={active ? "active" : ""} key={platform.key} disabled={suspended} aria-pressed={active}
+            title={suspendedReason(platform.key) ?? undefined}
+            onClick={() => onChange(active ? selected.filter((key) => key !== platform.key) : [...selected, platform.key])}>
+            <span>{active ? "✓" : suspended ? "–" : "+"}</span>{platform.label}{suspended ? " (suspendido)" : ""}
           </button>
         );
       })}

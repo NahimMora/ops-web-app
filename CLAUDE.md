@@ -57,6 +57,19 @@ agregó un log explícito en la creación de comandos
 `app.ts`) porque es el único momento en que `command.id` todavía no
 aparece en ningún path de URL que el access log de Fastify ya capture.
 
+## Frontend Ops V2 (rama `feat/ops-v2`)
+
+- Estructura en `apps/web/src`: `app/` (armazón, `sections.ts` con la navegación y los permisos por rol), `features/<area>/`,
+  `components/`, `lib/` (lógica pura y probada), `styles/` (`tokens.css` > `base.css` > `shell.css`; `legacy.css` se reduce de a poco).
+- X está suspendido: `lib/platforms.ts` lo muestra deshabilitado y `App.run` nunca deja viajar un destino suspendido. Reactivarlo
+  es una decisión del operador (quitarlo de `SUSPENDED_PLATFORMS`).
+- Resultados de publicación: se leen con `lib/results.ts` (estructura real `platform_results`/`summary`). La falta de dato es
+  "Sin información", nunca "Pendiente" ni "Publicado".
+- Altas de video: un solo campo de enlaces (`features/videos/video-intake.ts`). Todas las altas comparten el recurso
+  `video:pipeline` del servidor: un pedido nuevo se acepta pero espera al anterior (se ve en "Pedidos en curso").
+- Borradores locales (`lib/drafts.ts`): por cuenta y pieza, solo texto; se borran al cerrar sesión.
+- Fuentes propias (OFL) en `public/fonts`. `.ps1` solo ASCII, textos en castellano rioplatense.
+
 ## Scripts clave (`scripts/`)
 
 - `supervisor.ps1`: corre como tarea de Windows **"HolaSalta Ops Local

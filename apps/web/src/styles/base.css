@@ -49,3 +49,4 @@ main input[type=checkbox], main input[type=radio] { width: 24px; height: 24px; m
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 main a:not(.button) { display: inline-flex; align-items: center; min-height: var(--touch); }
 main label:has(> input[type=checkbox]), main label:has(> input[type=radio]), .switch-row { display: flex; align-items: center; gap: 10px; min-height: var(--touch); }
+.card, .flow-page, .workspace, .grid > *, .table-wrap { min-width: 0; max-width: 100%; }

@@ -9,7 +9,7 @@ const places = ["hoy", "videos", "noticias/encontradas", "noticias/preparadas", 
 const probe = `(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width>0 && r.height>0 && s.visibility!=='hidden' && s.display!=='none'; };
   const inter = [...document.querySelectorAll('button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary')].filter(vis);
-  const small = inter.filter(e => { if (e.classList.contains('link')) return false; const box = (e.matches('input[type=checkbox],input[type=radio]') && e.closest('label')) || e; const r=box.getBoundingClientRect(); return r.height<43.5; }).map(e => (e.textContent||e.getAttribute('aria-label')||e.tagName).trim().slice(0,24));
+  const small = inter.filter(e => { if (e.classList.contains('link') || e.classList.contains('skip-link')) return false; const box = (e.matches('input[type=checkbox],input[type=radio]') && e.closest('label')) || e; const r=box.getBoundingClientRect(); return r.height<43.5; }).map(e => (e.textContent||e.getAttribute('aria-label')||e.tagName).trim().slice(0,24));
   let tiny = 0; [...document.querySelectorAll('main *, header *, aside *')].forEach(e => { if (!vis(e)) return; if (![...e.childNodes].some(n=>n.nodeType===3 && n.textContent.trim())) return; if (parseFloat(getComputedStyle(e).fontSize) < 12) tiny++; });
   return { hOverflow: document.documentElement.scrollWidth > innerWidth + 1, scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, smallTargets: small.length, smallSample: small.slice(0,6), tinyText: tiny, fonts: [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.weight) };
 })()`;

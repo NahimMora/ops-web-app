@@ -27,7 +27,8 @@ La explicación completa está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Estructura
 
-- `apps/web`: SPA React responsive.
+- `apps/web`: SPA React responsive (Ops V2). `src/app` (armazón y navegación), `src/features/{home,videos,news,instagram,operations,account}`,
+  `src/components`, `src/lib` (resultados por destino, borradores, destinos), `src/styles` (tokens, base, armazón), `public/{fonts,brand}`.
 - `apps/server`: API Fastify, autenticación, MySQL, auditoría y broker de comandos.
 - `apps/agent`: worker para Windows y adaptadores de la API local.
 - `packages/contracts`: esquemas Zod compartidos y catálogo de comandos.
@@ -95,6 +96,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
 ```
 
 No subir `.secrets`, `.env`, `agent-state`, logs, cookies ni perfiles de navegador. `.gitignore` los excluye.
+
+## Ops V2 (rediseño del frontend)
+
+Navegación de cinco secciones (Hoy, Videos, Noticias, Instagram, Más), pensada primero para el teléfono. Detalle, decisiones,
+resultados de las pruebas y límites: [docs/OPS_V2_PROGRESS.md](docs/OPS_V2_PROGRESS.md). Capturas con datos ficticios en
+`docs/ops-v2/capturas/` y métricas por ancho en `docs/ops-v2/metricas.json`. Rama `feat/ops-v2`: no se fusiona con `main` ni se despliega sin aprobación.
 
 ## Auditoría UX/UI previa al rediseño
 

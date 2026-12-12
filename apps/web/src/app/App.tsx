@@ -6,6 +6,7 @@ import { useNotifications } from "../features/operations/notifications";
 import { confirmed, message } from "../lib/format";
 import { linkedNote } from "../features/news/linked-note";
 import { normalizeItems } from "../lists";
+import { sendablePlatforms } from "../lib/platforms";
 import { clearUserDrafts, countUserDrafts } from "../lib/drafts";
 import { Videos } from "../features/videos/Videos";
 import { News } from "../features/news/News";
@@ -73,7 +74,9 @@ export function App() {
 
   const run: RunCommand = async (type, payload, success = "Pedido enviado") => {
     try {
-      const result = await createCommand(type, payload);
+      // Red de seguridad: un destino suspendido (X) nunca viaja en un pedido nuevo, venga de la pantalla que venga.
+      const safe = Array.isArray(payload.platforms) ? { ...payload, platforms: sendablePlatforms(payload.platforms.map(String)) } : payload;
+      const result = await createCommand(type, safe);
       setNotice(success); setError("");
       const command = result.command as CommandRecord;
       setCommands((current) => [command, ...current.filter((item) => item.id !== command.id)]);
@@ -110,6 +113,7 @@ export function App() {
   return (
     <SessionContext.Provider value={session}>
       <div className="app-shell">
+        <a className="skip-link" href="#contenido">Saltar al contenido</a>
         <aside className="rail" aria-label="Secciones">
           <img className="rail-logo" width="140" height="21" src="/brand/logo-holasalta.png" alt="HolaSalta" />
           <nav>

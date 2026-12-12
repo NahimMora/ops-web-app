@@ -63,3 +63,5 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
 .card-head > div:first-child { display: grid; justify-items: start; gap: 0; }
 .card-head .eyebrow { margin: 0; }
 .card-head .actions { margin-left: auto; }
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--pink-strong); color: #fff; padding: 10px 14px; border-radius: var(--radius-m); }
+.skip-link:focus { left: 8px; }

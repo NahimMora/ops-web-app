@@ -1,0 +1,51 @@
+/* Base y componentes comunes. Se carga después de legacy.css y gana por orden. */
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--fs-body); line-height: 1.4; }
+h1, h2, h3, .eyebrow { font-family: var(--font-head); font-weight: 700; letter-spacing: .01em; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); }
+.eyebrow { color: var(--muted); font-size: var(--fs-meta); text-transform: uppercase; letter-spacing: .08em; }
+small, .muted { font-size: var(--fs-meta); color: var(--muted); }
+
+button, .button, input, select, textarea { font-family: inherit; font-size: var(--fs-secondary); }
+button, .button { min-height: var(--touch); border-radius: var(--radius-m); padding: 8px 14px; background: var(--surface-3); border: 1px solid var(--border); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: var(--text); }
+button:hover:not(:disabled), .button:hover { background: #363636; border-color: #555; }
+button.primary, .button.primary { background: var(--pink-strong); border-color: var(--pink-strong); color: #fff; font-weight: 700; box-shadow: none; }
+button.primary:hover:not(:disabled) { background: #f01a6c; border-color: #f01a6c; box-shadow: none; }
+button.danger-ghost { color: var(--red); border-color: rgba(255, 122, 138, .35); background: transparent; }
+input, select, textarea { min-height: var(--touch); border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; width: 100%; }
+textarea { min-height: 96px; line-height: 1.4; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--progress); outline-offset: 2px; }
+.field { display: grid; gap: 6px; margin-bottom: var(--space-3); }
+.field > span { font-size: var(--fs-secondary); font-weight: 600; }
+.field small { color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius-l); box-shadow: none; padding: var(--space-4); margin-bottom: var(--space-4); }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.card-head h2 { margin: 0; }
+.card .card, .video-card .card { border: 0; padding: 0; background: transparent; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.video-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.video-card { background: var(--surface-2); border-radius: var(--radius-l); padding: var(--space-3); border: 1px solid var(--border-soft); }
+.video-card-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); justify-content: flex-start; }
+.video-card-head small { margin-left: auto; }
+.video-card .article-select { position: static; width: var(--touch); height: var(--touch); min-height: var(--touch); flex: none; }
+.video-preview { width: 100%; max-height: 360px; border-radius: var(--radius-m); background: #000; }
+.badge { border-radius: var(--radius-s); }
+
+.alert { position: static; border-radius: var(--radius-m); margin-bottom: var(--space-3); }
+.ops-alert-stack { position: static; }
+.command-progress > div > span, .progress-cell span, .mini-progress span { background: var(--progress); }
+.dest-chip.active, .platform-grid button.active { background: var(--pink-soft); border-color: var(--pink); }
+.save-state { font-weight: 600; }
+a { color: var(--pink-text); }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Objetivos táctiles: nada interactivo por debajo de 44 px. */
+main button:not(.link), main summary, main .button, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]) { min-height: var(--touch) !important; }
+main input[type=checkbox], main input[type=radio] { width: 24px; height: 24px; min-height: 0; }
+.workspace { overflow-wrap: anywhere; }
+.workspace img, .workspace video { max-width: 100%; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+main a:not(.button) { display: inline-flex; align-items: center; min-height: var(--touch); }
+main label:has(> input[type=checkbox]), main label:has(> input[type=radio]), .switch-row { display: flex; align-items: center; gap: 10px; min-height: var(--touch); }

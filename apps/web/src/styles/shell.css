@@ -1,0 +1,65 @@
+/* Armazón: barra inferior en teléfono, riel compacto a la izquierda en pantallas anchas. */
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.rail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--border-soft); padding-bottom: env(safe-area-inset-bottom); }
+.rail-logo { display: none; }
+.rail nav { display: flex; width: 100%; }
+.rail button { position: relative; flex: 1; min-height: 56px; flex-direction: column; gap: 2px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 6px 2px; }
+.rail button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rail button.active { color: var(--pink-text); }
+.rail button b { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pink-strong); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.main-col { flex: 1; min-width: 0; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 56px; padding: 0 var(--space-4); background: var(--bg); border-bottom: 1px solid var(--border-soft); }
+.topbar h1 { margin: 0; font-size: 24px; }
+.topbar-end { display: flex; align-items: center; gap: var(--space-2); }
+.agent-dot { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-meta); color: var(--muted); }
+.agent-dot.offline { color: var(--red); }
+.jobs-button { padding: 0 12px; }
+.jobs-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.jobs-button b { background: var(--progress); color: #0b0b0b; border-radius: 9px; padding: 0 6px; font-size: 12px; }
+.subnav { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-soft); scrollbar-width: none; }
+.subnav button { flex: none; border-radius: 999px; background: transparent; color: var(--muted); }
+.subnav button.active { background: var(--pink-soft); border-color: var(--pink); color: var(--text); }
+.workspace { padding: var(--space-4); max-width: 1100px; margin: 0 auto; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: min(560px, 100%); max-height: 80vh; overflow: auto; background: var(--surface); border-radius: var(--radius-l) var(--radius-l) 0 0; padding: var(--space-4); padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.sheet header { display: flex; justify-content: space-between; align-items: center; }
+.sheet h2 { margin: 0; }
+.tray-list, .job-lines, .attention-list, .maint-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+.tray-list li, .job-lines li { display: grid; gap: 2px; padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); }
+.attention-list li, .maint-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); }
+.maint-list li > div { display: grid; gap: 2px; }
+.all-good { color: var(--green); margin: 0; font-weight: 600; }
+.quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); margin-bottom: var(--space-4); }
+.flow-hint { color: var(--muted); }
+button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--pink-text); text-decoration: underline; display: inline; }
+.dest-chips { gap: var(--space-2); }
+
+@media (min-width: 900px) {
+  .rail { top: 0; right: auto; bottom: auto; width: 88px; flex-direction: column; align-items: center; border-top: 0; border-right: 1px solid var(--border-soft); padding: var(--space-3) 0; }
+  .rail-logo { display: block; width: 72px; height: auto; margin-bottom: var(--space-4); }
+  .rail nav { flex-direction: column; gap: var(--space-1); }
+  .main-col { margin-left: 88px; padding-bottom: 0; }
+  .quick-grid { grid-template-columns: repeat(4, 1fr); }
+  .sheet-backdrop { align-items: center; }
+  .sheet { border-radius: var(--radius-l); }
+}
+
+/* Videos: lista compacta */
+.list-tools { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; }
+.chips button { flex: none; border-radius: 999px; background: transparent; color: var(--muted); }
+.chips button.active { background: var(--pink-soft); border-color: var(--pink); color: var(--text); }
+.video-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+.video-row { display: flex; align-items: stretch; gap: var(--space-2); background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-m); }
+.video-row.selected { border-color: var(--pink); }
+.row-check { flex: none; width: var(--touch); border: 0; background: transparent; color: var(--pink-text); font-size: 18px; }
+.row-main { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; text-align: left; border: 0; background: transparent; padding: var(--space-2) var(--space-3) var(--space-2) 0; }
+.row-main strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.back-button { margin-bottom: var(--space-3); }
+.row-main { justify-content: start; align-content: start; align-items: start; }
+.row-check { align-self: stretch; width: var(--touch); min-height: var(--touch); margin: 0; border: 0; background: transparent; padding: 0; }
+.row-check .box { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface); }
+.card-head { justify-content: flex-start; text-align: left; }
+.card-head > div:first-child { display: grid; justify-items: start; gap: 0; }
+.card-head .eyebrow { margin: 0; }
+.card-head .actions { margin-left: auto; }

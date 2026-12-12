@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { Badge, Field, MiniProgressBar, TechnicalDetails, shortDate, stageLabel, statusLabel, type ContentItem, type RunCommand } from "../../ui";
-import { editField, fieldValue, isDirty, reconcileField, type FieldState } from "../../lib/drafts";
+import { clearDraft, editField, fieldValue, isDirty, loadDraft, reconcileField, restoreField, saveDraft, type FieldState } from "../../lib/drafts";
+import { useSession } from "../../app/session";
 import { VIDEO_PLATFORM_KEYS } from "../../lib/platforms";
 import { videoDestinations } from "../../lib/results";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
 import { DestinationResults } from "./DestinationResults";
 import { SAVE_TEXT, isPreviewStale, saveStateOf, titleOverlayWarning, videoErrorMessage } from "./video-helpers";
 
-export function VideoJobCard({ job, selected, onSelected, snapshots, run }: { job: ContentItem; selected: boolean; onSelected(): void; snapshots: Record<string, any>; run: RunCommand }) {
+export function VideoJobCard({ job, snapshots, run }: { job: ContentItem; snapshots: Record<string, any>; run: RunCommand }) {
   const id = String(job.job_id ?? job.id ?? "");
   const serverTitle = String(job.title ?? ""); const serverCaption = String(job.caption ?? "");
-  const [title, setTitle] = useState<FieldState>({ base: serverTitle, draft: null });
-  const [caption, setCaption] = useState<FieldState>({ base: serverCaption, draft: null });
+  const { userId } = useSession();
+  const stored = useState(() => loadDraft(userId, "video", id))[0];
+  const [title, setTitle] = useState<FieldState>(() => restoreField(serverTitle, stored, "title"));
+  const [caption, setCaption] = useState<FieldState>(() => restoreField(serverCaption, stored, "caption"));
   const [conflict, setConflict] = useState(false);
+  const [restored, setRestored] = useState(() => Boolean(stored) && (isDirty(restoreField(serverTitle, stored, "title")) || isDirty(restoreField(serverCaption, stored, "caption"))));
   const [saving, setSaving] = useState(false);
   const [dest, setDest] = useState<Destinations | null>(null);
   const [requested, setRequested] = useState<string[]>([]);
@@ -27,6 +31,12 @@ export function VideoJobCard({ job, selected, onSelected, snapshots, run }: { jo
 
   const status = String(job.status ?? "");
   const dirty = isDirty(title) || isDirty(caption);
+  // Borrador local: lo escrito sobrevive a un cambio de sección o a una recarga; se borra al quedar guardado.
+  useEffect(() => {
+    if (!dirty) { clearDraft(userId, "video", id); return; }
+    saveDraft(userId, "video", id, { base: { title: title.base, caption: caption.base }, values: { title: fieldValue(title), caption: fieldValue(caption) }, at: Date.now() });
+  }, [dirty, title, caption, userId, id]);
+  function discard() { setTitle({ base: title.base, draft: null }); setCaption({ base: caption.base, draft: null }); setRestored(false); clearDraft(userId, "video", id); }
   const rerenderPending = Boolean(job.rerender_pending);
   const state = saveStateOf({ status, dirty, saving, rerenderPending });
   const busy = rerenderPending || ["queued", "processing", "publishing", "enhancing"].includes(status);
@@ -57,9 +67,8 @@ export function VideoJobCard({ job, selected, onSelected, snapshots, run }: { jo
   }
 
   return (
-    <article className={`video-card ${selected ? "selected" : ""}`} aria-label={fieldValue(title) || "Video"}>
+    <article className="video-card" aria-label={fieldValue(title) || "Video"}>
       <div className="video-card-head">
-        <button type="button" className="article-select" aria-pressed={selected} aria-label="Seleccionar" onClick={onSelected}><span>{selected ? "✓" : ""}</span></button>
         <Badge status={status || "unknown"} /><small>{shortDate(job.updated_at ?? job.created_at)}</small>
       </div>
       {renderProgress > 0 && <MiniProgressBar label="Armando el video…" percent={renderProgress} />}
@@ -76,6 +85,7 @@ export function VideoJobCard({ job, selected, onSelected, snapshots, run }: { jo
       {titleWarning && <div className="inline-warning">{titleWarning}</div>}
       <Field label="Texto para redes"><textarea rows={4} value={fieldValue(caption)} maxLength={2200} onChange={(event) => { setSaving(false); setCaption(editField(caption, event.target.value)); }} /></Field>
       {conflict && <div className="inline-warning" role="status">El texto cambió en el servidor mientras editabas. Se conserva lo que escribiste; al guardar reemplaza esa versión.</div>}
+      {restored && dirty && <p className="dest-note" role="status">Recuperamos lo que estabas escribiendo. <button type="button" className="link" onClick={discard}>Descartar borrador</button></p>}
       <p className={`save-state ${state}`} role="status">{SAVE_TEXT[state]}{isDirty(title) && state !== "saving" ? " · cambiar el título vuelve a armar el video" : ""}</p>
       <div className="actions">
         <button disabled={(!dirty && !previewNeedsRetry) || saving} onClick={() => void save()}>{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar"}</button>

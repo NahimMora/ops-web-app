@@ -151,3 +151,22 @@ describe("estados de edicion de un video", () => {
     expect(saveStateOf({ ...base, status: "created" })).toBe("clean");
   });
 });
+
+import { filterCounts, filterJobs, filterOf, PAGE_SIZE } from "../apps/web/src/features/videos/video-list.js";
+describe("lista de videos", () => {
+  const jobs = [
+    { job_id: "1", status: "ready", title: "Incendio en Salta" }, { job_id: "2", status: "processing", title: "Choque" },
+    { job_id: "3", status: "completed", title: "Partido", source_url: "https://x.com/a/status/9" }, { job_id: "4", status: "failed", title: "" }, { job_id: "5", status: "queued" },
+  ];
+  it("agrupa por estado y cuenta", () => {
+    expect(jobs.map(filterOf)).toEqual(["ready", "working", "published", "error", "working"]);
+    expect(filterCounts(jobs)).toEqual({ all: 5, working: 2, ready: 1, published: 1, error: 1 });
+  });
+  it("busca por titulo o enlace sin distinguir mayusculas y combina con el filtro", () => {
+    expect(filterJobs(jobs, "all", "INCENDIO")).toHaveLength(1);
+    expect(filterJobs(jobs, "all", "status/9")[0]!.job_id).toBe("3");
+    expect(filterJobs(jobs, "working", "")).toHaveLength(2);
+    expect(filterJobs(jobs, "ready", "choque")).toHaveLength(0);
+  });
+  it("la carga progresiva es de 20 en 20", () => { expect(PAGE_SIZE).toBe(20); });
+});

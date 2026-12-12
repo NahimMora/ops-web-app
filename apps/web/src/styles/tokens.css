@@ -1,0 +1,27 @@
+/* Sistema visual de HolaSalta Ops: negro cálido, fucsia de marca y turquesa solo para "en curso".
+   Sin violeta, degradados, neón ni vidrio. Fuentes propias (OFL) desde /fonts. */
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/Barlow-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/Barlow-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("/fonts/Barlow-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("/fonts/BarlowCondensed-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/BarlowCondensed-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Anton"; font-weight: 400; font-display: swap; src: url("/fonts/Anton-Regular.ttf") format("truetype"); }
+
+:root {
+  color-scheme: dark;
+  --bg: #141414; --sidebar: #1b1b1b; --surface: #1b1b1b; --surface-2: #242424; --surface-3: #2d2d2d;
+  --border: #3a3a3a; --border-soft: #2b2b2b;
+  --text: #f6f4f5; --muted: #a8a3a6;
+  --pink: #ed1666; --pink-strong: #e3105f; --pink-text: #ff4d8d; --pink-soft: rgba(237, 22, 102, .14);
+  --progress: #5cc6d0; --purple: #5cc6d0; --purple-soft: rgba(92, 198, 208, .14);
+  --green: #4cc38a; --yellow: #f0c36a; --red: #ff7a8a;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-s: 6px; --radius-m: 8px; --radius-l: 10px;
+  --touch: 44px;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --font-display: "Anton", "Barlow Condensed", sans-serif;
+  --fs-body: 16px; --fs-secondary: 14px; --fs-meta: 13px; --fs-h2: 20px; --fs-h1: 26px;
+  font-family: var(--font-body); font-size: var(--fs-body); color: var(--text); background: var(--bg);
+}

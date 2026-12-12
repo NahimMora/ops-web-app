@@ -6,10 +6,10 @@ import { Card, Empty, Field, MiniProgressBar, commandLabel, shortDate, stageLabe
 import { VIDEO_PLATFORM_KEYS } from "../../lib/platforms";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
 import { VideoJobCard } from "./VideoJobCard";
+import { VideoRow } from "./VideoRow";
+import { PAGE_SIZE, VIDEO_FILTERS, filterCounts, filterJobs, jobId, type VideoFilter } from "./video-list";
 import { ACTIONS, MAX_BATCH_URLS, QUALITIES, TEXT_MODES, buildIntake, parseSourceUrls, pendingIntakes, type IntakeAction, type Quality, type TextMode } from "./video-intake";
 import { titleOverlayWarning, videoMime } from "./video-helpers";
-
-const confirmed = (text: string) => window.confirm(text);
 
 export function Videos({ snapshots, commands, run }: { snapshots: Record<string, any>; commands: CommandRecord[]; run: RunCommand }) {
   const [text, setText] = useState(""); const [title, setTitle] = useState(""); const [caption, setCaption] = useState("");
@@ -19,11 +19,16 @@ export function Videos({ snapshots, commands, run }: { snapshots: Record<string,
   const [file, setFile] = useState<File | null>(null); const [fileKey, setFileKey] = useState(0);
   const [uploadProgress, setUploadProgress] = useState(0); const [uploadState, setUploadState] = useState(""); const [uploadError, setUploadError] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [filter, setFilter] = useState<VideoFilter>("all"); const [query, setQuery] = useState(""); const [visible, setVisible] = useState(PAGE_SIZE);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [batchDest, setBatchDest] = useState<Destinations | null>(null);
   const jobs = normalizeItems(snapshots["xvideo.jobs"]?.payload);
   const parsed = useMemo(() => parseSourceUrls(text), [text]);
   const pending = pendingIntakes(commands);
   const exportsDone = commands.filter((command) => command.type === "xvideo.export_r2" && command.status === "completed" && command.result);
+  const counts = filterCounts(jobs);
+  const shown = filterJobs(jobs, filter, query);
+  const openJob = openId ? jobs.find((job: ContentItem, index: number) => jobId(job, index) === openId) : null;
   const modeHelp = TEXT_MODES.find((mode) => mode.value === textMode)?.help;
 
   async function submit() {
@@ -66,6 +71,14 @@ export function Videos({ snapshots, commands, run }: { snapshots: Record<string,
     }
   }
 
+  if (openId) {
+    return (
+      <div className="flow-page videos-page">
+        <button type="button" className="back-button" onClick={() => setOpenId(null)}>← Volver a los videos</button>
+        {openJob ? <VideoJobCard key={openId} job={openJob} snapshots={snapshots} run={run} /> : <Empty text="Este video ya no está en la lista" />}
+      </div>
+    );
+  }
   const uploading = Boolean(uploadState) && uploadProgress < 100 && !uploadState.startsWith("Archivo recibido");
   return (
     <div className="flow-page videos-page">
@@ -115,19 +128,24 @@ export function Videos({ snapshots, commands, run }: { snapshots: Record<string,
 
       <Card title="Videos" eyebrow={`${jobs.length} en total`}
         actions={<>
-          <button disabled={!selected.length || !batchDest?.ready} onClick={() => void run("xvideo.batch.publish", { jobIds: selected, platforms: batchDest!.platforms, whatsappGroups: batchDest!.groups, whatsappGroupSet: batchDest!.groupSet }, "Publicación del lote encolada")}>Publicar {selected.length || ""} seleccionados</button>
-          <button onClick={() => void run("xvideo.clear_cache", {})}>Limpiar caché</button>
-          <button className="danger-ghost" onClick={() => confirmed("¿Limpiar los trabajos de video finalizados? También se borra su historial.") && void run("xvideo.clear_jobs", {})}>Limpiar trabajos</button>
+          {selected.length > 0 && <button disabled={!batchDest?.ready} onClick={() => void run("xvideo.batch.publish", { jobIds: selected, platforms: batchDest!.platforms, whatsappGroups: batchDest!.groups, whatsappGroupSet: batchDest!.groupSet }, "Publicación del lote encolada")}>Publicar {selected.length} seleccionados</button>}
         </>}>
         {selected.length > 0 && <DestinationPicker keys={VIDEO_PLATFORM_KEYS} snapshots={snapshots} run={run} onChange={setBatchDest} />}
-        <div className="video-grid">
-          {jobs.map((job: ContentItem, index: number) => {
-            const id = String(job.job_id ?? job.id ?? index);
-            return <VideoJobCard key={id} job={job} snapshots={snapshots} run={run} selected={selected.includes(id)}
+        <div className="list-tools">
+          <input type="search" value={query} placeholder="Buscar por título o enlace" aria-label="Buscar videos" onChange={(event) => { setQuery(event.target.value); setVisible(PAGE_SIZE); }} />
+          <div className="chips" role="group" aria-label="Filtrar">
+            {VIDEO_FILTERS.map((item) => <button key={item.id} type="button" aria-pressed={filter === item.id} className={filter === item.id ? "active" : ""} onClick={() => { setFilter(item.id); setVisible(PAGE_SIZE); }}>{item.label} {counts[item.id]}</button>)}
+          </div>
+        </div>
+        <ul className="video-list">
+          {shown.slice(0, visible).map((job: ContentItem, index: number) => {
+            const id = jobId(job, index);
+            return <VideoRow key={id} job={job} selected={selected.includes(id)} onOpen={() => setOpenId(id)}
               onSelected={() => setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} />;
           })}
-          {!jobs.length && <Empty text="No hay videos todavía" detail="Pegá un enlace arriba para empezar." />}
-        </div>
+        </ul>
+        {shown.length > visible && <button type="button" className="wide" onClick={() => setVisible(visible + PAGE_SIZE)}>Ver más ({shown.length - visible})</button>}
+        {!shown.length && <Empty text={jobs.length ? "Ningún video coincide" : "No hay videos todavía"} detail={jobs.length ? "Probá con otro filtro o búsqueda." : "Pegá un enlace arriba para empezar."} />}
       </Card>
 
       {exportsDone.length > 0 && (

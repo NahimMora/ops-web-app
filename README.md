@@ -96,6 +96,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
 
 No subir `.secrets`, `.env`, `agent-state`, logs, cookies ni perfiles de navegador. `.gitignore` los excluye.
 
+## Auditoría UX/UI previa al rediseño
+
+- [Resumen independiente](docs/OPS_UX_AUDIT_RESUMEN.md)
+- [Informe completo](docs/OPS_UX_AUDIT.md)
+
+Para analizar o planificar el rediseño con ChatGPT o Claude, leer ambos documentos y la arquitectura vigente. La auditoría distingue evidencia de hipótesis; sus propuestas no constituyen un diseño aprobado ni autorización para implementar o desplegar.
+
 ## Documentación
 
 - [Plan end-to-end](docs/PLAN_END_TO_END.md)

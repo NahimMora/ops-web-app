@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import { uploadManualNewsImage } from "../../api";
@@ -16,23 +15,19 @@ import { normalizeGroups, resolveSelectedGroups } from "../../lib/whatsapp-group
 import {
   ArticleList,
   Card,
-  Empty,
   Field,
   PlatformChooser,
   Progress,
   ResultSummary,
-  ResendOption,
   ReviewModal,
   SOURCE_OPTIONS,
   TechnicalDetails,
   articleExcerpt,
-  articleImage,
   articleTitle,
   articleUrl,
   extractArticles,
   isActive,
   isTerminalSuccess,
-  shortDate,
   sourceLabel,
   toggleIndex,
   type ContentItem,
@@ -486,216 +481,6 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
   );
 }
 
-export function Prepared({ commands, snapshots, run }: ContentProps) {
-  const snapshot = snapshots["news.current"];
-  const baseItems = useMemo(() => normalizeItems(snapshot?.payload), [snapshot?.payload]);
-  const drafts = usePreparedDrafts(baseItems);
-  const { items: draft, selected, setSelected } = drafts;
-  const [source, setSource] = useState("all");
-  const [search, setSearch] = useState("");
-  const [onlyImages, setOnlyImages] = useState(false);
-  const [view, setView] = useState<ViewMode>(() => readView("ops:prepared:view"));
-  const [platforms, setPlatforms] = useState<string[]>(DEFAULT_PLATFORMS);
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
-  const [selectedGroupSet, setSelectedGroupSet] = useState<ContentItem | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [publishCommandId, setPublishCommandId] = useState("");
-  const [operationCommandId, setOperationCommandId] = useState("");
-  const [savedEdits, setSavedEdits] = useState<{ commandId: string; edits: typeof drafts.edits } | null>(null);
-
-  useEffect(() => {
-    localStorage.setItem("ops:prepared:view", view);
-  }, [view]);
-
-  const sources = [...new Set(draft.map((item) => String(item.source || "")).filter(Boolean))];
-  const visible = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase("es");
-    return draft.map((item, index) => ({ item, index })).filter(({ item }) => {
-      if (source !== "all" && String(item.source) !== source) return false;
-      if (onlyImages && !articleImage(item)) return false;
-      return !term || `${articleTitle(item)} ${articleExcerpt(item)}`.toLocaleLowerCase("es").includes(term);
-    });
-  }, [draft, onlyImages, search, source]);
-  const selectedItems = selected.map((index) => draft[index]).filter(Boolean);
-  const groups = normalizeGroups(snapshots["whatsapp.groups"]?.payload);
-  const selectedGroups = resolveSelectedGroups(groups, selectedGroupIds, selectedGroupSet);
-  const publishCommand = commands.find((command) => command.id === publishCommandId);
-  const operationCommand = commands.find((command) => command.id === operationCommandId);
-  const { clearSaved } = drafts;
-
-  // Once "Guardar cambios" lands, the refreshed snapshot already carries
-  // those edits: drop them from the overlay (keeping any typed since).
-  useEffect(() => {
-    if (!savedEdits || !operationCommand || operationCommand.id !== savedEdits.commandId || !isTerminalSuccess(operationCommand)) return;
-    clearSaved(savedEdits.edits);
-    setSavedEdits(null);
-  }, [clearSaved, operationCommand, savedEdits]);
-
-  async function runOperation(type: "news.save" | "news.clear_cache" | "publish.clear", payload: Record<string, unknown>, notice: string) {
-    const command = await run(type, payload, notice);
-    if (command) setOperationCommandId(command.id);
-  }
-
-  async function saveChanges() {
-    // Built from the latest snapshot plus the edit overlay, so notes a
-    // scraper added since the page loaded are saved too, not dropped.
-    const edits = drafts.edits;
-    const command = await run("news.save", { items: draft }, "Guardado de cambios iniciado");
-    if (!command) return;
-    setOperationCommandId(command.id);
-    setSavedEdits({ commandId: command.id, edits });
-  }
-
-  async function handlePublish(forceResend: boolean) {
-    if (!selectedItems.length || !platforms.length) return;
-    setReviewOpen(false);
-    const command = await run("news.publish", {
-      selectedIndices: [],
-      directNewsItems: selectedItems,
-      platforms,
-      whatsappGroups: selectedGroups,
-      whatsappGroupSet: selectedGroupSet,
-      forceResend,
-    }, "Publicación de noticias encolada");
-    if (command) setPublishCommandId(command.id);
-  }
-
-  return (
-    <div className="flow-page">
-      <Card title="Preparadas" eyebrow="Todas las fuentes" actions={<ViewToggle value={view} onChange={setView} />}>
-        <p className="card-intro">Acá se junta todo lo que la PC ya descargó desde Scrapers, sin importar la fuente. Editá lo que haga falta y publicá; cuando termines, vaciá para dejar el estado limpio para la próxima tanda.</p>
-        <div className="news-actions">
-          <button disabled={isActive(operationCommand) || !drafts.dirtyCount} onClick={() => void saveChanges()}>{drafts.dirtyCount ? `Guardar cambios (${drafts.dirtyCount})` : "Sin cambios"}</button>
-          <button disabled={isActive(operationCommand)} className="danger-ghost" onClick={() => confirmed("¿Vaciar todas las noticias preparadas? Esta acción no se puede deshacer.") && void runOperation("news.clear_cache", {}, "Vaciado de preparadas iniciado")}>Vaciar preparadas</button>
-          <button disabled={isActive(operationCommand)} className="danger-ghost" onClick={() => confirmed("¿Limpiar el historial finalizado de publicaciones?") && void runOperation("publish.clear", {}, "Limpieza de historial iniciada")}>Limpiar historial</button>
-        </div>
-        <Progress command={operationCommand} />
-        {operationCommand && !isActive(operationCommand) && <ResultSummary command={operationCommand} />}
-        <div className="filter-row">
-          <Field label="Fuente">
-            <select value={source} onChange={(event) => setSource(event.target.value)}>
-              <option value="all">Todas</option>
-              {sources.map((item) => <option value={item} key={item}>{sourceLabel(item)}</option>)}
-            </select>
-          </Field>
-          <Field label="Buscar">
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título o extracto…" />
-          </Field>
-          <label className="switch-row"><input type="checkbox" checked={onlyImages} onChange={(event) => setOnlyImages(event.target.checked)} />Solo con imagen</label>
-        </div>
-        {draft.length > 0 && <SelectionBar shown={visible.map(({ index }) => index)} selected={selected} label={`${draft.length} preparadas · ${selected.length} seleccionadas`} onChange={setSelected} />}
-        <ArticleList
-          items={visible}
-          selected={selected}
-          onToggle={(index) => setSelected(toggleIndex(selected, index))}
-          view={view}
-          editable
-          editAt={drafts.editAt}
-          onEdit={drafts.edit}
-        />
-        {!draft.length && <Empty text="Todavía no hay noticias preparadas" detail="Andá a Scrapers, buscá titulares y preparalos: van a aparecer acá apenas la PC termine de procesarlos." />}
-      </Card>
-
-      <Card title="Destinos de publicación" eyebrow="WordPress y redes" className="publication-controls">
-        <PlatformChooser selected={platforms} onChange={setPlatforms} />
-        {platforms.includes("whatsapp") && (
-          <WhatsAppSelector
-            snapshots={snapshots}
-            selectedIds={selectedGroupIds}
-            selectedSet={selectedGroupSet}
-            onSelectedIds={setSelectedGroupIds}
-            onSelectedSet={setSelectedGroupSet}
-            run={run}
-          />
-        )}
-        <div className="publish-footer">
-          <div><strong>{selectedItems.length} noticias seleccionadas</strong><span>{platforms.length} destinos</span></div>
-          <button className="primary publish-button" disabled={!selectedItems.length || !platforms.length || isActive(publishCommand) || (platforms.includes("whatsapp") && !selectedGroups.length)} onClick={() => setReviewOpen(true)}>Revisar y publicar</button>
-        </div>
-        <Progress command={publishCommand} />
-        {publishCommand?.result && <><ResultSummary command={publishCommand} /><TechnicalDetails value={publishCommand.result} /></>}
-      </Card>
-
-      <ReviewModal
-        open={reviewOpen}
-        title="Publicar noticias"
-        items={selectedItems}
-        platforms={platforms}
-        groups={selectedGroups}
-        busy={isActive(publishCommand)}
-        onClose={() => setReviewOpen(false)}
-        onConfirm={(forceResend) => void handlePublish(forceResend)}
-      />
-    </div>
-  );
-}
-
-export function WordPressShare({ commands, snapshots, run }: ContentProps) {
-  const wpPosts = normalizeItems(snapshots["wordpress.posts"]?.payload);
-  const [platforms, setPlatforms] = useState<string[]>(defaultPlatforms(["instagram", "facebook", "x"]));
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
-  const [selectedGroupSet, setSelectedGroupSet] = useState<ContentItem | null>(null);
-  const [operationCommandId, setOperationCommandId] = useState("");
-  const groups = normalizeGroups(snapshots["whatsapp.groups"]?.payload);
-  const selectedGroups = resolveSelectedGroups(groups, selectedGroupIds, selectedGroupSet);
-  const operationCommand = commands.find((command) => command.id === operationCommandId);
-
-  async function runImport() {
-    const command = await run("news.load_wordpress", { perPage: 100 }, "Importación de 100 posts iniciada");
-    if (command) setOperationCommandId(command.id);
-  }
-
-  return (
-    <div className="flow-page">
-      <Card
-        title="Importar desde WordPress"
-        eyebrow="Sincronización"
-        actions={<button disabled={isActive(operationCommand)} onClick={() => void runImport()}>Traer 100 de WordPress</button>}
-      >
-        <p className="card-intro">Trae los últimos posts ya publicados en WordPress para poder volver a compartirlos en redes desde acá abajo.</p>
-        <Progress command={operationCommand} />
-        {operationCommand && !isActive(operationCommand) && <ResultSummary command={operationCommand} />}
-      </Card>
-
-      <Card title="Destinos para republicar" eyebrow="Redes">
-        <PlatformChooser selected={platforms} allowed={["facebook", "instagram", "x", "whatsapp"]} onChange={setPlatforms} />
-        {platforms.includes("whatsapp") && (
-          <WhatsAppSelector
-            snapshots={snapshots}
-            selectedIds={selectedGroupIds}
-            selectedSet={selectedGroupSet}
-            onSelectedIds={setSelectedGroupIds}
-            onSelectedSet={setSelectedGroupSet}
-            run={run}
-          />
-        )}
-      </Card>
-
-      <WordPressArchive posts={wpPosts} platforms={platforms} groups={selectedGroups} groupSet={selectedGroupSet} run={run} />
-    </div>
-  );
-}
-
-function WordPressArchive({ posts, platforms, groups, groupSet, run }: { posts: ContentItem[]; platforms: string[]; groups: ContentItem[]; groupSet: ContentItem | null; run: RunCommand }) {
-  const [search, setSearch] = useState("");
-  const [forceResend, setForceResend] = useState(false);
-  const filtered = posts.filter((post) => articleTitle(post).toLocaleLowerCase("es").includes(search.toLocaleLowerCase("es")));
-  return (
-    <Card title="Publicados en WordPress" eyebrow="Archivo reciente" actions={<span className="small-count">{posts.length} posts</span>}>
-      <div className="filter-row"><Field label="Buscar en WordPress"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar post…" /></Field><ResendOption checked={forceResend} onChange={setForceResend} /></div>
-      <div className="wp-list">
-        {filtered.map((post, index) => (
-          <article key={String(post.id ?? articleUrl(post) ?? index)}>
-            <div>{articleImage(post) && <img src={articleImage(post)} alt="" loading="lazy" />}<span><strong>{articleTitle(post)}</strong><small>{shortDate(post.fecha ?? post.date)}</small></span></div>
-            <button disabled={!platforms.length || (platforms.includes("whatsapp") && !groups.length)} onClick={() => void run("wordpress.share", { post, platforms, whatsappGroups: groups, whatsappGroupSet: groupSet, forceResend }, "Distribución del post encolada")}>Compartir en redes</button>
-          </article>
-        ))}
-        {!filtered.length && <Empty text="No hay posts de WordPress sincronizados" />}
-      </div>
-    </Card>
-  );
-}
-
 function SelectionBar({ shown, selected, label, onChange }: { shown: number[]; selected: number[]; label: string; onChange(next: number[]): void }) {
   const allShown = shown.length > 0 && shown.every((index) => selected.includes(index));
   return (
@@ -713,12 +498,6 @@ function ViewToggle({ value, onChange }: { value: ViewMode; onChange(next: ViewM
   return <div className="view-toggle"><button className={value === "card" ? "active" : ""} onClick={() => onChange("card")}>Tarjetas</button><button className={value === "compact" ? "active" : ""} onClick={() => onChange("compact")}>Compacta</button></div>;
 }
 
-function normalizeItems(payload: unknown): ContentItem[] {
-  if (Array.isArray(payload)) return payload.filter(isObject);
-  if (!isObject(payload)) return [];
-  for (const key of ["items", "articles", "posts", "noticias"]) if (Array.isArray(payload[key])) return payload[key].filter(isObject);
-  return [];
-}
 
 function readView(key: string): ViewMode {
   return localStorage.getItem(key) === "card" ? "card" : "compact";
@@ -735,8 +514,4 @@ function fileAsDataUrl(file: File): Promise<string> {
 
 function confirmed(message: string) {
   return window.confirm(message);
-}
-
-function isObject(value: unknown): value is ContentItem {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }

@@ -13,12 +13,12 @@ const probe = `(() => {
   let tiny = 0; [...document.querySelectorAll('main *, header *, aside *')].forEach(e => { if (!vis(e)) return; if (![...e.childNodes].some(n=>n.nodeType===3 && n.textContent.trim())) return; if (parseFloat(getComputedStyle(e).fontSize) < 12) tiny++; });
   return { hOverflow: document.documentElement.scrollWidth > innerWidth + 1, scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, smallTargets: small.length, smallSample: small.slice(0,6), tinyText: tiny, fonts: [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.weight) };
 })()`;
-const b = await launch(); const metrics = {};
+const b = await launch(out); const metrics = {};
 for (const [w, h, mobile] of widths) {
   await b.viewport(w, h, mobile); metrics[w] = {};
   await b.goto(`http://127.0.0.1:${port}/#/inicio`);
   for (const place of places) {
-    await b.ev(`location.hash = '#/${place}'`); await b.sleep(500);
+    await b.ev(`location.hash = '#/${place}'`); await b.sleep(400);
     await b.ev("window.scrollTo(0,0)"); await b.sleep(120);
     metrics[w][place] = await b.ev(probe);
     const name = `${w}-${place.replace("/", "-")}`;
@@ -32,4 +32,5 @@ for (const [w, h, mobile] of widths) {
   }
 }
 fs.writeFileSync(`${out}/metricas.json`, JSON.stringify(metrics, null, 1));
-await b.close(); console.log("ok");
+await b.close();
+console.log("ok");

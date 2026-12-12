@@ -2,13 +2,14 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as api from "../apps/web/src/api.js";
 import { Videos } from "../apps/web/src/features/videos/Videos.js";
 import { PlatformChooser } from "../apps/web/src/ui.js";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = vi.fn();
 const mounted: Array<() => void> = [];
-afterEach(() => { while (mounted.length) mounted.pop()!(); document.body.innerHTML = ""; });
+afterEach(() => { vi.restoreAllMocks(); while (mounted.length) mounted.pop()!(); document.body.innerHTML = ""; });
 
 function mount(node: React.ReactElement) {
   const host = document.createElement("div"); document.body.appendChild(host);
@@ -24,6 +25,25 @@ const button = (host: HTMLElement, text: RegExp) => [...host.querySelectorAll("b
 const flush = () => act(async () => { await Promise.resolve(); });
 
 describe("Videos: el alta no obliga a recargar", () => {
+  it("Archivo propio conserva contexto, título y caption como campos independientes", async () => {
+    const ticket = vi.spyOn(api, "createTemporaryVideoUpload").mockResolvedValue({ uploadId: "demo" } as any);
+    vi.spyOn(api, "putTemporaryVideo").mockResolvedValue(undefined);
+    const finalize = vi.spyOn(api, "finalizeTemporaryVideoUpload").mockResolvedValue({});
+    const host = mount(<Videos creating snapshots={{}} commands={[]} run={vi.fn()} />);
+    act(() => button(host, /Archivo propio/).click());
+    const input = host.querySelector("input[type=file]")!;
+    Object.defineProperty(input, "files", { value: [new File(["demo"], "demo.mp4", { type: "video/mp4" })] });
+    act(() => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    const areas = host.querySelectorAll("textarea");
+    typeInto(areas[0]!, "Barrio San Benito");
+    typeInto(areas[1]!, "Portada");
+    typeInto(areas[2]!, "Texto final");
+    await act(async () => { button(host, /Cargar video/).click(); });
+    expect(ticket).toHaveBeenCalledWith(expect.objectContaining({ editorialContext: "Barrio San Benito", title: "Portada", caption: "Texto final", textMode: "auto" }));
+    expect(finalize).toHaveBeenCalledWith("demo");
+    expect(areas[0]!.value).toBe("");
+  });
+
   it("un pedido aceptado limpia el campo y deja mandar otro enseguida", async () => {
     const run = vi.fn(async () => ({ id: "c1", status: "queued" }) as any);
     const host = mount(<Videos creating snapshots={{}} commands={[]} run={run} />);

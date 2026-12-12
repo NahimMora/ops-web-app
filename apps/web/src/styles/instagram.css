@@ -1,7 +1,7 @@
 .ig-pending-list { display: grid; gap: 12px; }
 .ig-pending-card { display: grid; gap: 11px; border: 1px solid var(--border-soft); border-radius: 13px; padding: 13px 14px; background: var(--surface-2); }
 .ig-pending-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.ig-pending-headline { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ig-pending-headline { display: flex; flex-wrap:wrap; align-items: center; gap: 9px; min-width: 0; }
 .ig-pending-headline strong { font-size: 18px; line-height: 1.3; }
 .ig-pending-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 13px; }
 .ig-pending-meta span { display: flex; gap: 5px; }
@@ -18,7 +18,7 @@
 .ig-content { display:grid; gap:12px; align-items:start }
 .ig-pending-card,.ig-content,.ig-pending-caption { min-width:0; overflow-wrap:anywhere }
 .ig-pending-meta span,.ig-pending-caption-head { flex-wrap:wrap }
-.ig-pending-images { grid-row:1 }
+.ig-content .ig-pending-images { grid-row:1 }
 .ig-pending-images:empty { display:none }
 @media (min-width:900px) {
   .ig-content:has(.ig-pending-image) { grid-template-columns: minmax(0,40%) 1fr }

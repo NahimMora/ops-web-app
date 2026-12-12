@@ -48,9 +48,12 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   }, [dirty, title, caption, userId, id]);
   function discard() { setTitle({ base: title.base, draft: null }); setCaption({ base: caption.base, draft: null }); setRestored(false); clearDraft(userId, "video", id); }
 
-  const saveCommand = commands.find((command) => command.id === saveId);
-  const publishCommand = commands.find((command) => command.id === publishId);
-  const exportCommand = commands.find((command) => command.id === exportId)
+  const [submitting, setSubmitting] = useState(false);
+  const activeForJob = (type: CommandRecord["type"]) => commands.find((command) => command.type === type
+    && (command.payload as ContentItem)?.jobId === id && ACTIVE.includes(command.status));
+  const saveCommand = activeForJob("xvideo.update") ?? commands.find((command) => command.id === saveId);
+  const publishCommand = activeForJob("xvideo.publish") ?? commands.find((command) => command.id === publishId);
+  const exportCommand = activeForJob("xvideo.export_r2") ?? commands.find((command) => command.id === exportId)
     ?? commands.find((command) => command.type === "xvideo.export_r2" && (command.payload as ContentItem)?.jobId === id);
   const rerenderPending = Boolean(job.rerender_pending);
   const saveActive = Boolean(saveCommand && ACTIVE.includes(saveCommand.status));
@@ -79,16 +82,20 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   }
   async function publish() {
     if (!dest?.ready) return;
+    setSubmitting(true);
     setRequested(dest.platforms);
     const command = await run("xvideo.publish", { jobId: id, platforms: dest.platforms, whatsappGroups: dest.groups, whatsappGroupSet: dest.groupSet }, "Publicación pedida");
+    setSubmitting(false);
     if (command) setPublishId(command.id);
   }
   async function exportVideo() {
+    setSubmitting(true);
     const command = await run("xvideo.export_r2", { jobId: id, filename: `${id}.mp4` }, "Preparando la descarga");
+    setSubmitting(false);
     if (command) setExportId(command.id);
   }
 
-  const locked = sending || saveActive;
+  const locked = submitting || publishing || sending || saveActive;
   return (
     <article className="editor video-editor" aria-label={fieldValue(title) || "Video"}>
       <div className="editor-top">
@@ -130,7 +137,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       <div className="editor-actions">
         <button type="button" className="btn primary" disabled={(!dirty && !previewNeedsRetry) || locked} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar"}</button>
         <button type="button" className="btn" disabled={!ready || dirty || locked} onClick={() => setPublishOpen(true)}><Icon name="publish" size={18} />Publicar</button>
-        <button type="button" className="btn" disabled={!ready || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
+        <button type="button" className="btn" disabled={!ready || locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
         <button type="button" className="btn ghost" disabled={!ready} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}>Grupo de prueba</button>
       </div>
       {dirty && <p className="muted small">Guardá los cambios antes de publicar: se publica la versión guardada.</p>}
@@ -148,7 +155,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       <Sheet open={publishOpen} title="Publicar video" onClose={() => setPublishOpen(false)} footer={(
         <>
           <button type="button" className="btn ghost" onClick={() => setPublishOpen(false)}>Cerrar</button>
-          {!publishCommand && <button type="button" className="btn primary" disabled={!dest?.ready || !ready} onClick={() => void publish()}><Icon name="publish" size={18} />Publicar en {dest?.platforms.length ?? 0} destino{dest?.platforms.length === 1 ? "" : "s"}</button>}
+          {!publishCommand && <button type="button" className="btn primary" disabled={!dest?.ready || !ready || locked || dirty} onClick={() => void publish()}><Icon name="publish" size={18} />Publicar en {dest?.platforms.length ?? 0} destino{dest?.platforms.length === 1 ? "" : "s"}</button>}
         </>
       )}>
         <section className="field"><span>Pieza</span><p className="detail-text"><strong>{serverTitle || "Sin título"}</strong></p>

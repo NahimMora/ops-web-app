@@ -77,3 +77,7 @@ Una instancia Hostinger y una PC son suficientes. MySQL y los locks permiten má
 - Si Windows no inicia sesión, una tarea `Interactive` no puede usar perfiles Playwright. Debe mantenerse el inicio de sesión automático previsto para esa PC.
 - MySQL de Hostinger es el estado autoritativo del panel; las publicaciones externas siguen siendo autoritativas en cada plataforma.
 - El sistema actual permanece separado. Sólo se ajustó su binding a loopback para no exponer el puerto 8000.
+
+## Contexto de videos en Ops V2
+
+El alta de un archivo admite `editorialContext` opcional de hasta 2000 caracteres. El servidor lo conserva en `temporary_media_uploads.editorial_context` y se lo entrega al agente al reclamar el archivo. Para enlaces individuales viaja en `xvideo.create_url`. El agente envía `editorial_context` en el formulario de Manager, separado de `title` y `caption`. Manager lo conserva en el trabajo y lo usa como material de `video_texto` de News. El campo ausente equivale a texto vacío. Ver [compatibilidad y despliegue](ops-v2/calidad/README.md).

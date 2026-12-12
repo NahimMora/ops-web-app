@@ -21,11 +21,11 @@ Registro breve para retomar tras compactación.
 | 5 Instagram | Manual y pendientes con acceso directo, placas, texto, descarga y prioridad por intervención | 63463a5 |
 | 6 Inicio/operación | implementado | 0db92e4 |
 | 7 Código/CSS | Separados estilos de Videos e Instagram y hook de avisos, retiradas reglas de listas anteriores. Se conserva CSS compartido aún usado. | ver historial |
-| 8 Validación | pendiente | |
+| 8 Validación | 164 pruebas Ops, 108 de video Manager, 80 vistas medidas. Ver [informe](ops-v2/calidad/README.md). | 3a32d96 y siguientes |
 
 ## Notas para seguir
 - Capturas: `node docs/ops-ux-audit/herramientas/capturar.mjs <puerto> 390x844,1440x900 "noticias/preparadas,lugar!js-a-ejecutar" [--full]`
   (desde una carpeta temporal: escribe en `./shots`). El mock usa imágenes con URL absoluta (`img()`), editoriales con rutas locales,
-  100 importadas en `news.current`, 100 posts y un `scraper.details` terminado.
+  200 importadas en `news.current`, 100 posts y un `scraper.details` terminado.
 - Las reglas globales de `button` de legacy.css/base.css están envueltas en `:where()` (especificidad cero) para que los componentes
   nuevos (`.btn`, `.icon-btn`, `.news-card-main`, `.segmented button`) no se pisen. Al borrar legacy.css, conservar un reset neutro.

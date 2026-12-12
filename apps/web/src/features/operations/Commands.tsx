@@ -101,7 +101,7 @@ export function Commands({ items, refresh }: { items: CommandRecord[]; refresh()
 export function CommandTable({ items, onOpen }: { items: CommandRecord[]; onOpen?: (item: CommandRecord) => void }) {
   return (
     <div className="table-wrap">
-      <table>
+      <table className="work-table">
         <thead><tr><th>Creado</th><th>Trabajo</th><th>Estado</th><th>Etapa</th><th>Progreso</th></tr></thead>
         <tbody>
           {items.map((command) => (

@@ -58,7 +58,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
   const visible = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("es");
     return filterPrepared(drafts.items, filter, batch?.keys ?? []).filter((item) => {
-      if (source !== "all" && String(item.source) !== source) return false;
+      if (filter !== "imports" && source !== "all" && String(item.source) !== source) return false;
       return !term || `${articleTitle(item)} ${articleExcerpt(item)}`.toLocaleLowerCase("es").includes(term);
     });
   }, [batch, drafts.items, filter, search, source]);
@@ -75,7 +75,9 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
 
   const openItem = open ? byKey.get(open) : undefined;
   const openBase = open ? baseByKey.get(open) : undefined;
-  const selectedKeys = drafts.selectedKeys.filter((key) => byKey.has(key));
+  // Una selección de otra vista no debe sumarse al envío de la tanda actual.
+  const visibleKeys = new Set(visible.map((item) => articleKey(item)));
+  const selectedKeys = drafts.selectedKeys.filter((key) => visibleKeys.has(key));
 
   function setOpen(key: string) {
     if (key && !open) scrollBeforeOpen.current = window.scrollY;
@@ -110,7 +112,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
   return (
     <div className={`split${openItem ? " has-detail" : ""}`}>
       <section className="split-list news-stack" aria-label="Noticias preparadas">
-        <Segmented<PreparedFilter> label="Qué noticias ver" value={filter} onChange={(next) => memory.set({ filter: next, open: "" })} options={[
+        <Segmented<PreparedFilter> label="Qué noticias ver" value={filter} onChange={(next) => memory.set({ filter: next, open: "", source: "all", search: "" })} options={[
           ...(batch ? [{ id: "batch" as const, label: "Recién preparadas", count: counts.batch }] : []),
           { id: "pending", label: "Para revisar", count: counts.pending },
           { id: "imports", label: "Traídas de WordPress", count: counts.imports },

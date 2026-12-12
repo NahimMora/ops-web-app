@@ -1,3 +1,4 @@
+import { useSession } from "../../app/session";
 import { useLayoutEffect, useState } from "react";
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import { Icon } from "../../components/Icon";
@@ -12,7 +13,9 @@ import { VideoJobCard } from "./VideoJobCard";
 import { VideoRow } from "./VideoRow";
 import { PAGE_SIZE, VIDEO_FILTERS, filterCounts, filterJobs, jobId, type VideoFilter } from "./video-list";
 export function Videos({ creating = false, onCreate, snapshots, commands, run }: { creating?: boolean; onCreate?(open: boolean): void; snapshots: Record<string, any>; commands: CommandRecord[]; run: RunCommand }) {
-  const { state: { filter, query, visible, selected, selecting }, set } = useListMemory("videos", {
+  const { userId } = useSession();
+  const [submitting, setSubmitting] = useState(false);
+  const { state: { filter, query, visible, selected, selecting }, set } = useListMemory(`videos:${userId}`, {
     filter: "all" as VideoFilter, query: "", visible: PAGE_SIZE, selected: [] as string[], selecting: false,
   });
   const [scroll, setScroll] = useState(0);
@@ -49,10 +52,12 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
       )}
 
       {selected.length > 0 && (
-        <button disabled={!batchDest?.ready} onClick={async () => {
+        <button disabled={submitting || !batchDest?.ready} onClick={async () => {
+          setSubmitting(true);
           if (batchDest?.ready && await run("xvideo.batch.publish", { jobIds: selected, platforms: batchDest.platforms, whatsappGroups: batchDest.groups, whatsappGroupSet: batchDest.groupSet }, "Publicación del lote encolada")) {
             set({ selected: [], selecting: false }); setBatchDest(null);
           }
+          setSubmitting(false);
         }}>Publicar {selected.length} seleccionados</button>
       )}
         {selected.length > 0 && <DestinationPicker keys={VIDEO_PLATFORM_KEYS} snapshots={snapshots} run={run} onChange={setBatchDest} />}

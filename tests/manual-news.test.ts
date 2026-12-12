@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commandPayloadSchemas } from "../packages/contracts/src/index.js";
-import { buildManualNewsItem, createManualNewsDraft, MANUAL_NEWS_CATEGORIES, validateManualNewsDraft } from "../apps/web/src/manual-news.js";
+import { buildManualNewsItem, createManualNewsDraft, MANUAL_NEWS_CATEGORIES, validateManualNewsDraft } from "../apps/web/src/features/news/manual-news.js";
 
 const validDraft = {
   sourceId: "db266901-ab02-4a8c-930d-cba463fc1b68",

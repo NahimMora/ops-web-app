@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
-import { applyEdit, editorValues, type ArticleEdit } from "./prepared-drafts";
+import { applyEdit, editorValues, type ArticleEdit } from "./features/news/prepared-drafts";
 
 export type RunCommand = (
   type: CommandType,

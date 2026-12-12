@@ -1,4 +1,4 @@
-import { getCommand } from "./api";
+import { getCommand } from "../api";
 
 /** "Local API 409: {"detail":"..."}" -> el detalle. */
 function reason(message: string | null): string {

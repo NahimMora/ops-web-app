@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, articleKey, editorValues, isEditDirty, withoutSavedEdits } from "../apps/web/src/prepared-drafts.js";
+import { applyEdit, articleKey, editorValues, isEditDirty, withoutSavedEdits } from "../apps/web/src/features/news/prepared-drafts.js";
 
 const scraped = {
   source_id: "infobae-123",

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { articleBody, articleExcerpt, articleTitle, type ContentItem } from "./ui";
+import { articleBody, articleExcerpt, articleTitle, type ContentItem } from "../../ui";
 
 // Operator edits on scraped notes ("Preparadas" and the Scrapers step) are
 // kept as a per-note overlay on top of the agent's snapshot instead of a

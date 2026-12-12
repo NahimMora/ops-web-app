@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import type { NotificationRecord, Severity } from "../../../packages/contracts/src/index";
-import { getNotifications, markNotificationsRead, type NotificationFeed } from "./api";
-import { Card, Empty, shortDate } from "./ui";
+import type { NotificationRecord, Severity } from "../../../../../packages/contracts/src/index";
+import { getNotifications, markNotificationsRead, type NotificationFeed } from "../../api";
+import { Card, Empty, shortDate } from "../../ui";
 
 const SEVERITY: Record<Severity, { label: string; badge: string }> = {
   critical: { label: "Crítico", badge: "failed" },

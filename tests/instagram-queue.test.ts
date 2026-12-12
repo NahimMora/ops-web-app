@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { InstagramQueue } from "../apps/web/src/instagram-queue.js";
+import { InstagramQueue } from "../apps/web/src/features/instagram/instagram-queue.js";
 import { parseCommandPayload, resourceKeyFor } from "../packages/contracts/src/index.js";
 
 vi.mock("../apps/agent/src/config.js", () => ({ agentConfig: { r2: {} } }));

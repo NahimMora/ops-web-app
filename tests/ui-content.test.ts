@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { articleAge, extractArticles, relativeAge, stageLabel } from "../apps/web/src/ui.js";
-import { pickDefaultGroupSet } from "../apps/web/src/content.js";
+import { pickDefaultGroupSet } from "../apps/web/src/features/news/content.js";
 
 describe("content presentation helpers", () => {
   it("extracts scraper results without exposing raw JSON as the primary UI", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { commandRefusal } from "./command-result";
-import { linkedNote } from "./linked-note";
-import { Card, CopyButton, Empty, igPendingReasonLabel, shortDate } from "./ui";
+import { commandRefusal } from "../../lib/command-result";
+import { linkedNote } from "../news/linked-note";
+import { Card, CopyButton, Empty, igPendingReasonLabel, shortDate } from "../../ui";
 
 const MEDIA: Record<string, string> = {
   lista: "Placa y texto listos", falta_texto: "Falta el texto final", se_rehace: "La placa se vuelve a armar", sin_placa: "Falta armar la placa", preparando: "Preparando",

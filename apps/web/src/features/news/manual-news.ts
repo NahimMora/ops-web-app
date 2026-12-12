@@ -1,4 +1,4 @@
-import type { ContentItem } from "./ui";
+import type { ContentItem } from "../../ui";
 
 export type ManualNewsDraft = {
   sourceId: string;

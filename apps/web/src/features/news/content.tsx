@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
-import type { CommandRecord } from "../../../packages/contracts/src/index";
-import { uploadManualNewsImage } from "./api";
+import type { CommandRecord } from "../../../../../packages/contracts/src/index";
+import { uploadManualNewsImage } from "../../api";
 import {
   buildManualNewsItem,
   createManualNewsDraft,
@@ -36,7 +36,7 @@ import {
   type RunCommand,
   type SnapshotMap,
   type ViewMode,
-} from "./ui";
+} from "../../ui";
 
 type ContentProps = {
   commands: CommandRecord[];

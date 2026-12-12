@@ -32,7 +32,7 @@ const editorials = Array.from({ length: 30 }, (_, i) => ({
   imagenes_url: i % 4 === 3 ? "[]" : `['${img(i + 10)}', 'https://medio.ejemplo.test/otra.jpg']`,
   parrafos: ["Primer párrafo de demostración.", "Segundo párrafo."], fecha_scraping: iso(20 + i * 9),
 }));
-const imports = Array.from({ length: 100 }, (_, i) => ({
+const imports = Array.from({ length: 200 }, (_, i) => ({
   wordpress_post_id: 5000 + i, wordpress_imported: true, titulo: `Demo publicada en la web ${i + 1}: obras en avenidas y cortes de tránsito`, extracto: "",
   parrafos: ["x"], content_html: "<p>x</p>", url_wordpress: `https://holasalta.ejemplo.test/p-${i}`, web_url: `https://holasalta.ejemplo.test/p-${i}`,
   imagen: img(i), source: "web",
@@ -52,13 +52,14 @@ const videos = [
   { job_id: "v-1004", status: "completed", title: "Demo: video publicado parcialmente", caption: "Texto de ejemplo", created_at: iso(900), updated_at: iso(400), platform_results: platform_results_partial },
   { job_id: "v-1005", status: "failed", title: "Demo: falló la descarga", caption: "", created_at: iso(1300), updated_at: iso(1200), error_code: "download_blocked", error: "download_blocked" },
   { job_id: "v-1006", status: "queued", title: "", caption: "", created_at: iso(5), updated_at: iso(5) },
+  ...Array.from({ length: 14 }, (_, i) => ({ job_id: "extra-" + i, title: "Demo de video " + (i+1), status: "ready", thumbnail_url: img(i), updated_at: iso(100+i) })),
 ];
 const pending = [
-  { id: "p1", titulo: "Demo: nota pendiente de Instagram", caption: "Texto demo", reason: "rate_limited", attempts: 2, created_at: iso(200), imagen: img(2) },
+  { id: "p1", titulo: "Demo: nota pendiente de Instagram", caption: "Texto demo", reason: "rate_limited", attempts: 2, created_at: iso(200), imagenes: [img(2)] },
 ];
 const queue = { news: { items: [
-  { id: "q1", title: "Demo: nota en cola de Instagram", caption: "Texto de ejemplo para publicar a mano", position: 1, reason: "Esperando cupo", eta: iso(-40), image: img(1) },
-  { id: "q2", title: "Demo: segunda nota en cola", caption: "Otro texto", position: 2, reason: "Esperando cupo", image: img(3) } ], proxima_corrida: iso(-25) }, manager: { items: [] } };
+  { id: "q1", estado: "manual", media: "lista", imagenes: [img(1)], fuente: "Demo", titulo: "Demo: nota en cola de Instagram", caption: "Texto de ejemplo para publicar a mano", position: 1, reason: "Esperando cupo", eta: iso(-40), image: img(1) },
+  { id: "q2", estado: "en_cola", imagenes: [img(3)], fuente: "Demo", titulo: "Demo: segunda nota en cola", caption: "Otro texto", position: 2, reason: "Esperando cupo", image: img(3) } ], proxima_corrida: iso(-25) }, manager: { items: [] } };
 
 const snap = (key, payload, ageMin = 1) => ({ key, revision: 1, schemaVersion: 1, payload, contentHash: "h" + key, capturedAt: iso(ageMin), updatedAt: iso(ageMin), fresh: true });
 const snapshots = [

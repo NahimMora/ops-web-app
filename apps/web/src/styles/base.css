@@ -42,7 +42,7 @@ a { color: var(--pink-text); }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
 /* Objetivos táctiles: nada interactivo por debajo de 44 px. */
-main button:not(.link), main summary, main .button, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]) { min-height: var(--touch) !important; }
+main button:not(.link), main summary, main .button, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file]) { min-height: var(--touch); }
 main input[type=checkbox], main input[type=radio] { width: 24px; height: 24px; min-height: 0; }
 .workspace { overflow-wrap: anywhere; }
 .workspace img, .workspace video { max-width: 100%; }

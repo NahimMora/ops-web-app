@@ -5,7 +5,7 @@ import { launch } from "./cdp.mjs";
 const out = process.argv[2] ?? "./shots-v2"; const port = process.argv[3] ?? "5180";
 fs.mkdirSync(out, { recursive: true });
 const widths = [[320, 640, true], [390, 844, true], [430, 932, true], [768, 1024, true], [1440, 900, false]];
-const places = ["inicio", "videos", "noticias/encontradas", "noticias/preparadas", "noticias/publicadas", "noticias/nueva", "instagram", "mas/trabajos", "mas/avisos", "mas/estado", "mas/mantenimiento", "mas/auditoria", "mas/cuenta"];
+const places = ["inicio", "videos", "videos/nuevo", "noticias/encontradas", "noticias/preparadas", "noticias/publicadas", "noticias/nueva", "instagram", "instagram/pendientes", "mas", "mas/trabajos", "mas/avisos", "mas/estado", "mas/mantenimiento", "mas/auditoria", "mas/cuenta"];
 const probe = `(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width>0 && r.height>0 && s.visibility!=='hidden' && s.display!=='none'; };
   const inter = [...document.querySelectorAll('button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary')].filter(vis);
@@ -18,9 +18,11 @@ for (const [w, h, mobile] of widths) {
   await b.viewport(w, h, mobile); metrics[w] = {};
   await b.goto(`http://127.0.0.1:${port}/#/inicio`);
   for (const place of places) {
-    await b.ev(`location.hash = '#/${place}'`); await b.sleep(900);
+    await b.ev(`location.hash = '#/${place}'`); await b.sleep(500);
     metrics[w][place] = await b.ev(probe);
-    await b.shot(`${w}-${place.replace("/", "-")}`, true);
+    const name = `${w}-${place.replace("/", "-")}`;
+    await b.shot(name);
+    await b.shot(name + "-full", true);
   }
 }
 fs.writeFileSync(`${out}/metricas.json`, JSON.stringify(metrics, null, 1));

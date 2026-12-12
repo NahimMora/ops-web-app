@@ -13,11 +13,11 @@ const PUBLISH_TYPES = ["xvideo.publish", "xvideo.batch.publish", "news.publish",
 export type Attention = { id: string; text: string; to: Place; tone: "bad" | "warn" | "info" };
 
 /** Lo que necesita a una persona ahora, ordenado: conexión primero. */
-export function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id: string; message: string }>; failed: number; partial?: number; igPending: number; unread: number }): Attention[] {
+function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id: string; message: string }>; failed: number; partial?: number; igPending: number; unread: number }): Attention[] {
   const items: Attention[] = [];
   if (!input.agentOnline) items.push({ id: "agent", tone: "bad", text: "Sin conexión con FERNANDO. Los trabajos iniciados pueden continuar.", to: { section: "mas", sub: "estado" } });
   for (const alert of input.alerts.filter((item) => item.id !== "agent-offline" && item.id !== "ig-pending")) items.push({ id: alert.id, tone: "warn", text: alert.message, to: { section: "mas", sub: "estado" } });
-  if (input.igPending) items.push({ id: "ig", tone: "warn", text: input.igPending === 1 ? "1 publicación de Instagram espera tu revisión." : `${input.igPending} publicaciones de Instagram esperan tu revisión.`, to: { section: "instagram", sub: "" } });
+  if (input.igPending) items.push({ id: "ig", tone: "warn", text: input.igPending === 1 ? "1 publicación de Instagram espera tu revisión." : `${input.igPending} publicaciones de Instagram esperan tu revisión.`, to: { section: "instagram", sub: "pendientes" } });
   if (input.partial) items.push({ id: "partial", tone: "warn", text: input.partial === 1 ? "1 publicación salió solo en algunos destinos." : `${input.partial} publicaciones salieron solo en algunos destinos.`, to: { section: "mas", sub: "trabajos" } });
   if (input.failed) items.push({ id: "failed", tone: "bad", text: input.failed === 1 ? "1 trabajo falló o necesita revisión." : `${input.failed} trabajos fallaron o necesitan revisión.`, to: { section: "mas", sub: "trabajos" } });
   if (input.unread) items.push({ id: "unread", tone: "info", text: input.unread === 1 ? "1 aviso sin leer." : `${input.unread} avisos sin leer.`, to: { section: "mas", sub: "avisos" } });
@@ -25,7 +25,7 @@ export function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id
 }
 
 /** Resultado de una publicación terminada, leído de la estructura real (nunca "pendiente" por falta de dato). */
-export function publicationOutcome(command: CommandRecord): string | null {
+function publicationOutcome(command: CommandRecord): string | null {
   if (ACTIVE.includes(command.status)) return null;
   if (command.type === "xvideo.publish") return OUTCOME_TEXT[overallOutcome(videoDestinations(command.result as any, (command.payload as any)?.platforms ?? [], false))];
   if (command.type === "news.publish") return OUTCOME_TEXT[overallOutcome(newsDestinations(command as any))];
@@ -33,7 +33,7 @@ export function publicationOutcome(command: CommandRecord): string | null {
 }
 
 /** Estado final del comando tal como lo informó la PC: una falta de confirmación no es una falla. */
-export function outcomeChip(command: CommandRecord): { text: string; tone: Tone } {
+function outcomeChip(command: CommandRecord): { text: string; tone: Tone } {
   if (command.status === "completed") return { text: "Publicado", tone: "ok" };
   if (command.status === "partial_success") return { text: "Publicado en parte", tone: "warn" };
   if (command.status === "completed_unverified" || command.status === "requires_attention") return { text: "Sin confirmar", tone: "warn" };

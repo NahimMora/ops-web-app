@@ -1,3 +1,4 @@
+import { Icon } from "./components/Icon";
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
@@ -294,7 +295,7 @@ export function CopyButton({ text, label = "Copiar texto", copiedLabel = "Copiad
   };
   return (
     <button type="button" className={className} disabled={!text} onClick={onClick}>
-      {copied ? copiedLabel : label}
+      <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? copiedLabel : label}
     </button>
   );
 }

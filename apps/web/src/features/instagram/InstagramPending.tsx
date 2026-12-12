@@ -1,3 +1,4 @@
+import { Icon } from "../../components/Icon";
 import { Badge, CopyButton, Empty, TechnicalDetails, igPendingReasonLabel, shortDate, type ContentItem, type RunCommand } from "../../ui";
 import { confirmed } from "../../lib/format";
 
@@ -68,7 +69,7 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
             <figure className="ig-pending-image" key={`${id}-${index}`}>
               <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} />
               <a className="button" href={url} download target="_blank" rel="noreferrer">
-                Descargar{images.length > 1 ? ` imagen ${index + 1}` : " imagen"}
+                <Icon name="download" size={16} /> Descargar{images.length > 1 ? ` imagen ${index + 1}` : " imagen"}
               </a>
             </figure>
           ))}

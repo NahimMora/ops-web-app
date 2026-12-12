@@ -12,7 +12,7 @@ export const SECTIONS: readonly SectionDef[] = [
     { id: "publicadas", label: "Publicadas", admin: true },
     { id: "nueva", label: "Nueva noticia" },
   ] },
-  { id: "instagram", label: "Instagram", icon: "instagram", subs: [] },
+  { id: "instagram", label: "Instagram", icon: "instagram", hidden: ["pendientes"], subs: [] },
   // "Más" es un menú: sin sub-vista se ve la lista de opciones.
   { id: "mas", label: "Más", icon: "more", menu: true, subs: [
     { id: "trabajos", label: "Trabajos", detail: "Todo lo que se pidió desde el panel y cómo terminó" },

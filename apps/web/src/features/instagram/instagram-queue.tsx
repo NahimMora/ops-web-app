@@ -1,3 +1,4 @@
+import { Icon } from "../../components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { commandRefusal } from "../../lib/command-result";
 import { linkedNote } from "../news/linked-note";
@@ -26,7 +27,8 @@ export function InstagramQueue({ snapshot, run }: { snapshot: any; run: Run }) {
   if (!payload?.news) return null; // backend anterior
   const rows = (origin: Origin): any[] => (payload[origin]?.items ?? []).map((item: any) => ({ ...item, origin }));
   const all = [...rows("news"), ...rows("manager")];
-  const items = [...all.filter((item) => item.estado === "manual"), ...all.filter((item) => item.estado !== "manual")];
+  const priority = (item: typeof all[number]) => item.estado === "manual" ? 0 : item.estado === "espera_manual" || item.puede_vencer ? 1 : 2;
+  const items = all.sort((a, b) => priority(a) - priority(b));
   const linked = linkedNote();
   const risky = items.filter((item) => item.puede_vencer).length;
   const timed = items.filter((item) => item.estimado && !item.puede_vencer).length;
@@ -91,8 +93,7 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
       {item.aviso && <p className="alert warning">{item.aviso}</p>}
       {busy && <p>Trabajando en la PC… preparar una placa puede tardar un par de minutos.</p>}
       {problem && <p role="alert" className="alert error">{problem}</p>}
-      <details open={manual || linked}>
-        <summary>Imagen y texto</summary>
+      <div className="ig-content">
         {item.caption && (
           <div className="ig-pending-caption">
             <div className="ig-pending-caption-head"><span>{item.media === "lista" ? "Texto final" : "Texto provisorio"}</span><CopyButton text={item.caption} label="Copiar texto" /></div>
@@ -103,11 +104,12 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
           {images.map((url, index) => (
             <figure className="ig-pending-image" key={url}>
               <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              <a className="button" href={url} download target="_blank" rel="noreferrer">Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>
+              <a className="button" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={16} /> Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>
             </figure>
           ))}
         </div>
-      </details>
+        <a className="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Icon name="instagram" />Abrir Instagram</a>
+      </div>
     </article>
   );
 }

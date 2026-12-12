@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", ".secrets", "node_modules"] },
+  { ignores: ["dist", "coverage", ".secrets", "node_modules", "docs/ops-ux-audit/herramientas"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ["**/*.mjs", "server.js"], languageOptions: { ecmaVersion: 2022, globals: globals.node } },

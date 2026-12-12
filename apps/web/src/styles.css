@@ -489,3 +489,24 @@ tr.clickable:hover { background: var(--pink-soft); }
 .notification.unread summary strong { font-weight: 800; }
 .notification summary small { margin-left: auto; opacity: .7; }
 .notification pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+
+/* Etapa 1: destinos, resultados y estados de edicion de videos */
+.dest-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dest-chip { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; }
+.dest-chip.active { color: #fff; border-color: rgba(255,45,141,.55); }
+.dest-chip:disabled { opacity: .45; cursor: not-allowed; }
+.dest-note { margin: 6px 0; color: #a8a3a6; font-size: 13px; }
+.dest-results ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.dest-results li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; }
+.dest-results li ul { flex-basis: 100%; padding-left: 14px; }
+.dest-results li.muted { opacity: .6; }
+.dest-name { font-weight: 600; }
+.dest-outcome { margin: 8px 0 0; font-weight: 700; }
+.dest-outcome.confirmed { color: #7ad99a; } .dest-outcome.partial, .dest-outcome.uncertain { color: #f0c36a; } .dest-outcome.failed { color: #ff7a8a; }
+.save-state { margin: 4px 0; font-size: 13px; color: #a8a3a6; }
+.save-state.dirty { color: #f0c36a; } .save-state.error { color: #ff7a8a; } .save-state.ready, .save-state.saved { color: #7ad99a; } .save-state.saving, .save-state.rendering { color: #5cc6d0; }
+.intake-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.intake-list li { display: grid; gap: 2px; }
+.inline-notice { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #242424; font-size: 14px; }
+.publish-sheet { margin-top: 8px; }
+.publish-sheet summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }

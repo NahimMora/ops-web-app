@@ -13,16 +13,15 @@ import {
   getMyCommands,
   login,
   logout,
-  createTemporaryVideoUpload,
-  finalizeTemporaryVideoUpload,
-  putTemporaryVideo,
   retryCommand,
   setupTotp,
 } from "./api";
 import { InstagramQueue } from "./instagram-queue";
 import { linkedNote } from "./linked-note";
+import { Videos } from "./features/videos/Videos";
+import { normalizeItems } from "./lists";
 import { Notifications, useNotifications } from "./notifications";
-import { ManualNews, Prepared, Scrapers, WhatsAppSelector, WordPressShare, normalizeGroups } from "./content";
+import { ManualNews, Prepared, Scrapers, WordPressShare } from "./content";
 import {
   AlertBanner,
   Badge,
@@ -32,8 +31,6 @@ import {
   Empty,
   Field,
   igPendingReasonLabel,
-  MiniProgressBar,
-  PlatformChooser,
   Progress,
   PublishPlatformSummary,
   ReadableData,
@@ -472,299 +469,6 @@ function InstagramPendingCard({ item, run }: { item: ContentItem; run: RunComman
   );
 }
 
-function Videos({ snapshots, commands, run }: { snapshots: Record<string, any>; commands: CommandRecord[]; run: RunCommand }) {
-  const [url, setUrl] = useState("");
-  const [title, setTitle] = useState("");
-  const [caption, setCaption] = useState("");
-  const [quality, setQuality] = useState("normal");
-  const [textMode, setTextMode] = useState("auto");
-  const [localFile, setLocalFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadState, setUploadState] = useState("");
-  const [uploadError, setUploadError] = useState("");
-  const [batch, setBatch] = useState("");
-  const [batchAction, setBatchAction] = useState("process");
-  const [platforms, setPlatforms] = useState<string[]>(["facebook", "instagram", "x", "whatsapp"]);
-  const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
-  const [selectedGroupSet, setSelectedGroupSet] = useState<ContentItem | null>(null);
-  const jobs = normalizeItems(snapshots["xvideo.jobs"]?.payload);
-  const groups = normalizeGroups(snapshots["whatsapp.groups"]?.payload);
-  const selectedGroups = selectedGroupSet ? normalizeGroups(selectedGroupSet) : groups.filter((group) => selectedGroupIds.includes(String(group.id)));
-  const exports = commands.filter((command) => command.type === "xvideo.export_r2" && command.status === "completed" && command.result);
-
-  async function createSingle() {
-    if (!url.trim()) return;
-    const command = await run("xvideo.create_url", { sourceUrl: url.trim(), title, caption, quality, textMode }, "Procesamiento de video encolado");
-    if (command) {
-      setUrl("");
-      setTitle("");
-      setCaption("");
-    }
-  }
-
-  async function createFromFile() {
-    if (!localFile) return;
-    setUploadError("");
-    setUploadProgress(0);
-    try {
-      if (localFile.size <= 0 || localFile.size > 250 * 1024 * 1024) throw new Error("El video debe pesar entre 1 byte y 250 MB.");
-      const contentType = videoMime(localFile);
-      if (!contentType) throw new Error("Usá un archivo MP4, MOV, M4V o WebM válido.");
-      setUploadState("Creando carga segura");
-      const ticket = await createTemporaryVideoUpload({
-        fileName: localFile.name,
-        contentType,
-        sizeBytes: localFile.size,
-        title,
-        caption,
-        quality: quality as "borrador" | "rapido" | "normal",
-        textMode: textMode as "auto" | "manual" | "disabled",
-      });
-      setUploadState("Subiendo directamente a R2");
-      let finalized = false;
-      try {
-        await putTemporaryVideo(ticket, localFile, setUploadProgress);
-      } catch (uploadError) {
-        setUploadState("Verificando la recepción en R2");
-        try {
-          await finalizeTemporaryVideoUpload(ticket.uploadId);
-          finalized = true;
-        } catch (verificationError) {
-          const detail = verificationError instanceof Error ? verificationError.message : "R2 no encontró el objeto.";
-          throw new Error(`R2 no confirmó la carga. ${detail}`, { cause: uploadError });
-        }
-      }
-      setUploadProgress(100);
-      if (!finalized) {
-        setUploadState("Validando y encolando");
-        await finalizeTemporaryVideoUpload(ticket.uploadId);
-      }
-      setUploadState("Carga encolada para procesamiento");
-      setLocalFile(null);
-      setTitle("");
-      setCaption("");
-    } catch (error) {
-      setUploadState("");
-      setUploadError(error instanceof Error ? error.message : "No se pudo cargar el video.");
-    }
-  }
-
-  async function createBatch() {
-    const sourceUrls = uniqueLines(batch);
-    if (!sourceUrls.length) return;
-    await run("xvideo.batch.create", {
-      sourceUrls,
-      quality,
-      textMode,
-      action: batchAction,
-      platforms: batchAction === "publish" ? platforms : [],
-      whatsappGroups: batchAction === "publish" ? selectedGroups : [],
-      whatsappGroupSet: batchAction === "publish" ? selectedGroupSet : null,
-    }, "Lote de videos encolado");
-  }
-
-  return (
-    <div className="flow-page">
-      <section className="grid two">
-        <Card title="Nuevo video" eyebrow="X, YouTube, R2 o archivo local">
-          <Field label="URL de origen"><input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" /></Field>
-          <div className="source-divider"><span>o cargá desde este dispositivo</span></div>
-          <Field label="Archivo MP4, MOV, M4V o WebM (máx. 250 MB)">
-            <input
-              type="file"
-              accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/x-m4v,video/webm"
-              onChange={(event) => setLocalFile(event.target.files?.[0] ?? null)}
-            />
-          </Field>
-          <div className="grid two form-grid">
-            <Field label="Calidad">
-              <select value={quality} onChange={(event) => setQuality(event.target.value)}><option value="borrador">Borrador</option><option value="rapido">Rápido</option><option value="normal">Normal</option></select>
-            </Field>
-            <Field label="Texto">
-              <select value={textMode} onChange={(event) => setTextMode(event.target.value)}><option value="auto">Automático</option><option value="manual">Manual</option><option value="disabled">Sin texto</option></select>
-            </Field>
-          </div>
-          <Field label="Título"><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></Field>
-          {titleOverlayWarning(title) && <div className="inline-warning">{titleOverlayWarning(title)}</div>}
-          <Field label="Caption"><textarea rows={5} value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} /></Field>
-          <div className="grid two form-grid">
-            <button className="primary wide" disabled={!url.trim() || Boolean(localFile)} onClick={() => void createSingle()}>Procesar URL</button>
-            <button className="primary wide" disabled={!localFile || Boolean(url.trim()) || Boolean(uploadState && uploadProgress < 100)} onClick={() => void createFromFile()}>Cargar archivo</button>
-          </div>
-          {uploadState && <MiniProgressBar label={uploadState} percent={uploadProgress} />}
-          {uploadError && <div className="inline-error">{uploadError}</div>}
-        </Card>
-
-        <Card title="Lote desde URLs" eyebrow="Hasta 100 videos">
-          <Field label="Una URL por línea"><textarea rows={10} value={batch} onChange={(event) => setBatch(event.target.value)} placeholder="https://…&#10;https://…" /></Field>
-          <Field label="Acción al terminar">
-            <select value={batchAction} onChange={(event) => setBatchAction(event.target.value)}>
-              <option value="process">Solo procesar</option>
-              <option value="download">Preparar descarga</option>
-              <option value="publish">Procesar y publicar</option>
-            </select>
-          </Field>
-          <button className="primary wide" disabled={!uniqueLines(batch).length || (batchAction === "publish" && !platforms.length)} onClick={() => void createBatch()}>Crear lote</button>
-        </Card>
-      </section>
-
-      <Card title="Destinos de video" eyebrow="Publicación">
-        <PlatformChooser selected={platforms} allowed={["facebook", "instagram", "x", "whatsapp"]} onChange={setPlatforms} />
-        {platforms.includes("whatsapp") && (
-          <WhatsAppSelector snapshots={snapshots} selectedIds={selectedGroupIds} selectedSet={selectedGroupSet} onSelectedIds={setSelectedGroupIds} onSelectedSet={setSelectedGroupSet} run={run} />
-        )}
-      </Card>
-
-      <Card
-        title="Videos locales"
-        eyebrow="Producción"
-        actions={
-          <>
-            <button disabled={!selectedJobs.length || !platforms.length || (platforms.includes("whatsapp") && !selectedGroups.length)} onClick={() => void run("xvideo.batch.publish", { jobIds: selectedJobs, platforms, whatsappGroups: selectedGroups, whatsappGroupSet: selectedGroupSet }, "Publicación del lote encolada")}>Publicar seleccionados ({selectedJobs.length})</button>
-            <button onClick={() => void run("xvideo.clear_cache", {})}>Limpiar caché</button>
-            <button className="danger-ghost" onClick={() => confirmed("¿Limpiar los trabajos de video finalizados?") && void run("xvideo.clear_jobs", {})}>Limpiar trabajos</button>
-          </>
-        }
-      >
-        <div className="video-grid">
-          {jobs.map((job, index) => {
-            const id = String(job.job_id ?? job.id ?? index);
-            return (
-              <VideoJobCard
-                key={id}
-                job={job}
-                selected={selectedJobs.includes(id)}
-                onSelected={() => setSelectedJobs((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])}
-                platforms={platforms}
-                groups={selectedGroups}
-                groupSet={selectedGroupSet}
-                run={run}
-              />
-            );
-          })}
-          {!jobs.length && <Empty text="No hay videos sincronizados" detail="Procesá una URL o un lote para comenzar." />}
-        </div>
-      </Card>
-
-      {exports.length > 0 && (
-        <Card title="Descargas desde R2" eyebrow="holasaltamedia.cc">
-          <div className="download-list">
-            {exports.map((command) => {
-              const result = command.result as any;
-              return <div key={command.id}><span><strong>{String(result?.jobId ?? command.localJobId ?? "Video")}</strong><small>{shortDate(command.updatedAt)}</small></span>{result?.downloadUrl && <a className="button" href={String(result.downloadUrl)} target="_blank" rel="noreferrer">Descargar</a>}</div>;
-            })}
-          </div>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-// Rough client-side heuristic for whether a title is likely to fail the
-// server's overlay fit check (processor.py raises instead of clipping words,
-// so a title that doesn't fit fails the whole render, not just the caption).
-// Not pixel-exact — it's a soft warning to catch the failure before a wasted
-// render, not a hard limit; the backend remains the source of truth.
-const TITLE_OVERLAY_SOFT_LIMIT = 170;
-
-function titleOverlayWarning(title: string): string | null {
-  const trimmed = title.trim();
-  if (!trimmed) return null;
-  if (trimmed.length > TITLE_OVERLAY_SOFT_LIMIT) {
-    return `El título tiene ${trimmed.length} caracteres — es posible que no entre en el video (máx. 6 líneas) y el renderizado falle. Achicalo si podés.`;
-  }
-  const longestWord = Math.max(...trimmed.split(/\s+/).map((word) => word.length));
-  if (longestWord > 28) {
-    return "Hay una palabra muy larga sin espacios — puede no entrar en el ancho del video.";
-  }
-  return null;
-}
-
-// preview_upload_status sits in "pending"/"uploading" while the PC's agent
-// hasn't finished (or hasn't started) uploading the preview clip to R2. If
-// the agent was offline or the attempt got lost, this used to hang forever
-// with no visible signal. preview_status_at (set by the backend whenever the
-// status changes) lets the UI tell "still working" apart from "stuck."
-const PREVIEW_STALE_MS = 3 * 60_000;
-
-function isPreviewStale(job: ContentItem): boolean {
-  const status = String(job.preview_upload_status ?? "");
-  if (!["pending", "uploading"].includes(status)) return false;
-  const statusAt = job.preview_status_at ? Date.parse(String(job.preview_status_at)) : NaN;
-  if (Number.isNaN(statusAt)) return false;
-  return Date.now() - statusAt > PREVIEW_STALE_MS;
-}
-
-const VIDEO_ERROR_MESSAGES: Record<string, string> = {
-  download_timeout: "La descarga del video de origen superó el tiempo límite. Probá de nuevo — si la URL es muy pesada o la red está lenta puede volver a pasar.",
-  download_tool_missing: "Falta una herramienta en la PC para descargar el video (yt-dlp). Avisá para revisar la instalación.",
-  download_failed: "No se pudo descargar el video de origen. Revisá que la URL sea válida y pública, y probá de nuevo.",
-  title_too_long: "El título no entra en el video ni con la fuente más chica. Achicalo y volvé a guardar los cambios.",
-  render_timeout: "El armado del video superó el tiempo límite en la PC. Probá de nuevo; si se repite, puede ser un video muy pesado.",
-  render_tool_missing: "Falta una herramienta en la PC para armar el video (ffmpeg/ffprobe). Avisá para revisar la instalación.",
-  render_failed: "Falló el armado del video en la PC. Podés reintentar; si persiste, revisá el detalle técnico abajo.",
-  publish_failed: "Falló la publicación. El video sigue listo — podés reintentar la publicación cuando quieras.",
-  processing_failed: "Algo falló procesando este video. Podés reintentar; si persiste, revisá el detalle técnico abajo.",
-};
-
-function videoErrorMessage(job: ContentItem): string | null {
-  if (String(job.status) !== "failed") return null;
-  const code = String(job.error_code ?? "");
-  const friendly = VIDEO_ERROR_MESSAGES[code];
-  const raw = String(job.error ?? "").trim();
-  if (friendly) return raw ? `${friendly} (${raw})` : friendly;
-  return raw || "Este video quedó en estado fallido.";
-}
-
-function VideoJobCard({ job, selected, onSelected, platforms, groups, groupSet, run }: { job: ContentItem; selected: boolean; onSelected(): void; platforms: string[]; groups: ContentItem[]; groupSet: ContentItem | null; run: RunCommand }) {
-  const id = String(job.job_id ?? job.id ?? "");
-  const [title, setTitle] = useState(String(job.title ?? ""));
-  const [caption, setCaption] = useState(String(job.caption ?? ""));
-  const ready = String(job.status) === "ready";
-  const canPublish = ready && platforms.length > 0 && (!platforms.includes("whatsapp") || groups.length > 0);
-  const titleWarning = titleOverlayWarning(title);
-  const previewStale = isPreviewStale(job);
-  const previewNeedsRetry = job.preview_upload_status === "error" || previewStale;
-  const errorMessage = videoErrorMessage(job);
-  const status = String(job.status ?? "");
-  const renderProgress = status === "processing" ? Number(job.render_progress_percent ?? 0) : null;
-  const publishing = status === "publishing";
-  const publishStep = stageLabel(String(job.publish_step ?? "")) || "Publicando…";
-  return (
-    <article className={`video-card ${selected ? "selected" : ""}`}>
-      <button className="article-select" onClick={onSelected}><span>{selected ? "✓" : ""}</span></button>
-      <div className="video-card-head"><Badge status={String(job.status ?? "unknown")} /><small>{shortDate(job.updated_at ?? job.created_at)}</small></div>
-      {renderProgress !== null && renderProgress > 0 && (
-        <MiniProgressBar label="Armando el video…" percent={renderProgress} />
-      )}
-      {publishing && <MiniProgressBar label={publishStep} indeterminate />}
-      {errorMessage && <div className="inline-error" role="alert">{errorMessage}</div>}
-      {job.preview_url
-        && job.preview_upload_status === "ready"
-        && Number(job.preview_revision) === Number(job.render_revision)
-        && <video className="video-preview" src={String(job.preview_url)} controls playsInline preload="metadata" />}
-      {job.preview_upload_status && job.preview_upload_status !== "ready" && (
-        <div className={job.preview_upload_status === "error" || previewStale ? "inline-warning" : "preview-state"}>
-          Preview: {statusLabel(String(job.preview_upload_status))}
-          {job.preview_error ? ` · ${String(job.preview_error)}` : ""}
-          {previewStale && !job.preview_error ? " · sin novedades hace rato, puede haberse trabado" : ""}
-        </div>
-      )}
-      <Field label="Título"><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></Field>
-      {titleWarning && <div className="inline-warning">{titleWarning}</div>}
-      <Field label="Caption"><textarea rows={4} value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} /></Field>
-      <div className="actions">
-        <button onClick={() => void run("xvideo.update", { jobId: id, title, caption }, previewNeedsRetry ? "Reintento de preview encolado" : "Edición de video encolada")}>{previewNeedsRetry ? "Reintentar preview" : "Guardar texto"}</button>
-        <button disabled={!ready} onClick={() => void run("xvideo.share_test", { jobId: id }, "Prueba de WhatsApp encolada")}>Grupo de prueba</button>
-        <button className="primary" disabled={!canPublish} onClick={() => void run("xvideo.publish", { jobId: id, platforms, title, caption, whatsappGroups: groups, whatsappGroupSet: groupSet }, "Publicación de video encolada")}>Publicar</button>
-        <button disabled={!ready} onClick={() => void run("xvideo.export_r2", { jobId: id, filename: `${id}.mp4` }, "Exportación a R2 encolada")}>Subir a R2</button>
-      </div>
-      {job.platform_results && <TechnicalDetails value={job.platform_results} label="Ver resultados por plataforma" />}
-    </article>
-  );
-}
-
 function Commands({ items, refresh }: { items: CommandRecord[]; refresh(): Promise<void> }) {
   const [selected, setSelected] = useState<CommandRecord | null>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -950,34 +654,6 @@ function NavIcon({ name }: { name: IconName }) {
     security: "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z",
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} /></svg>;
-}
-
-function normalizeItems(value: unknown): ContentItem[] {
-  if (Array.isArray(value)) return value.filter(isObject);
-  if (!isObject(value)) return [];
-  for (const key of ["items", "jobs", "pending", "articles"]) if (Array.isArray(value[key])) return value[key].filter(isObject);
-  return [];
-}
-
-function uniqueLines(value: string) {
-  return [...new Set(value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
-}
-
-function videoMime(file: File): "video/mp4" | "video/quicktime" | "video/x-m4v" | "video/webm" | null {
-  const declared = file.type.split(";")[0]!.trim().toLowerCase();
-  if (["video/mp4", "video/quicktime", "video/x-m4v", "video/webm"].includes(declared)) {
-    return declared as "video/mp4" | "video/quicktime" | "video/x-m4v" | "video/webm";
-  }
-  const extension = file.name.toLowerCase().split(".").pop();
-  return extension === "webm" ? "video/webm"
-    : extension === "mov" ? "video/quicktime"
-      : extension === "m4v" ? "video/x-m4v"
-        : extension === "mp4" ? "video/mp4"
-          : null;
-}
-
-function isObject(value: unknown): value is ContentItem {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
 function confirmed(value: string) {

@@ -124,7 +124,7 @@ describe("agente: el modo de texto llega al motor sin cambiar su semantica", () 
     expect(sent!.get("text_mode")).toBe(mode);
     expect(sent!.get("title")).toBe("");
     expect(sent!.get("caption")).toBe("");
-    expect(form.mock.calls[0][0]).toBe("/api/x-video/jobs");
+    expect((form.mock.calls as any)[0][0]).toBe("/api/x-video/jobs");
   });
   it("xvideo.batch.create envia text_mode y action del lote", async () => {
     vi.useFakeTimers();
@@ -132,7 +132,22 @@ describe("agente: el modo de texto llega al motor sin cambiar su semantica", () 
     const get = vi.fn(async (path: string) => path.includes("/api/automation/jobs/") ? { job: { status: "completed" } } : { items: [] });
     const running = executeCommand({ type: "xvideo.batch.create", payload: { sourceUrls: ["https://x.com/a/status/1"], quality: "rapido", textMode: "disabled", action: "process", platforms: [], whatsappGroups: [], whatsappGroupSet: null } } as any, { post, get } as any, ctx);
     await vi.runAllTimersAsync(); await running; vi.useRealTimers();
-    expect(post.mock.calls[0][0]).toBe("/api/x-video/batches");
-    expect(post.mock.calls[0][1]).toMatchObject({ source_urls: ["https://x.com/a/status/1"], quality: "rapido", text_mode: "disabled", action: "process" });
+    expect((post.mock.calls as any)[0][0]).toBe("/api/x-video/batches");
+    expect((post.mock.calls as any)[0][1]).toMatchObject({ source_urls: ["https://x.com/a/status/1"], quality: "rapido", text_mode: "disabled", action: "process" });
+  });
+});
+
+import { saveStateOf } from "../apps/web/src/features/videos/video-helpers.js";
+describe("estados de edicion de un video", () => {
+  const base = { status: "ready", dirty: false, saving: false, rerenderPending: false };
+  it("cubre los siete estados", () => {
+    expect(saveStateOf(base)).toBe("ready");
+    expect(saveStateOf({ ...base, dirty: true })).toBe("dirty");
+    expect(saveStateOf({ ...base, dirty: true, saving: true })).toBe("saving");
+    expect(saveStateOf({ ...base, saving: true })).toBe("saving");
+    expect(saveStateOf({ ...base, rerenderPending: true, status: "queued" })).toBe("rendering");
+    expect(saveStateOf({ ...base, status: "processing" })).toBe("rendering");
+    expect(saveStateOf({ ...base, status: "failed" })).toBe("error");
+    expect(saveStateOf({ ...base, status: "created" })).toBe("clean");
   });
 });

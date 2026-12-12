@@ -215,11 +215,14 @@ async function createUploadedVideo(p: Record<string, any>, api: LocalApi, ctx: E
 }
 
 async function updateVideo(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
-  const job = await api.patch(
-    `/api/x-video/jobs/${encodeURIComponent(p.jobId)}`,
-    { title: p.title, caption: p.caption },
-    10 * 60_000,
-  );
+  // 12/12: con un titulo nuevo el Manager responde enseguida ("queued") y vuelve a renderizar en su cola comun; antes
+  // renderizaba dentro de la peticion y el fetch de Node la cortaba a los 300 s ("fetch failed"), aunque el Manager
+  // terminara. Se consulta el trabajo hasta que el render termina (listo, fallido o esperando titulo).
+  const path = `/api/x-video/jobs/${encodeURIComponent(p.jobId)}`;
+  let job = await api.patch(path, { title: p.title, caption: p.caption }, 2 * 60_000);
+  if (["queued", "processing", "enhancing"].includes(String(job?.status))) {
+    job = await poll(api, path, (data) => data, ["ready", "failed", "created"], ctx, String(p.jobId), 4 * 60 * 60_000);
+  }
   const result = String(job?.status) === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
   return { status: String(job?.status) === "failed" ? "failed" : "completed", result, localJobId: String(p.jobId) } as ExecutionResult;
 }

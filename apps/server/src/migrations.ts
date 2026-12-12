@@ -217,7 +217,17 @@ export async function runMigrations(pool: Pool): Promise<void> {
 async function applyMigration(connection: PoolConnection, migration: typeof migrations[number]): Promise<void> {
   await connection.beginTransaction();
   try {
-    for (const statement of migration.statements) await connection.query(statement);
+    // ALTER hace commit implícito. Si hubo un corte antes de registrar v4, validar la columna y retomar.
+    let appliedDdl = false;
+    if (migration.version === 4) {
+      const [rows] = await connection.query(
+        "SELECT DATA_TYPE, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'temporary_media_uploads' AND COLUMN_NAME = 'editorial_context'",
+      );
+      const column = (rows as Array<{ DATA_TYPE: string; IS_NULLABLE: string }>)[0];
+      if (column && (column.DATA_TYPE !== "text" || column.IS_NULLABLE !== "YES")) throw new Error("Incompatible editorial_context column");
+      appliedDdl = Boolean(column);
+    }
+    if (!appliedDdl) for (const statement of migration.statements) await connection.query(statement);
     await connection.query("INSERT INTO schema_migrations (version, name) VALUES (?, ?)", [migration.version, migration.name]);
     await connection.commit();
   } catch (error) {

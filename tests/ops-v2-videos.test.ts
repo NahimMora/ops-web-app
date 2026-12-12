@@ -146,6 +146,22 @@ describe("agente: el modo de texto llega al motor sin cambiar su semantica", () 
     expect(sent!.get("caption")).toBe("");
     expect((form.mock.calls as any)[0][0]).toBe("/api/x-video/jobs");
   });
+  it("archivo propio: el agente pasa el contexto separado a Manager", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", async () => new Response(new Blob(["demo"], { type: "video/mp4" })));
+    try {
+      const form = vi.fn<(path: string, body: FormData) => Promise<{ job_id: string }>>().mockResolvedValue({ job_id: "j1" });
+      const get = async () => ({ status: "failed" });
+      const upload = { fileName: "demo.mp4", contentType: "video/mp4", sizeBytes: 4, editorialContext: "Salta", title: "Portada", caption: "Redes", textMode: "auto", quality: "normal" };
+      const running = executeCommand({ type: "xvideo.create_upload", payload: { uploadId: "u1" } } as any, { form, get } as any,
+        { ...ctx, getTemporaryMediaUpload: async () => ({ upload, downloadUrl: "https://example.test/demo" }), completeTemporaryMediaUpload: async () => ({}) } as any);
+      await vi.runAllTimersAsync();
+      await running;
+      const [path, body] = form.mock.calls[0]!;
+      expect(path).toBe("/api/x-video/jobs");
+      expect(Object.fromEntries(body.entries())).toMatchObject({ editorial_context: "Salta", title: "Portada", caption: "Redes", text_mode: "auto" });
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
+  });
   it("xvideo.batch.create envia text_mode y action del lote", async () => {
     vi.useFakeTimers();
     const post = vi.fn(async () => ({ batch: { job_id: "b1" } }));

@@ -66,7 +66,7 @@
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-soft); }
 .sheet-head h2 { margin: 0; font: 700 var(--fs-h2)/1.2 var(--font-head); }
-.sheet-body { padding: var(--space-4); overflow-y: auto; display: grid; gap: var(--space-4); }
+.sheet-body { grid-auto-rows:max-content; grid-template-columns:minmax(0,1fr); align-content:start; padding: var(--space-4); overflow-y: auto; display: grid; gap: var(--space-4); }
 .sheet-foot { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-soft); }
 @media (min-width: 720px) {
   .sheet-backdrop { align-items: center; padding: var(--space-5); }

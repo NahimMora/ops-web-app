@@ -24,3 +24,7 @@
   .ig-content:has(.ig-pending-image) { grid-template-columns: minmax(0,40%) 1fr }
   .ig-content .ig-pending-images { grid-row:1/3 }
 }
+
+.ig-summary summary,.ig-pending-card summary { line-height:1.4; padding:12px 0; color:var(--text-2); cursor:pointer }
+.ig-pending-card[aria-current] { border-color:var(--pink); scroll-margin-top:88px }
+.ig-pending-card > .actions { display:flex; gap:8px; flex-wrap:wrap }

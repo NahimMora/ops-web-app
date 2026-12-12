@@ -6,6 +6,7 @@ import { Videos } from "../apps/web/src/features/videos/Videos.js";
 import { PlatformChooser } from "../apps/web/src/ui.js";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+window.scrollTo = vi.fn();
 const mounted: Array<() => void> = [];
 afterEach(() => { while (mounted.length) mounted.pop()!(); document.body.innerHTML = ""; });
 
@@ -25,7 +26,7 @@ const flush = () => act(async () => { await Promise.resolve(); });
 describe("Videos: el alta no obliga a recargar", () => {
   it("un pedido aceptado limpia el campo y deja mandar otro enseguida", async () => {
     const run = vi.fn(async () => ({ id: "c1", status: "queued" }) as any);
-    const host = mount(<Videos snapshots={{}} commands={[]} run={run} />);
+    const host = mount(<Videos creating snapshots={{}} commands={[]} run={run} />);
     const area = host.querySelector("textarea")!;
     typeInto(area, "https://x.com/a/status/1");
     await act(async () => { button(host, /Procesar video/).click(); }); await flush();
@@ -40,7 +41,7 @@ describe("Videos: el alta no obliga a recargar", () => {
 
   it("si el pedido falla conserva lo escrito y avisa que revise los pedidos en curso", async () => {
     const run = vi.fn(async () => null);
-    const host = mount(<Videos snapshots={{}} commands={[]} run={run} />);
+    const host = mount(<Videos creating snapshots={{}} commands={[]} run={run} />);
     typeInto(host.querySelector("textarea")!, "https://x.com/a/status/1\nhttps://x.com/b/status/2");
     expect(button(host, /Procesar 2 videos/)).toBeTruthy();
     await act(async () => { button(host, /Procesar 2 videos/).click(); }); await flush();
@@ -55,10 +56,9 @@ describe("Videos: el alta no obliga a recargar", () => {
   });
 
   it("los modos de texto usan los nombres acordados y el automatico es el predeterminado", () => {
-    const host = mount(<Videos snapshots={{}} commands={[]} run={vi.fn()} />);
-    const select = host.querySelector("select") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.text)).toEqual(["Generar automáticamente", "Escribir manualmente", "Sin generación automática"]);
-    expect(select.value).toBe("auto");
+    const host = mount(<Videos creating snapshots={{}} commands={[]} run={vi.fn()} />);
+    expect([...host.querySelectorAll(".mode strong")].map((o) => o.textContent)).toEqual(["Redactar con IA", "Usar texto definitivo propio", "Conservar texto de origen"]);
+    expect(host.querySelector<HTMLInputElement>("input[type=radio]:checked")?.value).toBe("auto");
   });
 });
 

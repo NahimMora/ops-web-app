@@ -3,7 +3,6 @@ import { Icon, type IconName } from "../../components/Icon";
 import type { Tone } from "../../components/news/NewsCard";
 import { commandLabel, relativeAge, stageLabel, type RunCommand } from "../../ui";
 import { commandTitle } from "../../lib/command-title";
-import { newsDestinations, overallOutcome, OUTCOME_TEXT, videoDestinations } from "../../lib/results";
 import type { Place } from "../../app/sections";
 
 const ACTIVE = ["queued", "claimed", "running"];
@@ -22,14 +21,6 @@ function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id: strin
   if (input.failed) items.push({ id: "failed", tone: "bad", text: input.failed === 1 ? "1 trabajo falló o necesita revisión." : `${input.failed} trabajos fallaron o necesitan revisión.`, to: { section: "mas", sub: "trabajos" } });
   if (input.unread) items.push({ id: "unread", tone: "info", text: input.unread === 1 ? "1 aviso sin leer." : `${input.unread} avisos sin leer.`, to: { section: "mas", sub: "avisos" } });
   return items;
-}
-
-/** Resultado de una publicación terminada, leído de la estructura real (nunca "pendiente" por falta de dato). */
-function publicationOutcome(command: CommandRecord): string | null {
-  if (ACTIVE.includes(command.status)) return null;
-  if (command.type === "xvideo.publish") return OUTCOME_TEXT[overallOutcome(videoDestinations(command.result as any, (command.payload as any)?.platforms ?? [], false))];
-  if (command.type === "news.publish") return OUTCOME_TEXT[overallOutcome(newsDestinations(command as any))];
-  return null;
 }
 
 /** Estado final del comando tal como lo informó la PC: una falta de confirmación no es una falla. */

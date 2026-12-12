@@ -5,7 +5,7 @@ import { useListMemory } from "../../lib/list-memory";
 import { NewVideoSheet } from "./NewVideoSheet";
 import { pendingIntakes } from "./video-intake";
 import { normalizeItems } from "../../lists";
-import { Card, Empty, commandLabel, shortDate, stageLabel, type ContentItem, type RunCommand } from "../../ui";
+import { Empty, commandLabel, shortDate, stageLabel, type ContentItem, type RunCommand } from "../../ui";
 import { VIDEO_PLATFORM_KEYS } from "../../lib/platforms";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
 import { VideoJobCard } from "./VideoJobCard";
@@ -34,7 +34,8 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
       </div>
       <NewVideoSheet open={creating} onClose={() => onCreate?.(false)} jobs={jobs} snapshots={snapshots} run={run} />
       {pending.length > 0 && (
-        <Card title="Pedidos en curso" eyebrow="Ya recibidos">
+        <details className="intake" open={pending.length === 1}>
+          <summary>Pedidos en curso ({pending.length})</summary>
           <ul className="intake-list">
             {pending.map((item) => (
               <li key={item.id}>
@@ -44,7 +45,7 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
               </li>
             ))}
           </ul>
-        </Card>
+        </details>
       )}
 
       {selected.length > 0 && (

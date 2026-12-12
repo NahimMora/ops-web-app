@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CommandRecord } from "../../../../packages/contracts/src/index";
 import { AlertBanner, StatusDot, computeOpsAlerts, type RunCommand } from "../ui";
 import { bootstrapAuth, createCommand, getCommands, getDashboard, getMyCommands, logout } from "../api";
-import { useNotifications } from "../features/operations/notifications";
+import { useNotifications } from "../features/operations/useNotifications";
 import { confirmed, message } from "../lib/format";
 import { linkedNote } from "../features/news/linked-note";
 import { normalizeItems } from "../lists";

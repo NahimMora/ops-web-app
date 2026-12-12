@@ -19,10 +19,16 @@ for (const [w, h, mobile] of widths) {
   await b.goto(`http://127.0.0.1:${port}/#/inicio`);
   for (const place of places) {
     await b.ev(`location.hash = '#/${place}'`); await b.sleep(500);
+    await b.ev("window.scrollTo(0,0)"); await b.sleep(120);
     metrics[w][place] = await b.ev(probe);
     const name = `${w}-${place.replace("/", "-")}`;
     await b.shot(name);
     await b.shot(name + "-full", true);
+    if (place === "videos/nuevo") {
+      await b.ev("document.querySelector('.sheet .segmented button:last-child').click()");
+      await b.sleep(180);
+      await b.shot(w + "-archivo");
+    }
   }
 }
 fs.writeFileSync(`${out}/metricas.json`, JSON.stringify(metrics, null, 1));

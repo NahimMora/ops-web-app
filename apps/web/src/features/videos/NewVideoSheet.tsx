@@ -44,11 +44,17 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
   const ownVideoNoContext = tab === "file" && textMode === "auto" && !context.trim() && !(title.trim() && caption.trim());
 
   function clearSent() {
-    setText(""); setContext(""); setTitle(""); setCaption("");
+    if (tab === "links") setText((value) => value === text ? "" : value);
+    if (showContext) setContext((value) => value === context ? "" : value);
+    if (showOwnText) {
+      setTitle((value) => value === title ? "" : value);
+      setCaption((value) => value === caption ? "" : value);
+    }
   }
 
   async function sendLinks() {
-    const built = buildIntake({ text, title, caption, editorialContext: context, quality, textMode, action, platforms: dest?.platforms ?? [], whatsappGroups: dest?.groups ?? [], whatsappGroupSet: dest?.groupSet ?? null });
+    if (!single && textMode === "manual") { setNotice({ tone: "bad", text: "Para varios enlaces, elegí redactar con IA o conservar el texto de origen." }); return; }
+    const built = buildIntake({ text, title: showOwnText ? title : "", caption: showOwnText ? caption : "", editorialContext: showContext ? context : "", quality, textMode, action, platforms: dest?.platforms ?? [], whatsappGroups: dest?.groups ?? [], whatsappGroupSet: dest?.groupSet ?? null });
     if (!built.ok) { setNotice({ tone: "bad", text: built.error }); return; }
     setSending(true); setNotice(null);
     const command = await run(built.type, built.payload, built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`);
@@ -57,7 +63,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
       clearSent();
       setNotice({ tone: "ok", text: `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}: ya aparece en la lista. Si hay otro procesándose, espera su turno. Podés mandar otro.` });
     } else {
-      setNotice({ tone: "bad", text: "No se pudo confirmar que el pedido llegara. Lo escrito sigue acá. Antes de reenviar, mirá la lista por si ya quedó registrado." });
+      setNotice({ tone: "bad", text: "No se pudo confirmar que el pedido llegara. Lo escrito sigue acá. Antes de reenviar, mirá Pedidos en curso por si ya quedó registrado." });
     }
   }
 
@@ -70,7 +76,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
       const contentType = videoMime(file); if (!contentType) throw new Error("Usá un archivo MP4, MOV, M4V o WebM válido.");
       setStage("Creando la carga segura");
       const ticket = await createTemporaryVideoUpload({
-        fileName: file.name, contentType, sizeBytes: file.size, title: title.trim(), caption: caption.trim(), quality, textMode,
+        fileName: file.name, contentType, sizeBytes: file.size, title: showOwnText ? title.trim() : "", caption: showOwnText ? caption.trim() : "", quality, textMode,
         ...(textMode === "auto" && context.trim() ? { editorialContext: context.trim().slice(0, EDITORIAL_CONTEXT_MAX) } : {}),
       });
       setStage("Subiendo el archivo");
@@ -116,7 +122,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
         </label>
       ) : (
         <label className="field"><span>Archivo MP4, MOV, M4V o WebM (hasta 250 MB)</span>
-          <input key={fileKey} className="file-input" type="file" accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/x-m4v,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          <input key={fileKey} className="file-input" type="file" disabled={sending} accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/x-m4v,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         </label>
       )}
 

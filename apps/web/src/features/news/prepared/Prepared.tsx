@@ -41,7 +41,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
   const batch = useMemo(() => latestBatch(commands), [commands]);
   const history = useMemo(() => publishHistory(commands), [commands]);
   const memory = useListMemory("noticias/preparadas", { filter: "" as string, search: "", source: "all", open: "" });
-  const filter: PreparedFilter = (memory.state.filter || (batch ? "batch" : "pending")) as PreparedFilter;
+  const filter: PreparedFilter = (memory.state.filter === "batch" && !batch ? "pending" : memory.state.filter || (batch ? "batch" : "pending")) as PreparedFilter;
   const { search, source, open } = memory.state;
   const [selecting, setSelecting] = useState(false);
   const [publishKeys, setPublishKeys] = useState<string[] | null>(null);
@@ -119,7 +119,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
           <SearchField value={search} onChange={(next) => memory.set({ search: next })} placeholder="Buscar por título o texto" label="Buscar en preparadas" />
           {filter !== "imports" && sources.length > 1 && (
             <select className="select" aria-label="Fuente" value={source} onChange={(event) => memory.set({ source: event.target.value })}>
-              <option value="all">Todas las fuentes</option>
+              <option value="all">Fuentes</option>
               {sources.map((item) => <option key={item} value={item}>{sourceLabel(item)}</option>)}
             </select>
           )}

@@ -15,10 +15,17 @@ Registro breve para retomar tras compactación.
 |---|---|---|
 | 0 Traspaso | `continuar-codex.md` en la raíz con todo el plan | ver git log |
 | 1 Visual | en curso: `components/Icon.tsx` (54 íconos Lucide ISC, generador `docs/ops-ux-audit/herramientas/gen-icons.mjs`), `styles/tokens.css` con la paleta nueva y Barlow normal. Falta: aplicar en componentes, sacar Condensed de `base.css`, reemplazar `components/Icons.tsx` viejo | ver git log |
-| 2 Navegación | pendiente | |
-| 3 Noticias | en curso: lógica lista y probada en `features/news/news-identity.ts` (isWordpressImport, newsImage, latestBatch, publishHistory, filterPrepared) y `lib/news-image.ts` (ya usada por `articleImage`: arregla las fotos de las preparadas). Falta toda la interfaz: NewsCard/NewsList, Encontradas con barra compacta + FilterSheet + barra contextual, Preparadas lista + editor al abrir + filtros Esta tanda/Pendientes/Importadas, Publicadas, dividir content.tsx | ver git log |
+| 2 Navegación | parcial: barra inferior del teléfono arreglada (reglas `aside` de legacy.css la escondían, defecto en producción), sin tope de 1100 px, estado de listas recordado. Falta: Hoy→Inicio, cabecera con logo→Inicio, Más como menú, alertas globales solo críticas | 4b87496 |
+| 3 Noticias | hecha (falta solo validación final a 5 anchos): `features/news/{found,prepared,published,manual,editor}/`, `news-identity.ts`, `components/news/NewsCard.tsx`, `components/publishing/{PublishSheet,WhatsAppSelector}.tsx`, `components/ui/*`, `lib/list-memory.ts` (estado de cada lista en sessionStorage), `content.tsx` borrado. Preparadas: filtros Recién preparadas / Para revisar / Traídas de WordPress; editor al abrir; borradores por cuenta en localStorage (`ops.draft.v1:<user>:prepared:all`). Encontradas: barra compacta + hoja de filtros + barra contextual + "Ver las noticias que acabás de preparar". Publicadas: lista común + compartir en diálogo. Limpiezas e importación a Mantenimiento | 075785c, 7b36f97, 4b87496 |
 | 4 Videos (+ contexto editorial) | pendiente | |
 | 5 Instagram | pendiente | |
 | 6 Inicio/operación | pendiente | |
 | 7 Código/CSS | pendiente | |
 | 8 Validación | pendiente | |
+
+## Notas para seguir
+- Capturas: `node docs/ops-ux-audit/herramientas/capturar.mjs <puerto> 390x844,1440x900 "noticias/preparadas,lugar!js-a-ejecutar" [--full]`
+  (desde una carpeta temporal: escribe en `./shots`). El mock usa imágenes con URL absoluta (`img()`), editoriales con rutas locales,
+  100 importadas en `news.current`, 100 posts y un `scraper.details` terminado.
+- Las reglas globales de `button` de legacy.css/base.css están envueltas en `:where()` (especificidad cero) para que los componentes
+  nuevos (`.btn`, `.icon-btn`, `.news-card-main`, `.segmented button`) no se pisen. Al borrar legacy.css, conservar un reset neutro.

@@ -12,7 +12,7 @@ const hex = (n) => n.toString(16).padStart(32, "0");
 
 const LONG_TITLE = "Tras horas de intenso operativo, vecinos de zona sur denuncian cortes de agua prolongados y el municipio anunció un plan de contingencia con camiones cisterna para barrios afectados";
 const LONG_CAPTION = "🚨 Demo: cortes de agua en zona sur.\n\nVecinos de varios barrios reclaman soluciones tras más de 48 horas sin suministro. El municipio anunció camiones cisterna y una mesa de trabajo con la empresa prestataria.\n\n¿Cómo te afecta a vos? Contanos en los comentarios.\n\n#Salta #HolaSalta #Demo";
-const img = (n) => `/placeholder/${n}.svg`;
+const img = (n) => `http://127.0.0.1:${PORT}/placeholder/${n}.svg`;
 
 const articles = [
   { id: "a1", source: "infobae", titulo: LONG_TITLE, extracto: "Vecinos de varios barrios reclaman soluciones. El municipio anunció camiones cisterna.", parrafos: ["Vecinos de varios barrios reclaman soluciones tras más de 48 horas sin suministro.", "El municipio anunció camiones cisterna y una mesa de trabajo con la empresa prestataria.", "Se espera normalizar el servicio durante la tarde."], imagen: img(1), web_url: "https://ejemplo.test/nota-1", fecha_texto: "Hace 25 minutos", caption: LONG_CAPTION },
@@ -22,8 +22,23 @@ const articles = [
   { id: "a5", source: "quepasasalta", titulo: "Demo: reabre el museo con una muestra de fotografía histórica", extracto: "Entrada libre y gratuita.", parrafos: ["Entrada libre y gratuita."], imagen: img(5), web_url: "https://ejemplo.test/nota-5", fecha_texto: "Hace 5 horas" },
 ];
 
+// Formas reales (V2 calidad): editoriales con imagen en ruta local de Windows e imagenes_url como texto de lista de Python,
+// importaciones de WordPress guardadas junto a ellas, y 100 posts de WordPress (algunos sin imagen o con imagen rota).
+const SOURCES = ["nuevodiariodesalta", "eltribuno", "quepasasalta", "infobae", "tn", "elonce"];
+const editorials = Array.from({ length: 30 }, (_, i) => ({
+  titulo: i % 7 === 0 ? LONG_TITLE.slice(0, 100) : `Demo editorial ${i + 1}: el concejo debate una ordenanza sobre transporte y horarios nocturnos`,
+  extracto: "Extracto de demostración.", url: `https://medio.ejemplo.test/nota-${i + 1}`, source: SOURCES[i % SOURCES.length],
+  imagen: `C:\HolaSalta\demo\fotos\nota_${i}.jpg`, imagen_optimizada: `C:\HolaSalta\demo\fotos\nota_${i}_opt.jpg`,
+  imagenes_url: i % 4 === 3 ? "[]" : `['${img(i + 10)}', 'https://medio.ejemplo.test/otra.jpg']`,
+  parrafos: ["Primer párrafo de demostración.", "Segundo párrafo."], fecha_scraping: iso(20 + i * 9),
+}));
+const imports = Array.from({ length: 100 }, (_, i) => ({
+  wordpress_post_id: 5000 + i, wordpress_imported: true, titulo: `Demo publicada en la web ${i + 1}: obras en avenidas y cortes de tránsito`, extracto: "",
+  parrafos: ["x"], content_html: "<p>x</p>", url_wordpress: `https://holasalta.ejemplo.test/p-${i}`, web_url: `https://holasalta.ejemplo.test/p-${i}`,
+  imagen: img(i), source: "web",
+}));
 const groups = Array.from({ length: 14 }, (_, i) => ({ id: `g${i}@g.us`, nombre: `Grupo demo ${i + 1}` }));
-const wpPosts = articles.slice(0, 4).map((a, i) => ({ id: `wp${i}`, title: a.titulo, titulo: a.titulo, url: a.web_url, web_url: a.web_url, imagen: a.imagen, date: iso(60 * (i + 2)), extracto: a.extracto }));
+const wpPosts = Array.from({ length: 100 }, (_, i) => ({ id: 9000 + i, titulo: i % 9 === 0 ? LONG_TITLE.slice(0, 100) : `Demo post ${i + 1}: la provincia anunció el cronograma de pagos de diciembre`, extracto: "Extracto del post.", url_wordpress: `https://holasalta.ejemplo.test/post-${i}`, fecha: iso(60 * (i + 1)), imagen: i % 6 === 5 ? null : i % 11 === 10 ? "https://holasalta.ejemplo.test/rota.jpg" : img(i + 40), featured_media: i, categories: [1] }));
 
 const platform_results_partial = {
   instagram: { status: "completed", permalink: "https://ejemplo.test/ig/1" },
@@ -49,7 +64,7 @@ const snap = (key, payload, ageMin = 1) => ({ key, revision: 1, schemaVersion: 1
 const snapshots = [
   snap("automation.status", { status: "running", workers: 2, queue: 3 }),
   snap("automation.jobs", { jobs: [{ id: "j1", type: "news_publish", status: "completed", created_at: iso(120), updated_at: iso(110) }, { id: "j2", type: "x_video_publish", status: "partial_success", created_at: iso(500), updated_at: iso(480) }] }),
-  snap("news.current", { articles }),
+  snap("news.current", [...imports, ...articles, ...editorials]),
   snap("whatsapp.groups", { grupos: groups }),
   snap("whatsapp.group_sets", { sets: [{ id: "s1", nombre: "Conjunto demo principal", default: true, grupos: groups.slice(0, 6) }] }),
   snap("wordpress.posts", { posts: wpPosts }),
@@ -71,6 +86,8 @@ const commands = [
   cmd(8, "news.publish", "completed_unverified", 260, { errorMessage: "No pudimos confirmar la publicación en Facebook" }),
   cmd(9, "xvideo.create_upload", "completed", 700),
   cmd(10, "snapshot.refresh", "completed", 30),
+  cmd(11, "scraper.details", "completed", 25, { payload: { source: "nuevodiariodesalta", urls: [] }, result: { articles: editorials.slice(0, 5) } }),
+  cmd(12, "news.publish", "partial_success", 15, { payload: { platforms: ["web", "instagram"], directNewsItems: [editorials[1]] } }),
 ];
 const sev = ["warning", "critical", "info"];
 const notifications = { unread: 3, monitor: { lastSyncAt: iso(3), silent: false }, items: [

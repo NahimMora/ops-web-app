@@ -1,6 +1,7 @@
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import type { RunCommand } from "../../ui";
-import { ManualNews, Prepared, Scrapers, WordPressShare } from "./content";
+import { ManualNews, Scrapers, WordPressShare } from "./content";
+import { Prepared } from "./prepared/Prepared";
 
 /** Noticias: un solo recorrido (Encontradas → Preparadas → Publicadas) más "Nueva noticia". */
 export function News({ sub, commands, snapshots, run, go }: { sub: string; commands: CommandRecord[]; snapshots: Record<string, any>; run: RunCommand; go(sub: string): void }) {

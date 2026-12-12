@@ -5,5 +5,7 @@ import "./styles/legacy.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/components.css";
+import "./styles/news.css";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

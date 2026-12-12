@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { WhatsAppSelector, normalizeGroups } from "../news/content";
+import { WhatsAppSelector } from "../../components/publishing/WhatsAppSelector";
+import { normalizeGroups } from "../../lib/whatsapp-groups";
 import type { RunCommand, ContentItem } from "../../ui";
 import { PLATFORMS, defaultPlatforms, isSuspended, suspendedReason, type PlatformKey } from "../../lib/platforms";
 

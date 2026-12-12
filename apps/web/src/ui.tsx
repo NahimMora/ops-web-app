@@ -114,6 +114,7 @@ export function articleAge(item: ContentItem, now = Date.now()) {
   const candidates = [
     item.fecha_publicacion,
     item.published_at,
+    item.fecha_scraping,
     item.date,
     item.fecha,
     item.fecha_texto,

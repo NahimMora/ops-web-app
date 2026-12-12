@@ -33,8 +33,8 @@ body {
     var(--surface-2),
     var(--bg);
 }
-button, input, select, textarea { font: inherit; }
-button, .button {
+:where(button, input, select, textarea) { font: inherit; }
+:where(button, .button) {
   min-height: 38px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -44,19 +44,19 @@ button, .button {
   cursor: pointer;
   transition: border-color .16s ease, background .16s ease, transform .16s ease, box-shadow .16s ease;
 }
-button:hover:not(:disabled), .button:hover { border-color: rgba(237, 22, 102, .68); background: #2f2f2f; }
-button:active:not(:disabled) { transform: translateY(1px); }
-button:disabled { cursor: not-allowed; opacity: .45; }
-button.primary, .button.primary {
+:where(button:hover:not(:disabled), .button:hover) { border-color: rgba(237, 22, 102, .68); background: #2f2f2f; }
+:where(button:active:not(:disabled)) { transform: translateY(1px); }
+:where(button:disabled) { cursor: not-allowed; opacity: .45; }
+:where(button.primary, .button.primary) {
   border-color: transparent;
   color: white;
   font-weight: 750;
   background: var(--surface-2);
   box-shadow: 0 9px 28px rgba(237, 22, 102, .2);
 }
-button.primary:hover:not(:disabled) { border-color: transparent; background: var(--surface-2); box-shadow: 0 11px 32px rgba(237, 22, 102, .3); }
-button.ghost { background: transparent; border-color: transparent; }
-button.danger-ghost { color: #ff9aaa; border-color: rgba(255, 102, 125, .28); background: rgba(255, 102, 125, .07); }
+:where(button.primary:hover:not(:disabled)) { border-color: transparent; background: var(--surface-2); box-shadow: 0 11px 32px rgba(237, 22, 102, .3); }
+:where(button.ghost) { background: transparent; border-color: transparent; }
+:where(button.danger-ghost) { color: #ff9aaa; border-color: rgba(255, 102, 125, .28); background: rgba(255, 102, 125, .07); }
 .wide { width: 100%; }
 a { color: #f58ac0; }
 input, select, textarea {

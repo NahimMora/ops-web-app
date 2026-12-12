@@ -5,6 +5,24 @@ ni los motores, no se publicó nada. Para compartir con ChatGPT: este resumen + 
 + las imágenes de `ops-ux-audit/capturas/`. Detalle completo: [OPS_UX_AUDIT.md](OPS_UX_AUDIT.md) (Parte I = Codex,
 Parte II = R2). Etiquetas: **[CODEX]** original · **[R2]** nuevo · **[R2-CORR]** corrección.
 
+## Actualización R2b — lectura con sesión autenticada (12/12/2026)
+
+Con tu sesión abierta se leyeron, solo con GET y solo como conteos, los últimos 500 pedidos (25/11–12/12) y la auditoría.
+Ver sección 30 del informe. Lo nuevo:
+
+- **P1: X (suspendido) viene marcado y falla en el 100 % de los pedidos que lo incluyen: 24 de 28 publicaciones de
+  noticias figuran "Éxito parcial"** solo por eso. El parcial real queda tapado. Destino X deshabilitado y fuera del resultado.
+- **Una sola cuenta** usa Ops; no se sabe cuántas personas ni dispositivos. **36 ingresos en 15 días**, cada uno con
+  contraseña y 2FA: fricción en el celular (decisión D15 sobre duración de sesión).
+- **El "Pendiente" por destino en videos se confirma con datos reales** y es **solo frontend**: el listado ya trae el
+  resultado por destino y por página de Facebook; un video "exitoso" puede traer X fallido.
+- **Esperas largas** (mediana): lote de videos 28 min, subida de archivo 11 min, publicar video 6 min, publicar noticias 3 min,
+  cambiar título 24 s: la bandeja "En curso" es necesaria.
+- **Datos reales de diseño**: títulos de video 72 caracteres de mediana (máx. 89), captions hasta 2.100, 130 noticias
+  preparadas; la página de Videos mide ~10.000 px en un ancho de 500 px (Publicar a 2.526 px).
+- "Datos sincronizados 11/12" no mide frescura (7 de 12 datos figuran no frescos, uno de 145 días).
+- Sigue pendiente: dispositivo real (celular), observar 3–5 sesiones y placas/feed de Instagram.
+
 ## 1. Decisiones del operador (punto de partida)
 
 Uso frecuente desde **celular y computadora** · interfaz **oscura** · **mobile-first** · identidad **propia de
@@ -107,7 +125,7 @@ visuales con datos ficticios que conviene reconfirmar con reales.
 D1 cuántas personas y desde qué dispositivo · **D2 Instagram manual ¿desde el celular?** · **D3 4 destinos + Más** ·
 D4 marca compacta · D5 tipografía propia autoalojada · D6 fucsia exacto · D7 borradores locales o en servidor ·
 D8 qué significa "guardar" con reescritura · D9 confirmación en videos/lotes · D10 alcance de "Limpiar trabajos" ·
-D11 X suspendido · D12 qué avisos interrumpen · D13 PWA · D14 instrumentación de dispositivo. Detalle y
+D11 X suspendido (ahora P1) · D15 duración de sesión · D12 qué avisos interrumpen · D13 PWA · D14 instrumentación de dispositivo. Detalle y
 recomendaciones: sección 28 del informe.
 
 ## 10. Para cerrar lo que falta

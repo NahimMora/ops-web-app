@@ -506,7 +506,7 @@ de captura (carpeta `docs/ops-ux-audit/`).
 |---|---|
 | Sin capturas ni prueba responsive | **Cerrado con salvedad**: 56 capturas y mediciones en 390/768/1440 de la interfaz real con **datos ficticios** (`INVENTARIO_CAPTURAS.md`). No son del sitio autenticado ni de un celular físico |
 | Sin análisis de uso por tipo de operación | **Cerrado en gran parte**: bitácora del agente de FERNANDO, 53 días (20/10–11/12), 2.653 pedidos (sección 18). Sigue sin ser navegación por pantalla |
-| Sin MySQL de Hostinger | **No cerrado**: FERNANDO no guarda credenciales de MySQL (solo las del agente) y entrar al panel exige contraseña + 2FA, que Claude no ingresa. Se dejó `datos/consultas_mysql_solo_lectura.sql` con 10 consultas de agregados para correr en phpMyAdmin |
+| Sin MySQL de Hostinger | **Parcialmente cerrado en la sección 30** (lectura autenticada de los últimos 500 pedidos y auditoría). MySQL directo sigue sin leerse: FERNANDO no guarda credenciales de MySQL (solo las del agente) y entrar al panel exige contraseña + 2FA, que Claude no ingresa. Se dejó `datos/consultas_mysql_solo_lectura.sql` con 10 consultas de agregados para correr en phpMyAdmin |
 | Sin feed de Instagram ni placas recientes | **No cerrado**: sin acceso a Instagram ni a Chrome. Se revisaron los recursos de marca del repositorio de News (sección 20) |
 | Sin sesiones observadas | **No cerrado** (requiere al operador; protocolo en 29) |
 | Dispositivo móvil | **No se puede medir con los datos actuales**: ni `sessions` ni `audit_log` guardan user-agent ni IP (C: migraciones y servidor). Ver 18.5 |
@@ -669,7 +669,7 @@ valores de 768 y 1440 son casi iguales (el diseño no cambia de comportamiento e
 | R2-04 | P2 | C: `m06`, `m07`, `interaction.json` | Título de video = input de **una línea**: un título de 181 caracteres muestra ~29 % (276 de 955 px). Caption = 4 filas / 82 px (16 % de la pantalla con teclado). El botón "Guardar texto" queda fuera de vista | Título multilínea autoexpandible; editor de caption a pantalla completa con "Listo". Frontend |
 | R2-05 | P2 | C: `.alert`/`.ops-alert-stack` sticky `top:74px`, fondo `rgba(255,202,92,.12)` (`d03`, `m06`) | El aviso fijo es **translúcido y se superpone al contenido**: tapa botones en escritorio (`d03`) y el preview con teclado abierto (`m06`) | Avisos no superpuestos: una franja colapsable de una línea con contador, fondo opaco. Frontend |
 | R2-06 | P2 | C: `interaction2.json` (390) | **El contenido principal queda lejos**: en Preparadas la primera noticia empieza en y=1.430 (1,7 pantallas) tras la elección de destinos; en Videos la primera tarjeta en y=1.989 (2,4 pantallas) y su botón **Publicar en y=2.721 (3,2 pantallas)** tras tres formularios de alta; en Manual el botón de revisión en y=1.786 | Lista primero, acciones de alta en una hoja; destinos dentro de la confirmación. Frontend |
-| R2-07 | P2 | C: `m03`, `m04` | X (suspendido) marcado por defecto y listado en "5 destinos" de la confirmación | Destino visible pero deshabilitado con motivo ("Pausado por decisión operativa"); sin marcar. Frontend (conserva histórico) |
+| R2-07 | **P1** (ver R2-16) | C: `m03`, `m04`; sección 30: X falló en 25 de 25 pedidos | X (suspendido) marcado por defecto y listado en "5 destinos" de la confirmación | Destino visible pero deshabilitado con motivo ("Pausado por decisión operativa"); sin marcar. Frontend (conserva histórico) |
 | R2-08 | P2 | C: no hay navegación inferior; menú lateral oculto (`left:-304`); botones del menú de 41 px | Todo cambio de sección exige abrir la hamburguesa y llegar arriba; ninguna acción frecuente a un toque | Navegación inferior (sección 21–23). Frontend |
 | R2-09 | P2 | C: 0 reglas `:focus-visible`, 0 `prefers-reduced-motion`, 0 `safe-area-inset`; `theme-color` `#07111f` ≠ fondo `#100d14` | Sin indicador de foco propio; en teléfonos con barra/gestos inferior los controles pueden quedar tapados; el color de la barra del navegador no coincide | Tokens de foco, movimiento reducido, `env(safe-area-inset-*)`, `theme-color` de marca. Frontend |
 | R2-10 | P3 | C: `font-family: Inter…` sin `@font-face` | La fuente declarada no se entrega con el sitio: cada dispositivo cae a su fuente del sistema. Barlow/Anton no están en Ops | Tipografía propia autoalojada (licencia OFL en `remotion/public/fonts`). Frontend, copiando archivos de fuente sin tocar Remotion |
@@ -924,7 +924,7 @@ Se marca el origen de cada ítem: [CODEX] ya estaba en la sección 14; [R2] nuev
 
 | ID | Decisión | Recomendación R2 |
 |---|---|---|
-| D1 | ¿Cuántas personas usan Ops y desde qué dispositivo cada una? | Responder; define si hay concurrencia y borradores compartidos |
+| D1 | ¿Cuántas personas usan Ops y desde qué dispositivo cada una? (se sabe que hay **una sola cuenta**) | Responder; define si hay concurrencia y borradores compartidos |
 | D2 | ¿La publicación manual de Instagram se hace desde el celular? | Si sí, Instagram como destino propio |
 | D3 | ¿Aprobás 4 destinos + Más (Hoy, Videos, Noticias, Instagram) en lugar de los 7 de Codex? | Sí |
 | D4 | Marca compacta para ícono y cabecera | Elegir (sección 20.4); no inventar |
@@ -950,3 +950,58 @@ Se marca el origen de cada ítem: [CODEX] ya estaba en la sección 14; [R2] nuev
   resumen ejecutivo y `INVENTARIO_CAPTURAS.md` para definir los prototipos.
 - Restricción vigente: **esta etapa es solo de investigación y diseño conceptual**; nada de lo aquí propuesto está
   aprobado ni autoriza implementar, fusionar con `main` ni desplegar.
+
+## 30. Lectura con sesión autenticada (R2b, 12/12/2026)
+
+Después de la Parte II el operador abrió una sesión en ops.holasalta.com y se leyó el panel **solo con GET desde esa
+sesión** (`/api/commands?limit=500`, `/api/audit`, `/api/dashboard` y su listado de snapshots), devolviendo únicamente
+conteos y formas de datos: ningún texto, URL, grupo ni correo, y no se hizo clic en nada que publique, guarde, limpie,
+cancele o reintente. No es MySQL directo (el servidor limita la consulta a los últimos 500 registros), pero reemplaza
+la parte que importaba de las consultas que no se habían podido correr. No se guardaron capturas del sitio real (muestra
+nombres de personas y noticias); las del repositorio siguen siendo con datos ficticios.
+
+### 30.1 Qué responde y qué corrige
+
+| Tema | Resultado [R2b, C] | Efecto en el informe |
+|---|---|---|
+| Ventana disponible | Últimos **500 pedidos: 25/11–12/12 (17 días)** y 500 registros de auditoría: 27/11–12/12. Más atrás solo vale la bitácora local de la sección 18 | Ambas fuentes se complementan; la del servidor es la que ve el panel |
+| Cuentas | **Una sola cuenta** creó los 500 pedidos y todo el actor de auditoría es `user` | D1 queda parcialmente respondida: se usa **una cuenta**; no se sabe cuántas personas ni dispositivos la comparten |
+| Estados | 456 completados, **26 éxito parcial**, 18 fallidos | Los parciales son 5 % de los pedidos pero casi todos son noticias (ver abajo) |
+| **Publicar noticias** | **24 de 28 terminaron en "Éxito parcial"** y **X falló en los 25 pedidos que lo incluyeron**; Web 28/28, Facebook 25/25, WhatsApp 24 (1 con error), Instagram 22 (4 sin ítems) | **Hallazgo P1 nuevo (R2-16)**: con X marcado por defecto y suspendido, **casi toda publicación de noticias sale "parcial" por culpa de X**. Un parcial real queda enterrado en el ruido. R2-07 sube de P2 a P1 |
+| Publicar video | 15 pedidos de publicar video/lote: **todos "completed"**; su `result` es el **job completo** (claves `job_id, parent_batch_id, status, publish_status…`), **sin `summary`** | Confirma con datos reales la causa de R2-01 (destinos en "Pendiente" en el detalle) |
+| Forma real de `platform_results` | Por destino: `{status: success\|failed, error_code, pages{…}, targets_*…}`. Un video con `publish_status: success` trae `x: failed (x_rate_limited)` | **R2-01 es solo frontend**: el listado de videos ya trae el resultado por destino y por página de Facebook. Además un job "exitoso" puede tener X fallido: el estado global no alcanza |
+| Instagram manual | 72 pedidos en el período, 8 rechazados (protecciones documentadas: ya salió/ya no está en la cola) | Uso alto y reciente: respalda D2/Instagram como destino |
+| Duraciones (mediana, de pedido a cierre) | Lote de videos **28 min**; subir archivo **11 min**; publicar video **6 min**; publicar noticias **3 min**; cambiar título/caption **24 s**; Instagram manual 5 s; buscar noticias (todas) 64 s | Las esperas son largas: la **bandeja "En curso"** deja de ser un lujo. El cambio de título en 24 s confirma la corrección del 12/12 |
+| Ingresos | **36 inicios de sesión en 15 días** (≈2,4 por día). El TTL por defecto de la sesión es 12 h; **no se verificó el valor de producción** | Cada ingreso pide contraseña y 2FA: en el celular es una fricción frecuente. Evaluar sesión más larga o "recordar este dispositivo" (decisión de seguridad, no solo UX) |
+| Horas (Argentina, 17 días) | Picos a las 9–10 h, 14 h, 16 h y **22–23 h** (74 pedidos); 0–3 h: 72 | Se mantiene el patrón de la sección 18.4 |
+| Por semana | 23/11: 154 · 30/11: 158 · 7/12: 188 | Uso estable y creciente en Videos e Instagram |
+| Frescura de datos | De 12 snapshots, **7 figuran `fresh:false`**, uno de ellos (`wix.unpinned`) con **145 días**; Resumen muestra "**Datos sincronizados 11/12**" porque cuenta payloads disponibles, no frescos. `news.current`, `instagram.pending`, grupos y `wix.unpinned` solo cambian cuando cambia su contenido | Confirma UX20 con datos reales: `fresh` y la fecha mezclan "sin cambios" con "sin chequeo". Hace falta el contrato de "último chequeo" (sección 24); mientras tanto, no mostrar "X/Y sincronizados" ni "hace N horas" como si fueran frescura |
+| Snapshot obsoleto | `wix.unpinned` (145 días) sigue contando en el resumen | Candidato a limpiar del cómputo (frontend) o retirar (decisión) |
+
+### 30.2 Parámetros reales para el diseño (datos reales, solo longitudes)
+
+| Dato | Valor real | Implicación |
+|---|---|---|
+| Títulos de video | mediana **72**, p90 84, **máx. 89** caracteres (13 videos; 2 sin título) | El caso de 181 de las capturas es extremo. Aun así **72 caracteres no entran en una línea** en el celular: el título multilínea sigue siendo necesario |
+| Caption de video | mediana **235**, p90 **1.052**, **máx. 2.100** (límite 2.200) | Hace falta un editor de caption amplio y contador, no 4 filas |
+| Noticias preparadas | **130** en la lista; título mediana 83, p90 95, máx. 108 | La lista de Preparadas necesita búsqueda, filtros y paginación o carga progresiva en el celular |
+| Videos en pantalla | 13 tarjetas (11 listas, 2 en cola) | Con 13 tarjetas la página real mide **10.272 px** en un ancho de 500 px (≈ 15 pantallas). La primera tarjeta empieza a 1.918 px y su **Publicar a 2.526 px**. Confirma R2-06 con datos reales |
+| Campos de texto | 11 px también en el sitio real | Confirma R2-03 |
+| Vista previa real | Video vertical que ocupa casi toda la pantalla; el título se corta en una línea (`…fallecimiento de r`) | Confirma R2-04 |
+
+Chrome no deja abrir ventanas de menos de 500 px: las medidas de 390 siguen siendo las del emulador de la sección 19.
+
+### 30.3 Nuevo hallazgo y prioridad
+
+| ID | Prio. | Hallazgo | Mejora conceptual |
+|---|---|---|---|
+| **R2-16** | **P1** | X (suspendido) viene seleccionado y hace fallar el 100 % de los pedidos que lo incluyen; **86 % de las publicaciones de noticias figuran "Éxito parcial"** | Destino X deshabilitado con motivo y **fuera del cómputo** de resultado. Con X fuera, "parcial" volvería a significar algo. Frontend (no reactiva X) |
+| R2-17 | P2 | 36 ingresos en 15 días, cada uno con contraseña y 2FA | Estudiar duración de sesión / dispositivo recordado (decisión D15) |
+| R2-18 | P2 | "Datos sincronizados 11/12" y `fresh` no miden frescura | No usar ese contador; mostrar "última señal del agente" y esperar el contrato de último chequeo |
+
+Decisión nueva **D15**: duración de la sesión y "recordar dispositivo" para el celular (afecta seguridad; no se cambia sin tu orden).
+
+### 30.4 Qué sigue abierto
+
+Sigue sin saberse el dispositivo (el servidor no lo guarda), cuántas personas usan la cuenta, y qué significa el 0,9 cambios de
+texto por publicación en tiempo real. Para cerrar: observar 3–5 sesiones y probar las capturas en el celular físico.

@@ -74,9 +74,14 @@ export function putTemporaryVideo(
   });
 }
 
-export function createCommand(type: CommandType, payload: Record<string, unknown>, priority = 0): Promise<any> {
-  const signature = `${type}:${JSON.stringify(payload)}`; const existing = inflight.get(signature); if (existing) return existing;
-  const promise = commandKey(type, signature).then((key) => request("/api/commands", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ type, payload, priority }) })).finally(() => inflight.delete(signature));
+/**
+ * `submissionKey` identifica UN envío de la persona: si la respuesta se pierde y se reintenta con la misma clave, el
+ * servidor devuelve el pedido ya creado en vez de crear otro (idempotencia). Sin clave, cada llamada es un pedido nuevo.
+ */
+export function createCommand(type: CommandType, payload: Record<string, unknown>, priority = 0, submissionKey?: string): Promise<any> {
+  const signature = `${type}:${JSON.stringify(payload)}:${submissionKey ?? ""}`; const existing = inflight.get(signature); if (existing) return existing;
+  const keyPromise = submissionKey ? Promise.resolve(`${type}:${submissionKey}`) : commandKey(type, signature);
+  const promise = keyPromise.then((key) => request("/api/commands", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ type, payload, priority }) })).finally(() => inflight.delete(signature));
   inflight.set(signature, promise); return promise;
 }
 

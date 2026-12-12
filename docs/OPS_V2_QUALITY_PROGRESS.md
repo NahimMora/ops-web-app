@@ -14,7 +14,7 @@ Registro breve para retomar tras compactación.
 | # | Estado | Commit |
 |---|---|---|
 | 0 Traspaso | `continuar-codex.md` en la raíz con todo el plan | ver git log |
-| 1 Visual | pendiente | |
+| 1 Visual | en curso: `components/Icon.tsx` (54 íconos Lucide ISC, generador `docs/ops-ux-audit/herramientas/gen-icons.mjs`), `styles/tokens.css` con la paleta nueva y Barlow normal. Falta: aplicar en componentes, sacar Condensed de `base.css`, reemplazar `components/Icons.tsx` viejo | ver git log |
 | 2 Navegación | pendiente | |
 | 3 Noticias | pendiente | |
 | 4 Videos (+ contexto editorial) | pendiente | |

@@ -47,7 +47,13 @@ npm run typecheck && npm run lint && npx vitest run && npm run build:web
 - Validación visual: `docs/ops-ux-audit/herramientas/validar-v2.mjs` (Chrome headless + `mock.mjs`, 13 vistas × 5 anchos, métricas).
 
 ### En la rama feat/ops-v2-quality
-- Solo este archivo y `docs/OPS_V2_QUALITY_PROGRESS.md`. **Ninguna etapa del pedido nuevo está implementada todavía.**
+- Este archivo y `docs/OPS_V2_QUALITY_PROGRESS.md` (ahí está el avance por etapa, **mirarlo primero**).
+- Hecho: `apps/web/src/components/Icon.tsx` (54 íconos de Lucide 0.555.0 copiados como datos desde un `lucide-react` oficial que ya
+  estaba en el disco, licencia en `components/icons/LICENSE-lucide.txt`, generador `docs/ops-ux-audit/herramientas/gen-icons.mjs`;
+  uso: `<Icon name="search" />`, con `label` si va sin texto). `styles/tokens.css` reescrito con la paleta del pedido, tintes por
+  estado/plataforma, sombras, y Barlow normal como fuente de títulos (`--font-head`), Condensed/Anton solo en `--font-brand`/`--font-display`.
+  El viejo `components/Icons.tsx` (6 íconos) sigue en uso por `JobsTray` y `App`: reemplazarlo por `Icon` y borrarlo.
+- No hay logos oficiales de plataformas en el disco (no hay `simple-icons`); se usan trazos de Lucide siempre junto al nombre.
 
 ---
 

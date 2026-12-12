@@ -1,0 +1,377 @@
+{
+  "390-videos": {
+    "width": 390,
+    "h": 2647,
+    "small": 0
+  },
+  "390-editor": {
+    "width": 390,
+    "h": 1136,
+    "small": 0
+  },
+  "390-videos-nuevo": {
+    "width": 390,
+    "h": 2647,
+    "small": 0
+  },
+  "390-archivo": {
+    "width": 390,
+    "h": 2647,
+    "small": 0
+  },
+  "390-noticias-encontradas": {
+    "width": 390,
+    "h": 1042,
+    "small": 0
+  },
+  "390-noticias-publicadas": {
+    "width": 390,
+    "h": 11897,
+    "small": 0
+  },
+  "390-noticias-preparadas": {
+    "width": 390,
+    "h": 1098,
+    "small": 0
+  },
+  "390-nota": {
+    "width": 390,
+    "h": 1649,
+    "small": 0
+  },
+  "390-revisar": {
+    "width": 390,
+    "h": 844,
+    "small": 0
+  },
+  "390-desconocidas": {
+    "width": 390,
+    "h": 4391,
+    "small": 0
+  },
+  "390-confirmada": {
+    "width": 390,
+    "h": 1242,
+    "small": 0
+  },
+  "390-importadas": {
+    "width": 390,
+    "h": 29165,
+    "small": 0
+  },
+  "390-tanda": {
+    "width": 390,
+    "h": 1098,
+    "small": 0
+  },
+  "390-instagram": {
+    "width": 390,
+    "h": 1413,
+    "small": 0
+  },
+  "390-instagram-pendientes": {
+    "width": 390,
+    "h": 1068,
+    "small": 0
+  },
+  "1440-videos": {
+    "width": 1440,
+    "h": 1475,
+    "small": 0
+  },
+  "1440-editor": {
+    "width": 1440,
+    "h": 2539,
+    "small": 0
+  },
+  "1440-videos-nuevo": {
+    "width": 1440,
+    "h": 1475,
+    "small": 0
+  },
+  "1440-archivo": {
+    "width": 1440,
+    "h": 1475,
+    "small": 0
+  },
+  "1440-noticias-encontradas": {
+    "width": 1440,
+    "h": 900,
+    "small": 0
+  },
+  "1440-noticias-publicadas": {
+    "width": 1440,
+    "h": 7237,
+    "small": 0
+  },
+  "1440-noticias-preparadas": {
+    "width": 1440,
+    "h": 900,
+    "small": 0
+  },
+  "1440-nota": {
+    "width": 1440,
+    "h": 965,
+    "small": 0
+  },
+  "1440-revisar": {
+    "width": 1440,
+    "h": 900,
+    "small": 0
+  },
+  "1440-desconocidas": {
+    "width": 1440,
+    "h": 2283,
+    "small": 0
+  },
+  "1440-confirmada": {
+    "width": 1440,
+    "h": 900,
+    "small": 0
+  },
+  "1440-importadas": {
+    "width": 1440,
+    "h": 14323,
+    "small": 0
+  },
+  "1440-tanda": {
+    "width": 1440,
+    "h": 900,
+    "small": 0
+  },
+  "1440-instagram": {
+    "width": 1440,
+    "h": 1230,
+    "small": 0
+  },
+  "1440-instagram-pendientes": {
+    "width": 1440,
+    "h": 1065,
+    "small": 0
+  },
+  "320-videos": {
+    "width": 320,
+    "h": 2692,
+    "small": 0
+  },
+  "320-editor": {
+    "width": 320,
+    "h": 1252,
+    "small": 0
+  },
+  "320-videos-nuevo": {
+    "width": 320,
+    "h": 2692,
+    "small": 0
+  },
+  "320-archivo": {
+    "width": 320,
+    "h": 2692,
+    "small": 0
+  },
+  "320-noticias-encontradas": {
+    "width": 320,
+    "h": 1091,
+    "small": 0
+  },
+  "320-noticias-publicadas": {
+    "width": 320,
+    "h": 11897,
+    "small": 0
+  },
+  "320-noticias-preparadas": {
+    "width": 320,
+    "h": 1147,
+    "small": 0
+  },
+  "320-nota": {
+    "width": 320,
+    "h": 1647,
+    "small": 0
+  },
+  "320-revisar": {
+    "width": 320,
+    "h": 752,
+    "small": 0
+  },
+  "320-desconocidas": {
+    "width": 320,
+    "h": 4411,
+    "small": 0
+  },
+  "320-confirmada": {
+    "width": 320,
+    "h": 1344,
+    "small": 0
+  },
+  "320-importadas": {
+    "width": 320,
+    "h": 34022,
+    "small": 0
+  },
+  "320-tanda": {
+    "width": 320,
+    "h": 1147,
+    "small": 0
+  },
+  "320-instagram": {
+    "width": 320,
+    "h": 1456,
+    "small": 0
+  },
+  "320-instagram-pendientes": {
+    "width": 320,
+    "h": 1114,
+    "small": 0
+  },
+  "430-videos": {
+    "width": 430,
+    "h": 2625,
+    "small": 0
+  },
+  "430-editor": {
+    "width": 430,
+    "h": 1136,
+    "small": 0
+  },
+  "430-videos-nuevo": {
+    "width": 430,
+    "h": 2625,
+    "small": 0
+  },
+  "430-archivo": {
+    "width": 430,
+    "h": 2625,
+    "small": 0
+  },
+  "430-noticias-encontradas": {
+    "width": 430,
+    "h": 999,
+    "small": 0
+  },
+  "430-noticias-publicadas": {
+    "width": 430,
+    "h": 11897,
+    "small": 0
+  },
+  "430-noticias-preparadas": {
+    "width": 430,
+    "h": 1098,
+    "small": 0
+  },
+  "430-nota": {
+    "width": 430,
+    "h": 1672,
+    "small": 0
+  },
+  "430-revisar": {
+    "width": 430,
+    "h": 932,
+    "small": 0
+  },
+  "430-desconocidas": {
+    "width": 430,
+    "h": 4391,
+    "small": 0
+  },
+  "430-confirmada": {
+    "width": 430,
+    "h": 1198,
+    "small": 0
+  },
+  "430-importadas": {
+    "width": 430,
+    "h": 28948,
+    "small": 0
+  },
+  "430-tanda": {
+    "width": 430,
+    "h": 1098,
+    "small": 0
+  },
+  "430-instagram": {
+    "width": 430,
+    "h": 1458,
+    "small": 0
+  },
+  "430-instagram-pendientes": {
+    "width": 430,
+    "h": 1067,
+    "small": 0
+  },
+  "768-videos": {
+    "width": 768,
+    "h": 2603,
+    "small": 0
+  },
+  "768-editor": {
+    "width": 768,
+    "h": 1065,
+    "small": 0
+  },
+  "768-videos-nuevo": {
+    "width": 768,
+    "h": 2603,
+    "small": 0
+  },
+  "768-archivo": {
+    "width": 768,
+    "h": 2603,
+    "small": 0
+  },
+  "768-noticias-encontradas": {
+    "width": 768,
+    "h": 1028,
+    "small": 0
+  },
+  "768-noticias-publicadas": {
+    "width": 768,
+    "h": 14301,
+    "small": 0
+  },
+  "768-noticias-preparadas": {
+    "width": 768,
+    "h": 1029,
+    "small": 0
+  },
+  "768-nota": {
+    "width": 768,
+    "h": 1735,
+    "small": 0
+  },
+  "768-revisar": {
+    "width": 768,
+    "h": 1024,
+    "small": 0
+  },
+  "768-desconocidas": {
+    "width": 768,
+    "h": 4167,
+    "small": 0
+  },
+  "768-confirmada": {
+    "width": 768,
+    "h": 1172,
+    "small": 0
+  },
+  "768-importadas": {
+    "width": 768,
+    "h": 28406,
+    "small": 0
+  },
+  "768-tanda": {
+    "width": 768,
+    "h": 1029,
+    "small": 0
+  },
+  "768-instagram": {
+    "width": 768,
+    "h": 1838,
+    "small": 0
+  },
+  "768-instagram-pendientes": {
+    "width": 768,
+    "h": 1161,
+    "small": 0
+  }
+}

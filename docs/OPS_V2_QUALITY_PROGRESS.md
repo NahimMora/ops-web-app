@@ -21,7 +21,7 @@ Registro breve para retomar tras compactación.
 | 5 Instagram | Manual y pendientes con acceso directo, placas, texto, descarga y prioridad por intervención | 63463a5 |
 | 6 Inicio/operación | implementado | 0db92e4 |
 | 7 Código/CSS | Separados estilos de Videos e Instagram y hook de avisos, retiradas reglas de listas anteriores. Se conserva CSS compartido aún usado. | ver historial |
-| 8 Validación | 164 pruebas Ops, 108 de video Manager, 80 vistas medidas. Ver [informe](ops-v2/calidad/README.md). | 3a32d96 y siguientes |
+| 8 Validación | Auditoría final. Ops 172 correctas. Manager 628 correctas y un error de colección en el scraper El Once Salta. Se midieron 75 combinaciones de vista y ancho. Ver [informe](ops-v2/calidad/README.md). | be371f5, b6362d1, 5c0f276 |
 
 ## Notas para seguir
 - Capturas: `node docs/ops-ux-audit/herramientas/capturar.mjs <puerto> 390x844,1440x900 "noticias/preparadas,lugar!js-a-ejecutar" [--full]`

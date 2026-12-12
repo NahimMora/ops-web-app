@@ -7,5 +7,6 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/components.css";
 import "./styles/news.css";
+import "./styles/videos.css";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

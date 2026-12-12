@@ -187,6 +187,13 @@ const migrations: Array<{ version: number; name: string; statements: string[] }>
       CONSTRAINT fk_notification_read FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
+}, {
+  // Contexto editorial de un video propio (lo que pasa, dónde, qué importa): solo lo lee el redactor; nunca se publica.
+  version: 4,
+  name: "temporary_media_uploads_editorial_context",
+  statements: [
+    "ALTER TABLE temporary_media_uploads ADD COLUMN editorial_context TEXT NULL",
+  ],
 }];
 
 export async function runMigrations(pool: Pool): Promise<void> {

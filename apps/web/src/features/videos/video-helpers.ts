@@ -82,3 +82,21 @@ export function saveStateOf({ status, dirty, saving, rerenderPending }: JobState
   return "clean";
 }
 
+
+/** Estado del guardado según el comando real (no según que el pedido se haya aceptado). */
+export type EditorState = "dirty" | "sending" | "accepted" | "rendering" | "saved" | "error" | "conflict" | "clean";
+export const EDITOR_TEXT: Record<EditorState, string> = {
+  dirty: "Cambios sin guardar", sending: "Guardando…", accepted: "Pedido aceptado: la PC lo está aplicando",
+  rendering: "Preparando la nueva versión del video", saved: "Guardado", error: "No se pudo guardar", conflict: "El texto cambió en el servidor mientras editabas",
+  clean: "",
+};
+export function editorStateOf(input: { dirty: boolean; sending: boolean; conflict: boolean; commandStatus?: string | null; rerenderPending: boolean; jobStatus: string; savedNow: boolean }): EditorState {
+  if (input.sending) return "sending";
+  if (input.commandStatus === "failed" || input.commandStatus === "cancelled") return "error";
+  if (input.conflict && input.dirty) return "conflict";
+  if (input.commandStatus && ["queued", "claimed", "running"].includes(input.commandStatus)) return "accepted";
+  if (input.dirty) return "dirty";
+  if (input.rerenderPending || (input.savedNow && ["queued", "processing", "enhancing"].includes(input.jobStatus))) return "rendering";
+  if (input.savedNow) return "saved";
+  return "clean";
+}

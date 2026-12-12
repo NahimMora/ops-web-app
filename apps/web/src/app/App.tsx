@@ -152,7 +152,7 @@ export function App() {
             {error && <div className="alert error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Cerrar aviso">×</button></div>}
             {notice && <div className="alert success" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso">×</button></div>}
             {place.section === "inicio" && <Hoy agentOnline={online} hasData={Boolean(dashboard)} videoJobs={normalizeItems(snapshots["xvideo.jobs"]?.payload)} alerts={opsAlerts} commands={commands} igPending={igPending} unread={unread} run={run} go={go} />}
-            {place.section === "videos" && <Videos snapshots={snapshots} commands={commands} run={run} />}
+            {place.section === "videos" && <Videos creating={place.sub === "nuevo"} onCreate={(open) => go({ section: "videos", sub: open ? "nuevo" : "" })} snapshots={snapshots} commands={commands} run={run} />}
             {place.section === "noticias" && <News sub={place.sub} commands={commands} snapshots={snapshots} run={run} go={(sub) => go({ section: "noticias", sub })} />}
             {place.section === "instagram" && <Instagram snapshots={snapshots} run={run} />}
             {place.section === "mas" && <Mas sub={place.sub} subs={current.subs} go={(sub) => go({ section: "mas", sub })} commands={commands} refresh={refresh} snapshots={snapshots} run={run} notifications={notifications} user={user} setUser={setUser} onLogout={signOut} />}

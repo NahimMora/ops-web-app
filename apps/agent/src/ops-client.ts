@@ -7,6 +7,8 @@ export type TemporaryMediaUpload = {
   upload: {
     id: string; fileName: string; contentType: string; sizeBytes: number;
     title: string; caption: string; quality: string; textMode: string;
+    /** Opcional: un servidor anterior no lo manda. */
+    editorialContext?: string;
   };
   downloadUrl: string;
   expiresAt: string;

@@ -206,12 +206,12 @@ export class MySqlRepository implements Repository {
   async createTemporaryMediaUpload(input: Omit<TemporaryMediaUploadRecord, "createdAt" | "updatedAt" | "consumedAt">) {
     await this.pool.query(
       `INSERT INTO temporary_media_uploads
-       (id,created_by,object_key,file_name,content_type,expected_size_bytes,actual_size_bytes,etag,status,title,caption,quality,text_mode,command_id,error_message,expires_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+       (id,created_by,object_key,file_name,content_type,expected_size_bytes,actual_size_bytes,etag,status,title,caption,quality,text_mode,editorial_context,command_id,error_message,expires_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         input.id, input.createdBy, input.objectKey, input.fileName, input.contentType,
         input.expectedSizeBytes, input.actualSizeBytes, input.etag, input.status,
-        input.title, input.caption, input.quality, input.textMode, input.commandId,
+        input.title, input.caption, input.quality, input.textMode, input.editorialContext ?? "", input.commandId,
         input.errorMessage, toDbDate(input.expiresAt),
       ],
     );
@@ -317,6 +317,7 @@ function mapTemporaryMediaUpload(r: DbRow): TemporaryMediaUploadRecord {
     caption: String(r.caption ?? ""),
     quality: String(r.quality),
     textMode: String(r.text_mode),
+    editorialContext: String(r.editorial_context ?? ""),
     commandId: r.command_id ? String(r.command_id) : null,
     errorMessage: r.error_message ? String(r.error_message) : null,
     expiresAt: iso(r.expires_at)!,

@@ -159,7 +159,7 @@ async function prepareArticles(result: any, api: LocalApi) {
 }
 
 async function createVideo(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
-  const form = new FormData(); form.set("source_url", p.sourceUrl); form.set("title", p.title); form.set("caption", p.caption); form.set("quality", p.quality); form.set("text_mode", p.textMode);
+  const form = new FormData(); form.set("source_url", p.sourceUrl); form.set("title", p.title); form.set("caption", p.caption); form.set("quality", p.quality); form.set("text_mode", p.textMode); form.set("editorial_context", String(p.editorialContext ?? ""));
   const created = await api.form("/api/x-video/jobs", form); const jobId = String(created.job_id); await ctx.progress("video_queued", 5, jobId);
   const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed"], ctx, jobId, 4 * 60 * 60_000);
   const result = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
@@ -188,6 +188,7 @@ async function createUploadedVideo(p: Record<string, any>, api: LocalApi, ctx: E
     form.set("caption", temporary.upload.caption);
     form.set("quality", temporary.upload.quality);
     form.set("text_mode", temporary.upload.textMode);
+    form.set("editorial_context", String(temporary.upload.editorialContext ?? ""));
     const created = await api.form("/api/x-video/jobs", form, 20 * 60_000);
     const jobId = String(created.job_id);
     receivedLocally = true;

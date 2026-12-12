@@ -7,7 +7,9 @@ $TaskName = "HolaSalta Ops Local Agent"
 if (-not (Test-Path -LiteralPath (Join-Path $OpsRoot ".secrets\agent.env"))) { throw "Ejecute npm run secrets:generate antes de instalar la tarea." }
 if (-not (Test-Path -LiteralPath (Join-Path $OpsRoot "dist\agent\main.js"))) { throw "Ejecute npm run build antes de instalar la tarea." }
 
-$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Supervisor`""
+# conhost --headless (12/12): consola sin ventana. Sin esto Windows la entrega a Windows Terminal, que guarda
+# todo lo que imprime la tarea y crece varios GB; cerrarlo detenia produccion. Los logs van a sus archivos.
+$action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Supervisor`""
 # COMPUTERNAME, not USERDOMAIN: these PCs aren't domain-joined, and in some
 # session contexts (seen over an SSH-spawned shell) USERDOMAIN resolves to
 # the network workgroup name ("WORKGROUP") instead of the machine name -

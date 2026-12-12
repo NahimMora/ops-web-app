@@ -16,7 +16,7 @@ Registro breve para retomar tras compactación.
 | 0 Traspaso | `continuar-codex.md` en la raíz con todo el plan | ver git log |
 | 1 Visual | en curso: `components/Icon.tsx` (54 íconos Lucide ISC, generador `docs/ops-ux-audit/herramientas/gen-icons.mjs`), `styles/tokens.css` con la paleta nueva y Barlow normal. Falta: aplicar en componentes, sacar Condensed de `base.css`, reemplazar `components/Icons.tsx` viejo | ver git log |
 | 2 Navegación | pendiente | |
-| 3 Noticias | pendiente | |
+| 3 Noticias | en curso: lógica lista y probada en `features/news/news-identity.ts` (isWordpressImport, newsImage, latestBatch, publishHistory, filterPrepared) y `lib/news-image.ts` (ya usada por `articleImage`: arregla las fotos de las preparadas). Falta toda la interfaz: NewsCard/NewsList, Encontradas con barra compacta + FilterSheet + barra contextual, Preparadas lista + editor al abrir + filtros Esta tanda/Pendientes/Importadas, Publicadas, dividir content.tsx | ver git log |
 | 4 Videos (+ contexto editorial) | pendiente | |
 | 5 Instagram | pendiente | |
 | 6 Inicio/operación | pendiente | |

@@ -2,6 +2,7 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
 import type { CommandRecord, CommandType } from "../../../packages/contracts/src/index";
 import { isSuspended, suspendedReason } from "./lib/platforms";
+import { newsImage } from "./lib/news-image";
 import { applyEdit, editorValues, type ArticleEdit } from "./features/news/prepared-drafts";
 
 export type RunCommand = (
@@ -73,14 +74,7 @@ export function articleUrl(item: ContentItem) {
 }
 
 export function articleImage(item: ContentItem) {
-  return String(
-    item.preview_image_url
-    ?? item.imagen_optimizada
-    ?? item.imagen
-    ?? item.image
-    ?? item.thumbnail
-    ?? "",
-  ).trim();
+  return newsImage(item);
 }
 
 export function articleExcerpt(item: ContentItem) {

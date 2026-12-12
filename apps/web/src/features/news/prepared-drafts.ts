@@ -26,7 +26,12 @@ export type ArticleEdit = {
 export type ArticleEdits = Record<string, ArticleEdit>;
 
 export function articleKey(item: ContentItem): string {
-  return String(item.source_id ?? item.id_fuente ?? item.url ?? item.source_url ?? item.titulo ?? item.title ?? "").trim();
+  for (const value of [item.source_id, item.id_fuente, item.url, item.source_url]) {
+    const key = String(value ?? "").trim();
+    if (key) return key;
+  }
+  if (item.wordpress_post_id) return `wp:${item.wordpress_post_id}`;
+  return String(item.url_wordpress || item.web_url || item.wordpress_url || item.titulo || item.title || "").trim();
 }
 
 export function splitParagraphs(value: string): string[] {
@@ -111,6 +116,22 @@ export function usePreparedDrafts(baseItems: ContentItem[], storageKey?: string)
   }, [edits, storageKey]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
 
+  // Antes las importadas sin URL de origen usaban el título. Solo trasladar borradores inequívocos.
+  useEffect(() => {
+    setEdits((current) => {
+      let next = current;
+      for (const item of baseItems) {
+        const legacy = String(item.source_id ?? item.id_fuente ?? item.url ?? item.source_url ?? item.titulo ?? item.title ?? "").trim();
+        const key = articleKey(item);
+        if (legacy === key || !current[legacy] || current[key]) continue;
+        if (baseItems.filter((other) => articleTitle(other) === legacy).length !== 1) continue;
+        if (next === current) next = { ...current };
+        next[key] = current[legacy]!;
+        delete next[legacy];
+      }
+      return next;
+    });
+  }, [baseItems]);
   const items = useMemo(() => baseItems.map((item) => applyEdit(item, edits[articleKey(item)])), [baseItems, edits]);
   const presentKeys = useMemo(() => new Set(baseItems.map(articleKey)), [baseItems]);
   const dirtyCount = useMemo(

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import { PlatformChooser, ResendOption, ResultSummary, isActive, type ContentItem, type RunCommand, type SnapshotMap } from "../../ui";
 import { normalizeGroups, resolveSelectedGroups } from "../../lib/whatsapp-groups";
@@ -12,27 +12,31 @@ export type PublishChoice = { platforms: string[]; whatsappGroups: ContentItem[]
  * Publicación de noticias en un diálogo real: qué piezas, qué destinos, qué grupos y, después de confirmar, el resultado.
  * No preselecciona destinos que no se pidieron (`initialPlatforms`); X suspendido aparece deshabilitado.
  */
-export function PublishSheet({ open, title, pieces, initialPlatforms, allowed, snapshots, run, command, warnings = [], onClose, onConfirm }: {
+export function PublishSheet({ open, title, pieces, initialPlatforms, allowed, snapshots, run, command, warnings = [], blocked = false, onClose, onConfirm }: {
   open: boolean; title: string; pieces: string[]; initialPlatforms: string[]; allowed?: string[];
-  snapshots: SnapshotMap; run: RunCommand; command?: CommandRecord | null; warnings?: string[];
-  onClose(): void; onConfirm(choice: PublishChoice): void;
+  snapshots: SnapshotMap; run: RunCommand; command?: CommandRecord | null; warnings?: string[]; blocked?: boolean;
+  onClose(): void; onConfirm(choice: PublishChoice): Promise<void>;
 }) {
   const [platforms, setPlatforms] = useState<string[]>(initialPlatforms);
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [groupSet, setGroupSet] = useState<ContentItem | null>(null);
   const [forceResend, setForceResend] = useState(false);
-  useEffect(() => { if (open) setForceResend(false); }, [open]);
+  const [submitting, setSubmitting] = useState(false);
   const groups = resolveSelectedGroups(normalizeGroups(snapshots["whatsapp.groups"]?.payload), groupIds, groupSet);
   const needsGroups = platforms.includes("whatsapp") && !groups.length;
-  const busy = isActive(command);
+  const busy = submitting || isActive(command);
   const done = command && !busy;
 
   return (
     <Sheet open={open} title={title} onClose={onClose} footer={done ? <button type="button" className="btn" onClick={onClose}>Cerrar</button> : (
       <>
         <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
-        <button type="button" className="btn primary" disabled={busy || !pieces.length || !platforms.length || needsGroups}
-          onClick={() => onConfirm({ platforms, whatsappGroups: groups, whatsappGroupSet: groupSet, forceResend })}>
+        <button type="button" className="btn primary" disabled={busy || blocked || !pieces.length || !platforms.length || needsGroups}
+          onClick={async () => {
+            setSubmitting(true);
+            try { await onConfirm({ platforms, whatsappGroups: groups, whatsappGroupSet: groupSet, forceResend }); }
+            finally { setSubmitting(false); }
+          }}>
           <Icon name="publish" size={18} />{busy ? "Publicando…" : `Publicar ${pieces.length === 1 ? "1 pieza" : `${pieces.length} piezas`}`}
         </button>
       </>

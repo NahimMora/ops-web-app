@@ -27,7 +27,8 @@ describe("origen de una pieza", () => {
 
   it("Preparadas por defecto no muestra las 200 importadas", () => {
     const store = [...Array.from({ length: 200 }, (_, i) => imported(i)), ...Array.from({ length: 31 }, (_, i) => editorial(i))];
-    expect(filterPrepared(store, "pending")).toHaveLength(31);
+    expect(filterPrepared(store, "pending")).toHaveLength(0);
+    expect(filterPrepared(store, "unknown")).toHaveLength(31);
     expect(filterPrepared(store, "imports")).toHaveLength(200);
   });
 });
@@ -67,11 +68,36 @@ describe("historial de publicación por pieza", () => {
   it("solo afirma lo que dice el historial de comandos y gana el más reciente", () => {
     const history = publishHistory([
       cmd({ id: "a", status: "failed", createdAt: "2026-12-12T08:00:00Z", payload: { platforms: ["web"], directNewsItems: [editorial(1)] } }),
-      cmd({ id: "b", status: "partial_success", createdAt: "2026-12-12T09:00:00Z", payload: { platforms: ["web", "instagram"], directNewsItems: [editorial(1)] } }),
+      cmd({ id: "b", result: { items: [{ news_index: 0, platform_results: { web: { status: "success" }, instagram: { status: "failed" } } }] }, status: "partial_success", createdAt: "2026-12-12T09:00:00Z", payload: { platforms: ["web", "instagram"], directNewsItems: [editorial(1)] } }),
       cmd({ id: "c", status: "running", createdAt: "2026-12-12T09:30:00Z", payload: { platforms: ["web"], directNewsItems: [editorial(2)] } }),
     ]);
     expect(history.get("https://medio.example/nota-1")?.status).toBe("partial");
     expect(history.get("https://medio.example/nota-2")?.status).toBe("in_progress");
     expect(history.has("https://medio.example/nota-3")).toBe(false);
   });
+});
+
+it("separa por índice real, mantiene parciales y nunca proyecta el resumen del lote", () => {
+  const items = [1,2,3,4].map(n => editorial(n));
+  const history = publishHistory([cmd({
+    payload: { directNewsItems: items, platforms: ["web","instagram"] },
+    result: { summary: { web: { status: "success" } }, items: [
+      { news_index: 2, platform_results: { web: { status: "failed" }, instagram: { status: "skipped" } } },
+      { news_index: 0, platform_results: { web: { status: "success" }, instagram: { status: "success" } } },
+      { news_index: 1, platform_results: { web: { status: "success" }, instagram: { status: "partial_success" } } },
+    ] },
+  })]);
+  expect(items.map(item => history.get(item.url)?.status)).toEqual(["published","partial","failed","unknown"]);
+  expect(filterPrepared(items, "pending", [], history)).toEqual(items.slice(1,3));
+  expect(filterPrepared(items, "unknown", [], history)).toEqual([items[3]]);
+  expect(filterPrepared([...items, imported(2)], "published", [], history)).toEqual([items[0]]);
+  expect(filterPrepared([editorial(7,{url_wordpress:"https://example.test/post"})], "published")).toHaveLength(1);
+});
+
+it("un envío posterior solo actualiza los destinos solicitados", () => {
+  const note = editorial(2);
+  const command = (platform: string, status: string) => cmd({payload:{directNewsItems:[note], platforms:[platform]}, result:{summary:{[platform]:{status}}}});
+  const history = publishHistory([command("web","success"), command("facebook","failed")]);
+  expect(history.get(note.url)?.status).toBe("partial");
+  expect(publishHistory([command("web","success"),command("instagram","unverified")]).get(note.url)?.status).toBe("uncertain");
 });

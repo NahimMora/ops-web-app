@@ -19,7 +19,7 @@ export function NewsEditor({ item, edit, dirty, saving, onEdit, onDiscard, onSav
         <span className="grow" />
         {url && <a className="btn ghost" href={url} target="_blank" rel="noreferrer"><Icon name="external" size={18} />Ver original</a>}
       </div>
-      {image ? <img className="editor-hero" src={image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <NewsThumb src="" label={sourceLabel(item.source)} />}
+      <NewsThumb hero src={image} label={sourceLabel(item.source)} />
       <p className="news-card-meta"><span className="news-source">{sourceLabel(item.source)}</span><span aria-hidden="true">·</span><span>{articleAge(item)}</span>
         {dirty && <span className="chip tone-warn">Cambios sin guardar</span>}
         {saving && <span className="chip tone-progress">Guardando…</span>}

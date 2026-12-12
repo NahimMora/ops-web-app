@@ -1,3 +1,4 @@
+import { useSession } from "../../../app/session";
 import { useMemo, useRef, useState } from "react";
 import type { CommandRecord } from "../../../../../../packages/contracts/src/index";
 import { Icon } from "../../../components/Icon";
@@ -49,7 +50,8 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
   const snapshot = snapshots["wordpress.posts"];
   const all = useMemo(() => posts(snapshot?.payload), [snapshot?.payload]);
   const history = useMemo(() => shareHistory(commands), [commands]);
-  const memory = useListMemory("noticias/publicadas", { search: "", open: "", onlyUnshared: false });
+  const { userId } = useSession();
+  const memory = useListMemory(`noticias/publicadas:${userId}`, { search: "", open: "", onlyUnshared: false });
   const { search, open, onlyUnshared } = memory.state;
   const [shareId, setShareId] = useState("");
   const [sharing, setSharing] = useState<ContentItem | null>(null);
@@ -58,7 +60,7 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
 
   const visible = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("es");
-    return all.filter((post) => (!term || articleTitle(post).toLocaleLowerCase("es").includes(term)) && (!onlyUnshared || !history.has(postId(post))));
+    return all.filter((post) => (!term || articleTitle(post).toLocaleLowerCase("es").includes(term)) && (!onlyUnshared || history.get(postId(post))?.status !== "completed"));
   }, [all, history, onlyUnshared, search]);
   const openPost = open ? all.find((post) => postId(post) === open) : undefined;
   const shareCommand = commands.find((command) => command.id === shareId);
@@ -87,7 +89,7 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
         <div className="toolbar">
           <SearchField value={search} onChange={(next) => memory.set({ search: next })} placeholder="Buscar por título" label="Buscar en publicadas" />
           <button type="button" className={`btn${onlyUnshared ? " primary" : ""}`} aria-pressed={onlyUnshared} onClick={() => memory.set({ onlyUnshared: !onlyUnshared })}>
-            <Icon name="filter" size={18} />Sin compartir
+            <Icon name="filter" size={18} />Sin confirmar
           </button>
           <button type="button" className="icon-btn" disabled={isActive(refreshCommand)} onClick={() => void refresh()} aria-label="Actualizar la lista de WordPress" title="Actualizar">
             <Icon name="refresh" className={isActive(refreshCommand) ? "spin" : ""} />
@@ -114,7 +116,7 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
               <span className="grow" />
               {postUrl(openPost) && <a className="btn ghost" href={postUrl(openPost)} target="_blank" rel="noreferrer"><Icon name="external" size={18} />Ver en la web</a>}
             </div>
-            {newsImage(openPost) ? <img className="editor-hero" src={newsImage(openPost)} alt="" referrerPolicy="no-referrer" /> : <NewsThumb src="" label="HolaSalta" />}
+            <NewsThumb hero src={newsImage(openPost)} label="HolaSalta" />
             <h2 className="detail-title">{articleTitle(openPost)}</h2>
             <p className="news-card-meta"><span>{articleAge(openPost)}</span></p>
             {articleExcerpt(openPost) && <p className="detail-text">{articleExcerpt(openPost).replace(/<[^>]+>/g, "")}</p>}
@@ -122,14 +124,14 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
               {history.get(open) ? <p className="detail-text">{shareChip(history.get(open))?.text} · {shortDate(history.get(open)!.at)}</p> : <small>Sin datos en el historial reciente del panel.</small>}
             </section>
             <div className="editor-actions">
-              <button type="button" className="btn primary" onClick={() => { setShareId(""); setSharing(openPost); }}><Icon name="publish" size={18} />Compartir en redes</button>
+              <button type="button" className="btn primary" disabled={["queued", "claimed", "running"].includes(history.get(open)?.status ?? "")} onClick={() => { setShareId(""); setSharing(openPost); }}><Icon name="publish" size={18} />Compartir en redes</button>
             </div>
           </article>
         </section>
       )}
-      <PublishSheet open={sharing !== null} title="Compartir en redes" pieces={sharing ? [articleTitle(sharing)] : []} allowed={SHARE_ALLOWED}
+      {sharing && <PublishSheet open title="Compartir en redes" pieces={sharing ? [articleTitle(sharing)] : []} allowed={SHARE_ALLOWED}
         warnings={sharing && history.get(postId(sharing)) ? [`Ya se pidió compartir este post (${shareChip(history.get(postId(sharing)))?.text.toLowerCase()}). Sin "Volver a publicar" no se repite donde ya salió.`] : []}
-        initialPlatforms={["instagram", "facebook"]} snapshots={snapshots} run={run} command={shareCommand} onClose={() => setSharing(null)} onConfirm={(choice) => void share(choice)} />
+        initialPlatforms={["instagram", "facebook"]} snapshots={snapshots} run={run} command={shareCommand} onClose={() => setSharing(null)} onConfirm={share} />}
     </div>
   );
 }

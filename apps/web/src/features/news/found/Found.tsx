@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSession } from "../../../app/session";
+import { useEffect, useMemo, useState } from "react";
 import type { CommandRecord } from "../../../../../../packages/contracts/src/index";
 import { Icon } from "../../../components/Icon";
 import { NewsCard, type Chip } from "../../../components/news/NewsCard";
@@ -18,11 +19,12 @@ const ACTIVE = (command?: CommandRecord) => Boolean(command && isActive(command)
  * exactamente esas notas (las identidades que devolvió el comando). Limpiar titulares está en Mantenimiento.
  */
 export function Found({ commands, snapshots, run, go }: { commands: CommandRecord[]; snapshots: SnapshotMap; run: RunCommand; go(sub: string): void }) {
-  const memory = useListMemory("noticias/encontradas", { source: "all", max: 20, search: "", selected: [] as string[], titleId: "", detailId: "" });
+  const { userId } = useSession();
+  const memory = useListMemory(`noticias/encontradas:${userId}`, { clearedId: "", source: "all", max: 20, search: "", selected: [] as string[], titleId: "", detailId: "" });
   const { source, max, search, selected, titleId, detailId } = memory.state;
   const setMemory = memory.set;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const shownDone = useRef("");
+
 
   const lastClear = commands.find((command) => command.type === "scraper.clear" && isTerminalSuccess(command)
     && (source === "all" || ["all", source].includes(String((command.payload as Record<string, unknown>).source))));
@@ -32,11 +34,12 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
   const detailCommand = commands.find((command) => command.id === detailId);
 
   const titles = useMemo(() => extractArticles(titleCommand?.result).map((item) => ({ ...item, source: item.source || source })), [source, titleCommand?.result]);
-  const keyOf = (item: Record<string, unknown>) => articleUrl(item) || articleKey(item);
+  const sourceUrl = (item: Record<string, unknown>) => String(item.url || item.source_url || articleUrl(item)).trim();
+  const keyOf = (item: Record<string, unknown>) => sourceUrl(item) || articleKey(item);
   const prepared = useMemo(() => {
     const payload = snapshots["news.current"]?.payload;
     const list = Array.isArray(payload) ? payload : Array.isArray(payload?.articles) ? payload.articles : Array.isArray(payload?.items) ? payload.items : [];
-    return new Set(list.filter((item: Record<string, unknown>) => item && !isWordpressImport(item)).flatMap((item: Record<string, unknown>) => [articleUrl(item), String(item.url_pedida ?? "")]).filter(Boolean));
+    return new Set(list.filter((item: Record<string, unknown>) => item && !isWordpressImport(item)).flatMap((item: Record<string, unknown>) => [sourceUrl(item), String(item.url_pedida ?? "")]).filter(Boolean));
   }, [snapshots]);
   const history = useMemo(() => publishHistory(commands), [commands]);
   const visible = useMemo(() => {
@@ -46,15 +49,14 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
   const chosen = titles.filter((item) => selected.includes(keyOf(item)));
   const searching = ACTIVE(titleCommand);
   const preparing = ACTIVE(detailCommand);
-  const prepDone = detailCommand && isTerminalSuccess(detailCommand);
   const prepCount = extractArticles(detailCommand?.result).length;
+  const prepDone = detailCommand && isTerminalSuccess(detailCommand) && prepCount > 0;
 
   useEffect(() => {
     // Lo recién preparado deja de estar seleccionado (ya no hace falta volver a pedirlo).
-    if (!prepDone || shownDone.current === detailCommand.id) return;
-    shownDone.current = detailCommand.id;
-    setMemory({ selected: [] });
-  }, [detailCommand, setMemory, prepDone]);
+    if (!prepDone || memory.state.clearedId === detailCommand.id) return;
+    setMemory({ selected: [], clearedId: detailCommand.id });
+  }, [detailCommand, setMemory, prepDone, memory.state.clearedId]);
 
   async function searchTitles() {
     const command = source === "all"
@@ -65,12 +67,12 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
   async function prepare() {
     if (!chosen.length) return;
     const command = source === "all"
-      ? await run("scraper.all.details", { items: chosen.map((item) => ({ source: String(item.source), url: articleUrl(item) })) }, "Preparación pedida")
-      : await run("scraper.details", { source, urls: chosen.map(articleUrl) }, "Preparación pedida");
+      ? await run("scraper.all.details", { items: chosen.map((item) => ({ source: String(item.source), url: sourceUrl(item) })) }, "Preparación pedida")
+      : await run("scraper.details", { source, urls: chosen.map(sourceUrl) }, "Preparación pedida");
     if (command) memory.set({ detailId: command.id });
   }
   function openBatch() {
-    patchListMemory("noticias/preparadas", { filter: "batch", open: "", search: "", source: "all" });
+    patchListMemory(`noticias/preparadas:${userId}`, { batchId: detailCommand?.id, filter: "batch", open: "", search: "", source: "all" });
     go("preparadas");
   }
   function toggle(key: string) {
@@ -81,8 +83,8 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
   return (
     <section className="news-stack" aria-label="Titulares encontrados">
       <div className="toolbar">
-        <select className="select" aria-label="Fuente" value={source} onChange={(event) => memory.set({ source: event.target.value, titleId: "", selected: [] })}>
-          {SOURCE_OPTIONS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+        <select className="select" aria-label="Fuente" value={source} onChange={(event) => memory.set({ source: event.target.value, titleId: "", detailId: "", selected: [] })}>
+          {SOURCE_OPTIONS.map((item) => <option key={item.key} value={item.key}>{item.key === "all" ? "Todas" : item.label}</option>)}
         </select>
         <button type="button" className="btn primary" disabled={searching || preparing} onClick={() => void searchTitles()}>
           <Icon name={searching ? "processing" : "search"} size={18} className={searching ? "spin" : ""} />{searching ? "Buscando…" : "Buscar"}
@@ -113,9 +115,9 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
           {visible.map((item) => {
             const key = keyOf(item);
             const chips: Chip[] = [];
-            if (prepared.has(articleUrl(item))) chips.push({ text: "Ya preparada", tone: "info" });
-            const info = history.get(articleKey(item));
-            if (info && info.status !== "failed") chips.push({ text: info.status === "published" ? "Ya publicada" : "Publicada en parte", tone: info.status === "published" ? "ok" : "warn" });
+            if (prepared.has(sourceUrl(item))) chips.push({ text: "Ya preparada", tone: "info" });
+            const info = history.get(articleKey(item)) ?? history.get(key);
+            if (info && info.status !== "failed") chips.push({ text: ({ published: "Ya publicada", partial: "Publicada en parte", uncertain: "Sin confirmar", unknown: "Sin datos", in_progress: "Publicándose" })[info.status], tone: info.status === "published" ? "ok" : "warn" });
             return <NewsCard key={key} image={newsImage(item)} title={articleTitle(item)} source={sourceLabel(item.source)} date={articleAge(item)} chips={chips}
               selectable selected={selected.includes(key)} onToggle={() => toggle(key)} />;
           })}
@@ -136,7 +138,7 @@ export function Found({ commands, snapshots, run, go }: { commands: CommandRecor
 
       <Sheet open={filtersOpen} title="Filtros" onClose={() => setFiltersOpen(false)} footer={<button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>Listo</button>}>
         <label className="field"><span>Fuente</span>
-          <select className="select" value={source} onChange={(event) => memory.set({ source: event.target.value, titleId: "", selected: [] })}>
+          <select className="select" value={source} onChange={(event) => memory.set({ source: event.target.value, titleId: "", detailId: "", selected: [] })}>
             {SOURCE_OPTIONS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select>
         </label>

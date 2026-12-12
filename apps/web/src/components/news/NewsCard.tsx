@@ -5,9 +5,9 @@ export type Tone = "info" | "progress" | "ok" | "warn" | "bad" | "neutral" | "br
 export type Chip = { text: string; tone: Tone };
 
 /** Miniatura con fallback: sin imagen o con imagen rota se ve una placa con la fuente, nunca un hueco. */
-export function NewsThumb({ src, label }: { src: string; label: string }) {
-  const [broken, setBroken] = useState(false);
-  if (!src || broken) {
+export function NewsThumb({ src, label, hero = false }: { src: string; label: string; hero?: boolean }) {
+  const [broken, setBroken] = useState("");
+  if (!src || broken === src) {
     return (
       <div className="news-thumb fallback" aria-hidden="true">
         <Icon name="news" size={22} />
@@ -15,7 +15,7 @@ export function NewsThumb({ src, label }: { src: string; label: string }) {
       </div>
     );
   }
-  return <img className="news-thumb" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
+  return <img className={hero ? "editor-hero" : "news-thumb"} src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(src)} />;
 }
 
 /**

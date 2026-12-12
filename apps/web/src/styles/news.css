@@ -1,6 +1,6 @@
 /* Noticias: lista editorial común (Encontradas, Preparadas, Publicadas) y editor de una pieza. */
 .news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-@media (min-width: 1280px) { .news-list.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .split:not(.has-detail) .news-list, .news-stack[aria-label="Titulares encontrados"] .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .news-card { display: flex; align-items: stretch; min-width: 0; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius-l); box-shadow: var(--shadow-1); }
 .news-card:hover { border-color: var(--border); background: var(--surface-hover); }

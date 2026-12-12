@@ -21,6 +21,15 @@ export function useListMemory<T extends Record<string, unknown>>(key: string, de
   useEffect(() => {
     try { sessionStorage.setItem(PREFIX + key, JSON.stringify(state)); } catch { /* almacenamiento bloqueado */ }
   }, [key, state]);
-  const set = useCallback((patch: Partial<T>) => setState((current) => ({ ...current, ...patch })), []);
+  const set = useCallback((patch: Partial<T> | ((current: T) => Partial<T>)) => setState((current) => ({ ...current, ...(typeof patch === "function" ? patch(current) : patch) })), []);
   return { state, set };
+}
+
+/** Cambia el estado guardado de otra lista (p. ej. abrir Preparadas ya filtrada en la tanda recién preparada). */
+export function patchListMemory(key: string, patch: Record<string, unknown>, storage?: Storage | null) {
+  try {
+    const store = storage ?? sessionStorage;
+    const current = JSON.parse(store.getItem(PREFIX + key) ?? "{}");
+    store.setItem(PREFIX + key, JSON.stringify({ ...(current && typeof current === "object" ? current : {}), ...patch }));
+  } catch { /* almacenamiento bloqueado */ }
 }

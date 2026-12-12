@@ -1,5 +1,5 @@
 /* Armazón: barra inferior en teléfono, riel compacto a la izquierda en pantallas anchas. */
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.app-shell { --nav-h: calc(57px + env(safe-area-inset-bottom)); min-height: 100vh; display: flex; flex-direction: column; }
 .rail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--border-soft); padding-bottom: env(safe-area-inset-bottom); }
 .rail-logo { display: none; }
 .rail nav { display: flex; width: 100%; }
@@ -39,6 +39,7 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
   .rail-logo { display: block; width: 72px; height: auto; margin-bottom: var(--space-4); }
   .rail nav { flex-direction: column; gap: var(--space-1); }
   .main-col { margin-left: 88px; padding-bottom: 0; }
+  .app-shell { --nav-h: 0px; }
   .quick-grid { grid-template-columns: repeat(4, 1fr); }
   .sheet-backdrop { align-items: center; }
   .sheet { border-radius: var(--radius-l); }

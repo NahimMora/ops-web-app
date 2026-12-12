@@ -58,3 +58,4 @@
 .detail-text { margin: 0; color: var(--text-2); font-size: var(--fs-body); line-height: var(--lh-body); }
 .editor .news-thumb.fallback { width: 100%; aspect-ratio: 16 / 9; max-height: 240px; }
 .editor .news-thumb.fallback span { max-width: none; font-size: var(--fs-aux); }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

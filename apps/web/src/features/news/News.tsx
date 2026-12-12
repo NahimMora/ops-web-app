@@ -1,6 +1,7 @@
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import type { RunCommand } from "../../ui";
-import { ManualNews, Scrapers } from "./content";
+import { ManualNews } from "./manual/ManualNews";
+import { Found } from "./found/Found";
 import { Published } from "./published/Published";
 import { Prepared } from "./prepared/Prepared";
 
@@ -9,12 +10,7 @@ export function News({ sub, commands, snapshots, run, go }: { sub: string; comma
   const props = { commands, snapshots, run };
   return (
     <div className="news-hub">
-      {sub === "encontradas" && (
-        <>
-          <p className="flow-hint">Buscá titulares y prepará los que sirvan. Lo preparado aparece en <button type="button" className="link" onClick={() => go("preparadas")}>Preparadas</button>.</p>
-          <Scrapers {...props} />
-        </>
-      )}
+      {sub === "encontradas" && <Found {...props} go={go} />}
       {sub === "preparadas" && <Prepared {...props} />}
       {sub === "publicadas" && <Published {...props} />}
       {sub === "nueva" && <ManualNews {...props} />}

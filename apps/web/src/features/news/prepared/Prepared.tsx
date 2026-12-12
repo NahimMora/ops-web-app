@@ -84,7 +84,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
     else window.scrollTo(0, 0);
   }
   function toggle(key: string) {
-    drafts.setSelectedKeys(selectedKeys.includes(key) ? selectedKeys.filter((item) => item !== key) : [...selectedKeys, key]);
+    drafts.setSelectedKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
   }
   async function save() {
     const edits = drafts.edits;
@@ -156,7 +156,7 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
         {selecting && selectedKeys.length > 0 && (
           <ContextBar>
             <span className="grow">{selectedKeys.length === 1 ? "1 seleccionada" : `${selectedKeys.length} seleccionadas`}</span>
-            <button type="button" className="btn ghost" onClick={() => drafts.setSelectedKeys([])}>Quitar</button>
+            <button type="button" className="icon-btn" aria-label="Quitar la selección" title="Quitar la selección" onClick={() => drafts.setSelectedKeys([])}><Icon name="close" /></button>
             <button type="button" className="btn primary" onClick={() => { setPublishId(""); setPublishKeys(selectedKeys); }}><Icon name="publish" size={18} />Publicar</button>
           </ContextBar>
         )}

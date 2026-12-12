@@ -56,7 +56,7 @@
 
 .toolbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .toolbar .search-field { flex: 1 1 260px; }
-.toolbar .select { flex: 1 1 150px; }
+.toolbar .select { flex: 1 1 120px; min-width: 0; }
 .toolbar .btn { flex: none; }
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(5, 7, 10, .66); display: flex; align-items: flex-end; justify-content: center; }
@@ -78,7 +78,8 @@
   flex-wrap: wrap; margin-top: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-l); box-shadow: var(--shadow-3);
 }
-.context-bar .grow { flex: 1; min-width: 0; font-weight: 600; }
+.context-bar .grow { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; }
+.context-bar { flex-wrap: nowrap; }
 
 .state-box { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); text-align: center; color: var(--muted); }
 .state-box strong { color: var(--text); font-size: var(--fs-headline); }

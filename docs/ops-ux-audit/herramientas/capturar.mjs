@@ -7,7 +7,7 @@ fs.mkdirSync("./shots", { recursive: true });
 const b = await launch();
 for (const size of sizes.split(",")) {
   const [w, h] = size.split("x").map(Number); const mobile = w < 1024;
-  await b.viewport(w, h, mobile); await b.goto(`http://127.0.0.1:${port}/#/hoy`); await b.sleep(1200);
+  await b.viewport(w, h, mobile); await b.goto(`http://127.0.0.1:${port}/#/inicio`); await b.sleep(1200);
   for (const place of places.split(",")) {
     const [hash, script] = place.split("!");
     await b.ev(`location.hash = '#/${hash}'`); await b.sleep(1000);

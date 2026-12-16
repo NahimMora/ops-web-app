@@ -148,8 +148,8 @@ export function Prepared({ commands, snapshots, run }: { commands: CommandRecord
               {sources.map((item) => <option key={item} value={item}>{sourceLabel(item)}</option>)}
             </select>
           )}
-          <button type="button" className={`btn${selecting ? " primary" : ""}`} aria-pressed={selecting} onClick={() => { memory.set({ selecting: !selecting, selected: [] }); }}>
-            <Icon name="select" size={18} />{selecting ? "Listo" : "Seleccionar"}
+          <button type="button" className={`btn${selecting ? " ghost" : ""}`} aria-pressed={selecting} onClick={() => { memory.set({ selecting: !selecting, selected: [] }); }}>
+            <Icon name={selecting ? "close" : "select"} size={18} />{selecting ? "Cancelar selección" : "Seleccionar"}
           </button>
         </div>
         {filter === "unknown" && <p className="note tone-info">El historial disponible no alcanza para saber si salieron. Verificá los destinos antes de publicar.</p>}

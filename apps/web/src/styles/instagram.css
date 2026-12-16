@@ -29,3 +29,23 @@
 .ig-summary summary,.ig-pending-card summary { line-height:1.4; padding:12px 0; color:var(--text-2); cursor:pointer }
 .ig-pending-card[aria-current] { border-color:var(--pink-line); box-shadow: inset 3px 0 0 var(--pink); scroll-margin-top:88px }
 .ig-pending-card > .actions { display:flex; gap:8px; flex-wrap:wrap }
+
+/* Publicación manual: cuatro pasos en orden, cada uno con su acción a la derecha. */
+.ig-steps { list-style:none; margin:0; padding:0; display:grid; border:1px solid var(--border-soft); border-radius:var(--radius-l); overflow:hidden; counter-reset:ig; min-width:0 }
+.ig-steps > li { counter-increment:ig; display:grid; grid-template-columns:28px minmax(0,1fr); gap:6px 12px; padding:var(--space-3) var(--space-4); align-items:start }
+.ig-steps > li + li { border-top:1px solid var(--border-soft) }
+.ig-steps > li::before { content:counter(ig); grid-row:1 / span 2; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--border-strong); color:var(--text-2); font:600 12px/1 var(--font-body) }
+.ig-steps > li:last-child::before { background:var(--pink-strong); border-color:var(--pink-strong); color:#fff }
+.ig-step-text { display:grid; gap:4px; min-width:0 }
+.ig-step-text strong { font-weight:600 }
+.ig-step-text small { color:var(--muted) }
+.ig-step-caption { margin:4px 0 0; padding:10px 12px; background:var(--bg); border:1px solid var(--border-soft); border-radius:var(--radius-m); white-space:pre-wrap; font-size:var(--fs-aux); line-height:1.55; max-height:180px; overflow:auto }
+.ig-step-actions { grid-column:2; display:flex; flex-wrap:wrap; gap:var(--space-2) }
+@media (min-width: 900px) {
+  .ig-steps > li { grid-template-columns:28px minmax(0,1fr) auto; align-items:center }
+  .ig-steps > li::before { grid-row:auto }
+  .ig-step-actions { grid-column:3; justify-content:flex-end }
+  .ig-steps > li:nth-child(2) { align-items:start }
+}
+.ig-content { grid-template-columns:minmax(0,1fr) }
+@media (min-width:900px) { .ig-content:has(.ig-pending-image) { grid-template-columns:minmax(200px,280px) minmax(0,1fr) } .ig-content .ig-pending-images { grid-row:auto } }

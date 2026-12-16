@@ -36,6 +36,7 @@ export function isPreviewStale(job: Record<string, any>): boolean {
 const VIDEO_ERROR_MESSAGES: Record<string, string> = {
   download_timeout: "La descarga del video de origen superó el tiempo límite. Probá de nuevo — si la URL es muy pesada o la red está lenta puede volver a pasar.",
   download_tool_missing: "Falta una herramienta en la PC para descargar el video (yt-dlp). Avisá para revisar la instalación.",
+  download_blocked: "La red de origen bloqueó la descarga (suele pedir iniciar sesión). Hay que renovar las cookies de descarga en la PC; avisá para revisarlo y después volvé a cargar el enlace.",
   download_failed: "No se pudo descargar el video de origen. Revisá que la URL sea válida y pública, y probá de nuevo.",
   title_too_long: "El título no entra en el video ni con la fuente más chica. Achicalo y volvé a guardar los cambios.",
   render_timeout: "El armado del video superó el tiempo límite en la PC. Probá de nuevo; si se repite, puede ser un video muy pesado.",
@@ -50,7 +51,7 @@ export function videoErrorMessage(job: Record<string, any>): string | null {
   const code = String(job.error_code ?? "");
   const friendly = VIDEO_ERROR_MESSAGES[code];
   const raw = String(job.error ?? "").trim();
-  if (friendly) return raw ? `${friendly} (${raw})` : friendly;
+  if (friendly) return raw && raw !== code ? `${friendly} (${raw})` : friendly;
   return raw || "Este video quedó en estado fallido.";
 }
 

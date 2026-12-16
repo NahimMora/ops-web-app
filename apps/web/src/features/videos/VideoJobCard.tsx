@@ -10,6 +10,7 @@ import { videoDestinations } from "../../lib/results";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
 import { DestinationResults } from "./DestinationResults";
 import { EDITOR_TEXT, editorStateOf, isPreviewStale, titleOverlayWarning, videoErrorMessage } from "./video-helpers";
+import { VIDEO_STEPS, videoStep } from "./video-list";
 
 const ACTIVE = ["queued", "claimed", "running"];
 
@@ -113,51 +114,74 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   }
 
   const locked = submitting || publishing || sending || saveActive;
+  const step = videoStep(job);
+  const stepIndex = VIDEO_STEPS.findIndex((item) => item.id === step.step);
+  const saveFirst = dirty || (previewNeedsRetry && !ready);
+  const hint = step.failed ? ""
+    : dirty ? "Tenés cambios sin guardar. Guardalos antes de publicar: se publica la versión guardada."
+      : step.step === "review" ? "Mirá la vista previa y revisá el título y el texto. Si está todo bien, publicalo."
+        : step.done ? "Ya salió. Podés publicarlo en otro destino o descargarlo."
+          : step.step === "publish" ? "Se está publicando. El resultado de cada destino aparece abajo."
+            : "Se está preparando. El avance se actualiza solo: podés quedarte o volver a la lista.";
+  const saveButton = (dirty || previewNeedsRetry) && (
+    <button type="button" className={`btn${saveFirst || !ready ? " primary" : ""}`} disabled={(!dirty && !previewNeedsRetry) || locked || busy} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar cambios"}</button>
+  );
+  const publishButton = (
+    <button type="button" className={`btn${!saveFirst && ready ? " primary" : ""}`} disabled={!ready || dirty || locked} onClick={() => { setPublishId(""); setDest(null); setPublishOpen(true); }}><Icon name="publish" size={18} />Publicar</button>
+  );
   return (
     <article className="editor video-editor" aria-label={fieldValue(title) || "Video"}>
       <div className="editor-top">
-        {onBack && <button type="button" className="btn ghost" onClick={onBack}><Icon name="back" size={18} />Volver</button>}
+        {onBack && <button type="button" className="btn ghost" onClick={onBack} aria-label="Volver a la lista"><Icon name="back" size={18} /><span className="hide-phone">Volver</span></button>}
         <span className="grow" />
-        <span className={`chip tone-${status === "failed" ? "bad" : status === "ready" ? "ok" : status === "completed" ? "ok" : "progress"}`}>{statusLabel(status || "unknown")}</span>
-        <small className="muted">{shortDate(job.updated_at ?? job.created_at)}</small>
-      </div>
-
-      {renderProgress > 0 && <div className="upload-progress"><span>Armando el video…</span><span className="bar"><span style={{ width: `${renderProgress}%` }} /></span><small>{renderProgress}%</small></div>}
-      {publishing && <p className="note tone-progress"><Icon name="processing" size={16} className="spin" /> {stageLabel(String(job.publish_step ?? "")) || "Publicando…"}</p>}
-      {errorMessage && <p className="note tone-bad" role="alert">{errorMessage}</p>}
-
-      <details className="preview-box" open>
-        <summary><Icon name="preview" size={18} />Vista previa{previewOld ? " (versión anterior)" : ""}</summary>
-        {previewMatches ? <video className="video-preview" src={String(job.preview_url)} controls playsInline preload="none" />
-          : previewOld ? <><p className="note tone-warn">Esta vista previa es de una versión anterior: el video se está volviendo a armar con el texto nuevo.</p><video className="video-preview is-old" src={String(job.preview_url)} controls playsInline preload="none" /></>
-            : <p className="muted">{job.preview_upload_status ? `Vista previa: ${statusLabel(String(job.preview_upload_status))}${job.preview_error ? ` · ${String(job.preview_error)}` : ""}` : "Todavía no hay vista previa."}</p>}
-      </details>
-
-      <label className="field"><span>Título (va dentro del video)</span>
-        <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked} onChange={(event) => { setSaveId(""); setTitle(editField(title, event.target.value.replace(/\n/g, " "))); }} />
-        <small>{fieldValue(title).length}/180 · cambiarlo vuelve a armar el video</small>
-      </label>
-      {titleWarning && <p className="note tone-warn">{titleWarning}</p>}
-      <label className="field"><span>Texto para redes</span>
-        <textarea rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked} onChange={(event) => { setSaveId(""); setCaption(editField(caption, event.target.value)); }} />
-        <small>{fieldValue(caption).length}/2200 · cambiarlo no vuelve a armar el video</small>
-      </label>
-      {restored && dirty && <p className="note tone-info">Recuperamos lo que estabas escribiendo. <button type="button" className="btn ghost" onClick={discard}>Descartar borrador</button></p>}
-      {state !== "clean" && (
-        <p className={`note tone-${state === "error" ? "bad" : state === "saved" ? "ok" : state === "dirty" || state === "conflict" ? "warn" : "progress"}`} role="status">
-          {["sending", "accepted", "rendering"].includes(state) && <Icon name="processing" size={16} className="spin" />}
-          {EDITOR_TEXT[state]}{state === "error" && saveCommand?.errorMessage ? `: ${saveCommand.errorMessage}. Lo que escribiste sigue acá.` : ""}
-          {state === "conflict" ? ". Se conserva lo que escribiste; al guardar reemplaza esa versión." : ""}
-        </p>
-      )}
-
-      <div className="editor-actions">
-        <button type="button" className="btn primary" disabled={(!dirty && !previewNeedsRetry) || locked || busy} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar"}</button>
-        <button type="button" className="btn" disabled={!ready || dirty || locked} onClick={() => { setPublishId(""); setDest(null); setPublishOpen(true); }}><Icon name="publish" size={18} />Publicar</button>
-        <button type="button" className="btn" disabled={!ready || locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
+        <button type="button" className="btn ghost" disabled={!ready || locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
         <button type="button" className="btn ghost" disabled={!ready || dirty || locked} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}>Grupo de prueba</button>
       </div>
-      {dirty && <p className="muted small">Guardá los cambios antes de publicar: se publica la versión guardada.</p>}
+
+      <ol className="steps" aria-label="Pasos del video">
+        {VIDEO_STEPS.map((item, index) => {
+          const state = index < stepIndex || (index === stepIndex && step.done) ? "done" : index === stepIndex ? (step.failed ? "failed" : "current") : "todo";
+          return <li key={item.id} className={`step is-${state}`} aria-current={state === "current" || state === "failed" ? "step" : undefined}>
+            <span className="step-mark">{state === "done" ? "✓" : state === "failed" ? "!" : index + 1}</span><span className="step-label">{item.label}</span>
+          </li>;
+        })}
+      </ol>
+
+      {renderProgress > 0 && <div className="upload-progress"><span>Armando el video… {renderProgress}%</span><span className="bar"><span style={{ width: `${renderProgress}%` }} /></span></div>}
+      {publishing && <p className="note tone-progress"><Icon name="processing" size={16} className="spin" /> {stageLabel(String(job.publish_step ?? "")) || "Publicando…"}</p>}
+      {errorMessage && <p className="note tone-bad" role="alert">{errorMessage}</p>}
+      {hint && <p className="next-hint">{hint} <small className="muted">Actualizado {shortDate(job.updated_at ?? job.created_at)}.</small></p>}
+
+      <div className="video-body">
+        {!(step.failed && step.step === "download") && <div className="video-media">
+          {previewMatches ? <video className="video-preview" src={String(job.preview_url)} controls playsInline preload="metadata" />
+            : previewOld ? <><video className="video-preview is-old" src={String(job.preview_url)} controls playsInline preload="metadata" /><p className="note tone-warn">Vista previa de la versión anterior: el video se está volviendo a armar con el texto nuevo.</p></>
+              : <div className="preview-empty"><Icon name="preview" size={22} /><span>{job.preview_upload_status ? `Vista previa: ${statusLabel(String(job.preview_upload_status))}${job.preview_error ? ` · ${String(job.preview_error)}` : ""}` : "Todavía no hay vista previa."}</span></div>}
+        </div>}
+        <div className="video-fields">
+          <label className="field"><span>Título (va dentro del video)</span>
+            <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked} onChange={(event) => { setSaveId(""); setTitle(editField(title, event.target.value.replace(/\n/g, " "))); }} />
+            <small>{fieldValue(title).length}/180 · si lo cambiás, el video se vuelve a armar</small>
+          </label>
+          {titleWarning && <p className="note tone-warn">{titleWarning}</p>}
+          <label className="field"><span>Texto para redes</span>
+            <textarea rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked} onChange={(event) => { setSaveId(""); setCaption(editField(caption, event.target.value)); }} />
+            <small>{fieldValue(caption).length}/2200 · cambiarlo no vuelve a armar el video</small>
+          </label>
+          {restored && dirty && <p className="note tone-info">Recuperamos lo que estabas escribiendo. <button type="button" className="btn ghost" onClick={discard}>Descartar borrador</button></p>}
+          {state !== "clean" && (
+            <p className={`note tone-${state === "error" ? "bad" : state === "saved" ? "ok" : state === "dirty" || state === "conflict" ? "warn" : "progress"}`} role="status">
+              {["sending", "accepted", "rendering"].includes(state) && <Icon name="processing" size={16} className="spin" />}
+              {EDITOR_TEXT[state]}{state === "error" && saveCommand?.errorMessage ? `: ${saveCommand.errorMessage}. Lo que escribiste sigue acá.` : ""}
+              {state === "conflict" ? ". Se conserva lo que escribiste; al guardar reemplaza esa versión." : ""}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {(ready || dirty || previewNeedsRetry || publishing) && <div className="editor-actions">
+        {saveFirst ? <>{saveButton}{publishButton}</> : <>{publishButton}{saveButton}</>}
+      </div>}
       {exportCommand && (ACTIVE.includes(exportCommand.status) || (exportCommand.payload as ContentItem)?.filename === exportName) && (
         <div className="note tone-info row-note" role="status">
           {ACTIVE.includes(exportCommand.status) ? <span><Icon name="processing" size={16} className="spin" /> Preparando la descarga… {exportCommand.progressPercent ?? 0}%</span>
@@ -166,7 +190,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
         </div>
       )}
 
-      {results.length > 0 && <section className="field"><span>Destinos</span><DestinationResults rows={results} compact /></section>}
+      {results.length > 0 && <section className="field"><span>Resultado por destino</span><DestinationResults rows={results} compact /></section>}
       {job.platform_results && <TechnicalDetails value={job.platform_results} label="Datos técnicos" />}
 
       <Sheet open={publishOpen} title="Publicar video" onClose={() => setPublishOpen(false)} footer={(

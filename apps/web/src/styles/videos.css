@@ -32,3 +32,47 @@
   .split:not(.has-detail) .video-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 .video-row { min-width:0 }
+
+/* Fila: el estado dice qué falta hacer */
+.row-status { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.row-status small { color:var(--faint) }
+.row-bar { grid-column:2; width:100%; height:3px }
+.video-row.is-active { border-color:var(--border-strong); background:var(--surface-2); box-shadow: inset 3px 0 0 var(--pink) }
+
+/* Detalle: pasos, qué sigue y vista previa vertical al lado de los textos */
+.steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; counter-reset:none }
+.step { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--faint); font-size:var(--fs-meta) }
+.step::before { content:""; display:block; height:3px; border-radius:2px; background:var(--surface-3) }
+.step-mark { display:none }
+.step-label { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500 }
+.step.is-done { color:var(--text-2) } .step.is-done::before { background:var(--ok) }
+.step.is-current { color:var(--text) } .step.is-current::before { background:var(--pink) }
+.step.is-current .step-label, .step.is-failed .step-label { font-weight:600 }
+.step.is-failed { color:var(--bad) } .step.is-failed::before { background:var(--bad) }
+.next-hint { margin:0; color:var(--text-2); font-size:var(--fs-body); line-height:1.5 }
+
+.video-body { display:grid; gap:var(--space-4); min-width:0 }
+.video-media { display:grid; gap:var(--space-2); justify-items:center; min-width:0 }
+.video-media .video-preview { width:100%; max-width:300px; max-height:62vh; aspect-ratio:9/16; object-fit:contain; background:#000; border:1px solid var(--border-soft); border-radius:var(--radius-m) }
+.preview-empty { width:100%; max-width:300px; min-height:160px; max-height:260px; aspect-ratio:9/16; display:grid; place-content:center; justify-items:center; gap:8px; padding:var(--space-4); text-align:center; color:var(--faint); font-size:var(--fs-meta); background:var(--surface-2); border:1px dashed var(--border); border-radius:var(--radius-m) }
+.video-fields { display:grid; gap:var(--space-3); min-width:0; align-content:start }
+.video-fields .field { margin:0 }
+.video-editor .editor-actions { align-items:center; padding-top:var(--space-3); border-top:1px solid var(--border-soft) }
+.video-editor .editor-top .btn.ghost { padding:0 10px }
+.video-editor .editor-top { gap:2px }
+@container (min-width: 500px) {
+  .video-body { grid-template-columns:minmax(180px,240px) minmax(0,1fr); align-items:start }
+  .video-media { position:sticky; top:var(--space-3) }
+}
+.video-editor { container-type:inline-size; max-width:none }
+.row-status .chip.tone-brand { color:var(--text); background:transparent; border-color:var(--border) }
+.row-status .chip.tone-brand::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--pink); margin-right:2px }
+
+@media (max-width: 899px) {
+  /* Teléfono: la acción principal siempre a mano, pegada arriba de la barra de secciones. */
+  .video-editor .editor-actions { position:sticky; bottom:calc(var(--nav-h, 0px) + var(--space-2)); z-index:25; margin:0 calc(-1 * var(--space-2)); padding:var(--space-2); background:var(--surface-2); border:1px solid var(--border-strong); border-radius:var(--radius-l); box-shadow:var(--shadow-3) }
+  .video-editor .editor-actions > .btn:not(.ghost) { flex:1 1 120px }
+  .preview-empty { aspect-ratio:auto; min-height:0; max-width:none; display:flex; justify-content:center; padding:var(--space-3) }
+}
+.video-editor .editor-top { flex-wrap:nowrap }
+@media (max-width: 599px) { .hide-phone { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) } }

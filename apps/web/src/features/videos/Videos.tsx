@@ -74,7 +74,7 @@ export function Videos({ creating = false, onCreate, snapshots, commands, run }:
         <ul className="video-list">
           {shown.slice(0, visible).map((job: ContentItem, index: number) => {
             const id = jobId(job, index);
-            return <VideoRow key={id} job={job} selected={selected.includes(id)} selecting={selecting} onOpen={() => { setScroll(window.scrollY); setOpenId(id); }}
+            return <VideoRow key={id} job={job} active={id === openId} selected={selected.includes(id)} selecting={selecting} onOpen={() => { setScroll(window.scrollY); setOpenId(id); }}
               onSelected={() => set({ selected: selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id] })} />;
           })}
         </ul>

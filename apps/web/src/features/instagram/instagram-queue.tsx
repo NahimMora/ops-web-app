@@ -96,25 +96,34 @@ function QueueItem({ item, run }: { item: any; run: Run }) {
       {busy && <p>Trabajando en la PC… preparar una placa puede tardar un par de minutos.</p>}
       {problem && <p role="alert" className="alert error">{problem}</p>}
       <div className="ig-content">
-        {item.caption && (
+        <div className="ig-pending-images">
+          {images.map((url, index) => (
+            <figure className="ig-pending-image" key={url}>
+              <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              {!manual && <a className="button" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={16} /> Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>}
+            </figure>
+          ))}
+        </div>
+        {manual ? (
+          <ol className="ig-steps" aria-label="Cómo publicarla">
+            <li><div className="ig-step-text"><strong>Descargá {images.length > 1 ? "las imágenes" : "la imagen"}</strong>{!images.length && <small>Todavía no hay imagen lista.</small>}</div>
+              <div className="ig-step-actions">{images.map((url, index) => <a key={url} className="button" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={16} /> Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>)}</div></li>
+            <li><div className="ig-step-text"><strong>Copiá el texto</strong>{item.caption ? <p className="ig-step-caption">{item.caption}</p> : <small>No hay texto preparado.</small>}</div>
+              {item.caption && <div className="ig-step-actions"><CopyButton text={item.caption} label="Copiar texto" /></div>}</li>
+            <li><div className="ig-step-text"><strong>Publicala en Instagram</strong><small>Desde la app o la web, con la imagen y el texto de arriba.</small></div>
+              <div className="ig-step-actions"><a className="button" href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Icon name="instagram" size={16} /> Abrir Instagram</a></div></li>
+            <li><div className="ig-step-text"><strong>Confirmá que salió</strong><small>{item.media !== "lista" ? "Esperá a que la placa esté lista." : "Así no se publica dos veces."}</small></div>
+              <div className="ig-step-actions"><button className="primary" disabled={busy || item.media !== "lista"} onClick={() => void act("publicada")}>Ya la publiqué</button></div></li>
+          </ol>
+        ) : item.caption && (
           <div className="ig-pending-caption">
             <div className="ig-pending-caption-head"><span>{item.media === "lista" ? "Texto final" : "Texto provisorio"}</span><CopyButton text={item.caption} label="Copiar texto" /></div>
             <p>{item.caption}</p>
           </div>
         )}
-        <div className="ig-pending-images">
-          {images.map((url, index) => (
-            <figure className="ig-pending-image" key={url}>
-              <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              <a className="button" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={16} /> Descargar{images.length > 1 ? ` ${index + 1}` : ""}</a>
-            </figure>
-          ))}
-        </div>
-        <a className="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Icon name="instagram" />Abrir Instagram</a>
       </div>
         <div className="actions">
-          {["en_cola", "espera_manual"].includes(item.estado) && <button disabled={busy} onClick={() => void act("tomar")}>Publicar a mano</button>}
-          {manual && <button disabled={busy || item.media !== "lista"} onClick={() => void act("publicada")}>Ya la publiqué</button>}
+          {["en_cola", "espera_manual"].includes(item.estado) && <button className="primary" disabled={busy} onClick={() => void act("tomar")}>Publicar a mano</button>}
           {manual && <button className="danger-ghost" disabled={busy} onClick={() => void act("devolver")}>{item.origin === "news" ? "Devolver al automático" : "Dejar de publicar a mano"}</button>}
         </div>
     </article>

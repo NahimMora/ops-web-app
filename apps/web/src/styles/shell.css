@@ -6,11 +6,11 @@
 .rail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; background: rgba(20, 22, 26, .96); border-top: 1px solid var(--border-soft); padding-bottom: env(safe-area-inset-bottom); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .rail-logo, .rail-foot { display: none; }
 .rail nav { display: flex; width: 100%; }
-.rail nav button { position: relative; flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 500 11px/1.1 var(--font-body); padding: 6px 2px; box-shadow: none; }
+.rail nav button { position: relative; flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 500 12px/1.1 var(--font-body); padding: 6px 2px; box-shadow: none; }
 .rail nav button:hover:not(:disabled) { background: transparent; color: var(--text); border: 0; }
 .rail nav button.active { color: var(--text); }
 .rail nav button.active svg { color: var(--pink-text); }
-.rail nav button b { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--pink-strong); color: #fff; font: 600 11px/17px var(--font-body); text-align: center; }
+.rail nav button b { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--pink-strong); color: #fff; font: 600 12px/17px var(--font-body); text-align: center; }
 
 .main-col { flex: 1; min-width: 0; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 
@@ -29,7 +29,7 @@
 .dot.online { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-tint); }
 .jobs-button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-m); background: transparent; color: var(--text-2); font: 500 var(--fs-aux)/1 var(--font-body); }
 .jobs-button:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border); }
-.jobs-button b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--progress-tint); color: var(--progress); border: 1px solid var(--progress-line); font: 600 11px/16px var(--font-body); text-align: center; }
+.jobs-button b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--progress-tint); color: var(--progress); border: 1px solid var(--progress-line); font: 600 12px/16px var(--font-body); text-align: center; }
 
 /* Pestañas de sección: subrayado, no píldoras */
 .subnav { position: sticky; top: 56px; z-index: 19; display: flex; gap: var(--space-1); overflow-x: auto; padding: 0 var(--space-3); background: rgba(12, 13, 16, .92); border-bottom: 1px solid var(--border-soft); scrollbar-width: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
@@ -55,7 +55,7 @@
   .rail-logo { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-5); padding: 6px 8px; min-height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: var(--radius-m); }
   .rail-logo:hover:not(:disabled) { background: var(--surface-2); border: 0; }
   .rail-logo img { display: block; width: 104px; height: auto; }
-  .rail-logo span { padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--muted); font: 600 11px/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+  .rail-logo span { padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--muted); font: 600 12px/1.3 var(--font-body); letter-spacing: .04em; }
   .rail nav { flex-direction: column; gap: 2px; }
   .rail nav button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: var(--radius-m); font: 500 14px/1 var(--font-body); color: var(--text-2); }
   .rail nav button svg { color: var(--muted); }
@@ -126,7 +126,7 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
 .quick-text strong { font-size: var(--fs-body); font-weight: 600; }
 .quick-text small { color: var(--muted); font-size: var(--fs-meta); line-height: 1.3; }
 .home-block { display: grid; gap: var(--space-2); }
-.home-block h2 { margin: 0 0 var(--space-1); font: 600 12px/1.2 var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.home-block h2 { margin: 0 0 var(--space-1); font: 600 var(--fs-h2)/1.3 var(--font-head); color: var(--text); letter-spacing: -.01em; }
 
 /* Filas: dentro de un bloque se apilan como una lista continua */
 .row-list { list-style: none; margin: 0; padding: 0; display: grid; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius-l); overflow: hidden; }

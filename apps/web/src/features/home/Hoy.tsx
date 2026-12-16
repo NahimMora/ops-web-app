@@ -4,6 +4,7 @@ import type { Tone } from "../../components/news/NewsCard";
 import { commandLabel, relativeAge, stageLabel, type RunCommand } from "../../ui";
 import { commandTitle } from "../../lib/command-title";
 import type { Place } from "../../app/sections";
+import { filterOf } from "../videos/video-list";
 
 const ACTIVE = ["queued", "claimed", "running"];
 const ATTENTION = ["failed", "requires_attention", "waiting_manual_retry", "completed_unverified", "partial_success"];
@@ -12,11 +13,12 @@ const PUBLISH_TYPES = ["xvideo.publish", "xvideo.batch.publish", "news.publish",
 export type Attention = { id: string; text: string; to: Place; tone: "bad" | "warn" | "info" };
 
 /** Lo que necesita a una persona ahora, ordenado: conexión primero. */
-function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id: string; message: string }>; failed: number; partial?: number; igPending: number; unread: number }): Attention[] {
+function attentionItems(input: { agentOnline: boolean; alerts: Array<{ id: string; message: string }>; failed: number; partial?: number; igPending: number; unread: number; videosReady?: number }): Attention[] {
   const items: Attention[] = [];
   if (!input.agentOnline) items.push({ id: "agent", tone: "bad", text: "Sin conexión con FERNANDO. Los trabajos iniciados pueden continuar.", to: { section: "mas", sub: "estado" } });
   for (const alert of input.alerts.filter((item) => item.id !== "agent-offline" && item.id !== "ig-pending")) items.push({ id: alert.id, tone: "warn", text: alert.message, to: { section: "mas", sub: "estado" } });
   if (input.igPending) items.push({ id: "ig", tone: "warn", text: input.igPending === 1 ? "1 publicación de Instagram espera tu revisión." : `${input.igPending} publicaciones de Instagram esperan tu revisión.`, to: { section: "instagram", sub: "pendientes" } });
+  if (input.videosReady) items.push({ id: "videos-ready", tone: "info", text: input.videosReady === 1 ? "1 video está listo para revisar y publicar." : `${input.videosReady} videos están listos para revisar y publicar.`, to: { section: "videos", sub: "" } });
   if (input.partial) items.push({ id: "partial", tone: "warn", text: input.partial === 1 ? "1 publicación salió solo en algunos destinos." : `${input.partial} publicaciones salieron solo en algunos destinos.`, to: { section: "mas", sub: "trabajos" } });
   if (input.failed) items.push({ id: "failed", tone: "bad", text: input.failed === 1 ? "1 trabajo falló o necesita revisión." : `${input.failed} trabajos fallaron o necesitan revisión.`, to: { section: "mas", sub: "trabajos" } });
   if (input.unread) items.push({ id: "unread", tone: "info", text: input.unread === 1 ? "1 aviso sin leer." : `${input.unread} avisos sin leer.`, to: { section: "mas", sub: "avisos" } });
@@ -46,7 +48,8 @@ export function Hoy({ agentOnline, hasData = true, alerts, commands, igPending, 
 }) {
   const failed = commands.filter((command) => ATTENTION.includes(command.status) && command.status !== "partial_success").length;
   const partial = commands.filter((command) => command.status === "partial_success" && PUBLISH_TYPES.includes(command.type)).length;
-  const attention = attentionItems({ agentOnline, alerts, failed, partial, igPending, unread });
+  const videosReady = videoJobs.filter((job) => filterOf(job) === "ready").length;
+  const attention = attentionItems({ agentOnline, alerts, failed, partial, igPending, unread, videosReady });
   const active = commands.filter((command) => ACTIVE.includes(command.status));
   const published = commands.filter((command) => PUBLISH_TYPES.includes(command.type) && !ACTIVE.includes(command.status)).slice(0, 6);
   const title = (command: CommandRecord) => commandTitle(command, videoJobs) || commandLabel(command.type);

@@ -68,7 +68,10 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
 - Altas de video: un solo campo de enlaces (`features/videos/video-intake.ts`). Todas las altas comparten el recurso
   `video:pipeline` del servidor: un pedido nuevo se acepta pero espera al anterior (se ve en "Pedidos en curso").
 - Borradores locales (`lib/drafts.ts`): por cuenta y pieza, solo texto; se borran al cerrar sesión.
-- Fuentes propias (OFL) en `public/fonts`. `.ps1` solo ASCII, textos en castellano rioplatense.
+- Tipografía del sistema (Segoe UI / San Francisco / Roboto), sin fuentes propias; colores y tamaños solo desde `styles/tokens.css`
+  (oscuro neutro, sin degradados, fucsia solo como acento). Densidad de escritorio con mouse (36 px), 44 px en pantallas táctiles.
+- Videos: los pasos y lo que falta hacer salen de `videoStep`/`videoNextLabel` (`features/videos/video-list.ts`).
+- `.ps1` solo ASCII, textos en castellano rioplatense.
 
 ## Scripts clave (`scripts/`)
 

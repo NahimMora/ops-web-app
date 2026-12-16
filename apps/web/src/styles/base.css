@@ -3,7 +3,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 600; letter-spacing: -.01em; }
 h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-body); }
-.eyebrow { color: var(--muted); font: 600 11px/1.3 var(--font-body); text-transform: uppercase; letter-spacing: .07em; }
+.eyebrow { color: var(--muted); font: 500 var(--fs-meta)/1.3 var(--font-body); text-transform: none; letter-spacing: 0; }
 small, .muted { font-size: var(--fs-meta); color: var(--muted); }
 ::selection { background: rgba(237, 22, 102, .35); }
 
@@ -81,7 +81,7 @@ main label:has(> input[type=checkbox]), main label:has(> input[type=radio]), .sw
 
 /* Tablas */
 table { border-collapse: collapse; width: 100%; font-size: var(--fs-aux); }
-th { text-align: left; color: var(--muted); font: 600 11px/1.3 var(--font-body); text-transform: uppercase; letter-spacing: .06em; padding: 10px 12px; border-bottom: 1px solid var(--border); background: transparent; }
+th { text-align: left; color: var(--muted); font: 500 12px/1.3 var(--font-body); text-transform: none; letter-spacing: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); background: transparent; }
 td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
 tbody tr:hover td { background: var(--surface-hover); }
 
@@ -105,3 +105,11 @@ summary:hover { color: var(--text); }
 .login-card label small { color: var(--faint); font-weight: 400; }
 .login-card button.primary { min-height: 44px; margin-top: var(--space-2); width: 100%; }
 .card-head > div:first-child { align-self: stretch; }
+a.button:not(.primary) { color: var(--text); }
+
+/* Destinos: elegido = superficie clara con borde; el tilde fucsia marca la elección sin teñir todo el botón. */
+.dest-chip, .platform-grid button { color: var(--muted); background: transparent; border-color: var(--border); }
+.dest-chip.active, .platform-grid button.active { color: var(--text); background: var(--surface-3); border-color: var(--border-strong); }
+.dest-chip.active > span:first-child { color: var(--pink-text); font-weight: 700; }
+.platform-grid button span { background: var(--bg); border: 1px solid var(--border); }
+.platform-grid button.active span { background: var(--pink-strong); border-color: var(--pink-strong); color: #fff; }

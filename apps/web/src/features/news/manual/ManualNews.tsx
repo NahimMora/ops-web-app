@@ -132,7 +132,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
     }
   }
 
-  function dropImage(event: DragEvent<HTMLDivElement>) {
+  function dropImage(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setImageDragging(false);
     void selectImage(event.dataTransfer.files[0]);
@@ -165,27 +165,29 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
                 </select>
               </Field>
             </div>
-            <Field label="Imagen" hint="JPG, PNG o WebP de hasta 3 MB. El pipeline local la optimizará y comprimirá.">
-              <div
-                className={`manual-image-dropzone ${imageDragging ? "dragging" : ""} ${draft.image ? "has-image" : ""}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => !imageUploadBusy && imageInput.current?.click()}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") imageInput.current?.click(); }}
+            {/* Sin <Field>: es un <label> y, con el input adentro, un toque lo activaba dos veces y Safari de iPhone
+                cerraba el selector o perdía la foto (16/12). El cuadro es un <label htmlFor> y el input queda afuera. */}
+            <div className="field">
+              <span>Imagen</span>
+              <label
+                htmlFor="manual-image-file"
+                className={`manual-image-dropzone ${imageDragging ? "dragging" : ""} ${draft.image ? "has-image" : ""} ${imageUploadBusy ? "busy" : ""}`}
+                onClick={(event) => { if (imageUploadBusy) event.preventDefault(); }}
                 onDragEnter={(event) => { event.preventDefault(); setImageDragging(true); }}
                 onDragOver={(event) => event.preventDefault()}
                 onDragLeave={() => setImageDragging(false)}
                 onDrop={dropImage}
               >
-                <input ref={imageInput} className="manual-image-input" type="file" accept={IMAGE_ACCEPT} onChange={(event) => void selectImage(event.target.files?.[0])} />
                 {imageUploadBusy
                   ? <><span className="manual-upload-icon">↥</span><strong>Preparando y subiendo la foto…</strong><small>No cierres esta pantalla.</small></>
                   : draft.image
-                    ? <><span className="manual-upload-icon">✓</span><strong>{imageFileName || "Imagen cargada"}</strong><small>Arrastrá otra imagen o hacé clic para reemplazarla.</small><button type="button" onClick={(event) => { event.stopPropagation(); update("image", ""); setImageFileName(""); }}>Quitar</button></>
-                    : <><span className="manual-upload-icon">＋</span><strong>Arrastrá una imagen aquí</strong><small>o tocá para elegirla de la galería o sacar una foto. Las grandes se achican solas.</small></>}
-              </div>
+                    ? <><span className="manual-upload-icon">✓</span><strong>{imageFileName || "Imagen cargada"}</strong><small>Tocá para reemplazarla.</small><button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); update("image", ""); setImageFileName(""); }}>Quitar</button></>
+                    : <><span className="manual-upload-icon">＋</span><strong>Tocá para elegir una foto</strong><small>De la galería o la cámara. En la computadora también podés arrastrarla. Las grandes se achican solas.</small></>}
+              </label>
+              <input id="manual-image-file" ref={imageInput} className="manual-image-input" type="file" accept={IMAGE_ACCEPT} disabled={imageUploadBusy} onChange={(event) => void selectImage(event.target.files?.[0])} />
+              {draft.image && <img className="manual-image-preview" src={draft.image} alt="Foto elegida" />}
               {imageUploadError && <div className="inline-error" role="alert">{imageUploadError}</div>}
-            </Field>
+            </div>
             {formError && <div className="inline-error" role="alert">{formError}</div>}
             <div className="actions manual-form-actions">
               <button type="button" onClick={reset}>Limpiar formulario</button>

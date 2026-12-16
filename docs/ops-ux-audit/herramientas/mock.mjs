@@ -114,9 +114,28 @@ const user = { id: "u1", email: "operador@ejemplo.test", role: "admin", totpEnab
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".png": "image/png" };
 const json = (res, data, code = 200) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
 
+const manualImages = new Map();
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
+  if (process.env.MOCK_CSP) res.setHeader("Content-Security-Policy", process.env.MOCK_CSP);
+  if (p === "/api/manual-news/images" && req.method === "POST") {
+    // Única escritura del entorno de capturas: guarda en memoria la foto de la nota manual, como el servidor.
+    const chunks = []; req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(body.dataUrl || "");
+      if (!m) return json(res, { error: "INVALID_IMAGE", message: "La imagen debe ser JPG, PNG o WebP y pesar hasta 3 MB." }, 400);
+      const bytes = Buffer.from(m[2], "base64");
+      if (bytes.length > 3 * 1024 * 1024) return json(res, { error: "INVALID_IMAGE", message: "La imagen debe ser JPG, PNG o WebP y pesar hasta 3 MB." }, 400);
+      const id = `img${manualImages.size + 1}.jpg`; manualImages.set(id, { bytes, type: m[1] });
+      console.log("subida", id, body.fileName, bytes.length);
+      json(res, { id, url: `/api/manual-news/images/${id}`, mimeType: m[1], sizeBytes: bytes.length }, 201);
+    });
+    return;
+  }
+  const stored = p.match(/^\/api\/manual-news\/images\/([^/]+)$/);
+  if (stored && manualImages.has(stored[1])) { const f = manualImages.get(stored[1]); res.writeHead(200, { "Content-Type": f.type }); return res.end(f.bytes); }
   if (p.startsWith("/api/")) {
     if (req.method !== "GET") return json(res, { error: "READ_ONLY_CAPTURE", message: "Entorno de capturas: solo lectura" }, 405);
     if (p === "/api/auth/me") return json(res, { user });

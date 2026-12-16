@@ -64,22 +64,27 @@ type LoadedImage = { source: CanvasImageSource; width: number; height: number; r
 
 async function loadImage(file: File): Promise<LoadedImage> {
   // <img> respeta la orientación de la cámara (EXIF) y en Safari abre HEIC.
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.decoding = "async";
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error("No se pudo abrir la foto. Probá con otra o exportala como JPG."));
-      img.src = url;
-    });
-    const width = img.naturalWidth, height = img.naturalHeight;
-    if (!width || !height) throw new Error("No se pudo abrir la foto. Probá con otra o exportala como JPG.");
-    return { source: img, width, height, release: () => URL.revokeObjectURL(url) };
-  } catch (cause) {
-    URL.revokeObjectURL(url);
-    throw cause;
-  }
+  // Va como data: y no como blob:, porque la política de seguridad del panel (img-src) no permite blob: (16/12).
+  const url = await readAsDataUrl(file);
+  const img = new Image();
+  img.decoding = "async";
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error("No se pudo abrir la foto. Probá con otra o exportala como JPG."));
+    img.src = url;
+  });
+  const width = img.naturalWidth, height = img.naturalHeight;
+  if (!width || !height) throw new Error("No se pudo abrir la foto. Probá con otra o exportala como JPG.");
+  return { source: img, width, height, release: () => { img.src = ""; } };
+}
+
+function readAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la foto."));
+    reader.onerror = () => reject(new Error("No se pudo leer la foto."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {

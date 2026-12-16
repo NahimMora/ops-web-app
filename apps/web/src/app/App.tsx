@@ -130,16 +130,20 @@ export function App() {
       <div className="app-shell">
         <a className="skip-link" href="#contenido">Saltar al contenido</a>
         <aside className="rail" aria-label="Secciones">
-          <button type="button" className="rail-logo" onClick={() => go({ section: "inicio" })} aria-label="Ir al inicio"><img width="140" height="21" src="/brand/logo-holasalta.png" alt="HolaSalta" /></button>
+          <button type="button" className="rail-logo" onClick={() => go({ section: "inicio" })} aria-label="Ir al inicio"><img width="140" height="21" src="/brand/logo-holasalta.png" alt="HolaSalta" /><span>Ops</span></button>
           <nav>
             {sections.map((section) => (
               <button key={section.id} type="button" className={section.id === current.id ? "active" : ""} aria-current={section.id === current.id ? "page" : undefined} onClick={() => go({ section: section.id })}>
-                <Icon name={section.icon} size={22} /><span>{section.label}</span>
+                <Icon name={section.icon} size={20} /><span>{section.label}</span>
                 {section.id === "instagram" && igPending > 0 && <b>{igPending}</b>}
                 {section.id === "mas" && unread > 0 && <b>{unread}</b>}
               </button>
             ))}
           </nav>
+          <div className="rail-foot">
+            <span className={`rail-agent ${online ? "online" : "offline"}`}><StatusDot online={online} />{online ? "FERNANDO conectada" : "Sin conexión con FERNANDO"}</span>
+            <span className="rail-user" title={session.email}>{session.email}</span>
+          </div>
         </aside>
         <div className="main-col">
           <header className="topbar">

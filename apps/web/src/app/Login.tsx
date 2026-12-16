@@ -24,7 +24,7 @@ export function Login({ onLogin }: { onLogin(user: any): void }) {
   return (
     <div className="login-page">
       <div className="login-card">
-        <div className="brand login-brand"><div className="brand-mark">HS</div><div><strong>HolaSalta Ops</strong><span>Acceso autorizado</span></div></div>
+        <div className="login-logo"><img width="150" height="22" src="/brand/logo-holasalta.png" alt="HolaSalta" /><span>Panel de operaciones · acceso autorizado</span></div>
         <form onSubmit={submit}>
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label>
           <label>Contraseña<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus /></label>

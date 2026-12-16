@@ -72,6 +72,11 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
       setFormError("Elegí al menos un destino de publicación.");
       return;
     }
+    if (platforms.includes("instagram") && !draft.image) {
+      // Sin foto Instagram falla y el resto sale con el logo de HolaSalta (16/12, nota de la concejal).
+      setFormError("Instagram necesita una foto. Subila o sacá Instagram de los destinos.");
+      return;
+    }
     if (platforms.includes("whatsapp") && !selectedGroups.length) {
       setFormError("Elegí al menos un grupo para publicar en WhatsApp.");
       return;

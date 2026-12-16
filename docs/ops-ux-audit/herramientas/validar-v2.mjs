@@ -5,7 +5,7 @@ import { launch } from "./cdp.mjs";
 const out = process.argv[2] ?? "./shots-v2"; const port = process.argv[3] ?? "5180";
 fs.mkdirSync(out, { recursive: true });
 const widths = [[320, 640, true], [390, 844, true], [430, 932, true], [768, 1024, true], [1440, 900, false]];
-const places = ["inicio", "videos", "videos/nuevo", "noticias/encontradas", "noticias/preparadas", "noticias/publicadas", "noticias/nueva", "instagram", "instagram/pendientes", "mas", "mas/trabajos", "mas/avisos", "mas/estado", "mas/mantenimiento", "mas/auditoria", "mas/cuenta"];
+const places = ["inicio", "videos", "videos/~v-1007", "videos/~v-1008", "videos/nuevo", "noticias/encontradas", "noticias/preparadas", "noticias/preparadas/~https%3A%2F%2Fmedio.ejemplo.test%2Fnota-1", "noticias/publicadas", "noticias/nueva", "instagram", "instagram/pendientes", "mas", "mas/trabajos", "mas/avisos", "mas/estado", "mas/mantenimiento", "mas/auditoria", "mas/cuenta"];
 const probe = `(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width>0 && r.height>0 && s.visibility!=='hidden' && s.display!=='none'; };
   const inter = [...document.querySelectorAll('button,a[href],input:not([type=hidden]):not([type=file]),select,textarea,summary')].filter(vis);
@@ -21,7 +21,7 @@ for (const [w, h, mobile] of widths) {
     await b.ev(`location.hash = '#/${place}'`); await b.sleep(400);
     await b.ev("window.scrollTo(0,0)"); await b.sleep(120);
     metrics[w][place] = await b.ev(probe);
-    const name = `${w}-${place.replace("/", "-")}`;
+    const name = `${w}-${place.replace(/[/~%]+/g, "-").slice(0, 60)}`;
     await b.shot(name);
     await b.shot(name + "-full", true);
     if (place === "videos/nuevo") {

@@ -41,6 +41,28 @@ export function App() {
     window.scrollTo?.({ top: 0 });
   }, [role]);
 
+  // Abrir una pieza (video, noticia) suma una entrada al historial: "Volver" y el gesto de atrás del teléfono vuelven a la
+  // lista de la misma sección, no al inicio. Si se entró directo por un enlace, "Volver" va a la lista sin salir del panel.
+  const openItem = useCallback((item: string | null) => {
+    if (item) {
+      const next = resolvePlace({ ...place, item }, role);
+      if (place.item) window.history.replaceState({ fromList: true }, "", formatHash(next));
+      else window.history.pushState({ fromList: true }, "", formatHash(next));
+      setPlace(next);
+    } else if (window.history.state?.fromList) {
+      window.history.back();
+    } else {
+      go({ section: place.section, sub: place.sub });
+    }
+  }, [go, place, role]);
+
+  // Los avisos de "pedido enviado" se van solos a los 4 s; los errores quedan hasta cerrarlos.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   useEffect(() => {
     const onPop = () => setPlace(placeFromHash(role));
     window.addEventListener("popstate", onPop); window.addEventListener("hashchange", onPop);
@@ -167,13 +189,15 @@ export function App() {
           )}
           <main className="workspace" id="contenido">
             <AlertBanner alerts={opsAlerts.filter((alert) => alert.tone === "critical")} />
-            {error && <div className="alert error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Cerrar aviso">×</button></div>}
-            {notice && <div className="alert success" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso">×</button></div>}
+            <div className="toast-stack" aria-live="polite">
+              {error && <div className="toast is-error" role="alert"><Icon name="alert" size={18} /><span>{error}</span><button type="button" onClick={() => setError("")} aria-label="Cerrar aviso">×</button></div>}
+              {notice && <div className="toast" role="status"><Icon name="success" size={18} /><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso">×</button></div>}
+            </div>
             {place.section === "inicio" && <Hoy agentOnline={online} hasData={Boolean(dashboard)} videoJobs={normalizeItems(snapshots["xvideo.jobs"]?.payload)} alerts={opsAlerts} commands={commands} igPending={igPending} unread={unread} run={run} go={go} />}
-            {place.section === "videos" && <Videos creating={place.sub === "nuevo"} onCreate={(open) => go({ section: "videos", sub: open ? "nuevo" : "" })} snapshots={snapshots} commands={commands} run={run} />}
-            {place.section === "noticias" && <News sub={place.sub} commands={commands} snapshots={snapshots} run={run} go={(sub) => go({ section: "noticias", sub })} />}
+            {place.section === "videos" && <Videos creating={place.sub === "nuevo"} onCreate={(open) => go({ section: "videos", sub: open ? "nuevo" : "" })} openId={place.item ?? null} onOpen={openItem} snapshots={snapshots} commands={commands} run={run} />}
+            {place.section === "noticias" && <News sub={place.sub} item={place.item ?? ""} onOpen={openItem} commands={commands} snapshots={snapshots} run={run} go={(sub) => go({ section: "noticias", sub })} />}
             {place.section === "instagram" && <Instagram sub={place.sub} go={(sub) => go({ section: "instagram", sub })} snapshots={snapshots} run={run} />}
-            {place.section === "mas" && <Mas sub={place.sub} subs={current.subs} go={(sub) => go({ section: "mas", sub })} commands={commands} refresh={refresh} snapshots={snapshots} run={run} notifications={notifications} user={user} setUser={setUser} onLogout={signOut} />}
+            {place.section === "mas" && <Mas agent={dashboard?.agent ?? null} sub={place.sub} subs={current.subs} go={(sub) => go({ section: "mas", sub })} commands={commands} refresh={refresh} snapshots={snapshots} run={run} notifications={notifications} user={user} setUser={setUser} onLogout={signOut} />}
           </main>
         </div>
       </div>

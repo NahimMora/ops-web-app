@@ -50,13 +50,15 @@ describe("Videos: el alta no obliga a recargar", () => {
     const host = mount(<Videos creating snapshots={{}} commands={[]} run={run} />);
     const area = host.querySelector("textarea")!;
     typeInto(area, "https://x.com/a/status/1");
-    await act(async () => { button(host, /Procesar video/).click(); }); await flush();
+    await act(async () => { button(host, /Preparar video/).click(); }); await flush();
     expect(run).toHaveBeenCalledTimes(1);
     expect((run.mock.calls[0] as any)[0]).toBe("xvideo.batch.create");
+    // Por defecto el video espera a que una persona revise el título y el texto antes de armarse.
+    expect((run.mock.calls[0] as any)[1]).toMatchObject({ reviewText: true, action: "process", platforms: [] });
     expect((host.querySelector("textarea") as HTMLTextAreaElement).value).toBe("");
     typeInto(host.querySelector("textarea")!, "https://x.com/b/status/2");
-    expect(button(host, /Procesar video/).disabled).toBe(false);
-    await act(async () => { button(host, /Procesar video/).click(); }); await flush();
+    expect(button(host, /Preparar video/).disabled).toBe(false);
+    await act(async () => { button(host, /Preparar video/).click(); }); await flush();
     expect(run).toHaveBeenCalledTimes(2);
   });
 
@@ -64,8 +66,8 @@ describe("Videos: el alta no obliga a recargar", () => {
     const run = vi.fn(async () => null);
     const host = mount(<Videos creating snapshots={{}} commands={[]} run={run} />);
     typeInto(host.querySelector("textarea")!, "https://x.com/a/status/1\nhttps://x.com/b/status/2");
-    expect(button(host, /Procesar 2 videos/)).toBeTruthy();
-    await act(async () => { button(host, /Procesar 2 videos/).click(); }); await flush();
+    expect(button(host, /Preparar 2 videos/)).toBeTruthy();
+    await act(async () => { button(host, /Preparar 2 videos/).click(); }); await flush();
     expect((host.querySelector("textarea") as HTMLTextAreaElement).value).toContain("status/2");
     expect(host.textContent).toContain("Pedidos en curso");
   });
@@ -73,7 +75,7 @@ describe("Videos: el alta no obliga a recargar", () => {
   it("los pedidos aceptados que esperan turno aparecen en la lista", () => {
     const commands = [{ id: "a", type: "xvideo.batch.create", status: "queued", payload: { sourceUrls: ["u"] }, createdAt: "2026-12-12T10:00:00Z" }] as any;
     const host = mount(<Videos snapshots={{}} commands={commands} run={vi.fn()} />);
-    expect(host.textContent).toContain("espera a que termine el anterior");
+    expect(host.textContent).toContain("Espera a que termine el anterior");
   });
 
   it("los modos de texto usan los nombres acordados y el automatico es el predeterminado", () => {

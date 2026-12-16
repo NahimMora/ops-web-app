@@ -1,3 +1,4 @@
+import { ZoomImage } from "../../../components/ui/Lightbox";
 import { Icon } from "../../../components/Icon";
 import { NewsThumb } from "../../../components/news/NewsCard";
 import { articleAge, articleUrl, sourceLabel, type ContentItem } from "../../../ui";
@@ -5,9 +6,9 @@ import { newsImage } from "../news-identity";
 import { editorValues, type ArticleEdit } from "../prepared-drafts";
 
 /** Editor de una noticia preparada. Solo se monta para la nota abierta (panel al lado en escritorio, pantalla entera en el teléfono). */
-export function NewsEditor({ item, edit, dirty, saving, onEdit, onDiscard, onSave, onPublish, onBack, notice }: {
+export function NewsEditor({ item, edit, dirty, saving, onEdit, onDiscard, onSave, onPublish, onBack, onRemove, notice }: {
   item: ContentItem; edit: ArticleEdit | undefined; dirty: boolean; saving: boolean;
-  onEdit(patch: ArticleEdit): void; onDiscard(): void; onSave(): void; onPublish(): void; onBack(): void; notice?: string;
+  onEdit(patch: ArticleEdit): void; onDiscard(): void; onSave(): void; onPublish(): void; onBack(): void; onRemove?(): void; notice?: string;
 }) {
   const values = editorValues(item, edit);
   const image = newsImage(item);
@@ -17,9 +18,10 @@ export function NewsEditor({ item, edit, dirty, saving, onEdit, onDiscard, onSav
       <div className="editor-top">
         <button type="button" className="btn ghost" onClick={onBack}><Icon name="back" size={18} />Volver</button>
         <span className="grow" />
-        {url && <a className="btn ghost" href={url} target="_blank" rel="noreferrer"><Icon name="external" size={18} />Ver original</a>}
+        {url && <a className="link-btn" href={url} target="_blank" rel="noreferrer"><Icon name="external" size={16} />Original</a>}
+        {onRemove && <button type="button" className="btn ghost small danger-text" disabled={saving} onClick={onRemove} aria-label="Borrar de Preparadas"><Icon name="trash" size={16} /><span className="hide-phone">Borrar</span></button>}
       </div>
-      <NewsThumb hero src={image} label={sourceLabel(item.source)} />
+      {image ? <ZoomImage src={image} className="editor-zoom" label="Ver la imagen grande" /> : <NewsThumb hero src={image} label={sourceLabel(item.source)} />}
       <p className="news-card-meta"><span className="news-source">{sourceLabel(item.source)}</span><span aria-hidden="true">·</span><span>{articleAge(item)}</span>
         {dirty && <span className="chip tone-warn">Cambios sin guardar</span>}
         {saving && <span className="chip tone-progress">Guardando…</span>}

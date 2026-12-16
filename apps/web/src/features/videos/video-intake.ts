@@ -64,6 +64,8 @@ export type IntakeInput = {
   platforms: readonly string[];
   whatsappGroups: Array<Record<string, any>>;
   whatsappGroupSet: Record<string, any> | null;
+  /** Revisar el título y el texto antes de armar (por defecto en el panel): el video espera la confirmación. */
+  reviewText?: boolean;
 };
 
 export type IntakeBuild =
@@ -81,6 +83,15 @@ export function buildIntake(input: IntakeInput): IntakeBuild {
   if (parsed.invalid.length) warnings.push(`Se ignoraron ${parsed.invalid.length} texto(s) que no son enlaces.`);
   if (parsed.duplicates) warnings.push(`Se descartaron ${parsed.duplicates} enlace(s) repetido(s).`);
   const hasOwnText = Boolean(title || caption || context);
+  // Con título y texto definitivos no hay nada que revisar; si no, el video espera la confirmación antes de armarse.
+  const review = Boolean(input.reviewText) && !(title && caption);
+  if (review) {
+    if (hasOwnText && parsed.urls.length > 1) return { ok: false, error: "El contexto, el título y el texto se aplican a un solo video. Dejalos vacíos o pegá un solo enlace." };
+    if (hasOwnText) return { ok: true, type: "xvideo.create_url", count: 1, publishes: false, warnings,
+      payload: { sourceUrl: parsed.urls[0], quality: input.quality, textMode: input.textMode, reviewText: true, ...(title ? { title } : {}), ...(caption ? { caption } : {}), ...(context ? { editorialContext: context } : {}) } };
+    return { ok: true, type: "xvideo.batch.create", count: parsed.urls.length, publishes: false, warnings,
+      payload: { sourceUrls: parsed.urls, quality: input.quality, textMode: input.textMode, action: "process", platforms: [], whatsappGroups: [], whatsappGroupSet: null, reviewText: true } };
+  }
   if (hasOwnText && parsed.urls.length > 1) return { ok: false, error: "El contexto, el título y el texto se aplican a un solo video. Dejalos vacíos o pegá un solo enlace." };
   if (hasOwnText) {
     if (input.action !== "process") return { ok: false, error: "Con contexto, título o texto propio, preparalo para revisión y publicalo desde el detalle." };

@@ -80,6 +80,8 @@ export async function executeCommand(command: CommandRecord, api: LocalApi, cont
     case "xvideo.batch.publish": return publishVideoBatch(p, api, context);
     case "xvideo.clear_cache": return ok(await api.post("/api/x-video/cache/clear"));
     case "xvideo.clear_jobs": return clearVideoJobs(api, context);
+    case "xvideo.confirm_text": return confirmVideoText(p, api, context);
+    case "xvideo.delete": return deleteVideoJobs(p, api, context);
     case "xvideo.export_r2": return exportVideo(p, api, context);
     default: throw new Error(`Unsupported command type: ${command.type}`);
   }
@@ -159,9 +161,10 @@ async function prepareArticles(result: any, api: LocalApi) {
 }
 
 async function createVideo(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
-  const form = new FormData(); form.set("source_url", p.sourceUrl); form.set("title", p.title); form.set("caption", p.caption); form.set("quality", p.quality); form.set("text_mode", p.textMode); form.set("editorial_context", String(p.editorialContext ?? ""));
+  const form = new FormData(); form.set("source_url", p.sourceUrl); form.set("title", p.title); form.set("caption", p.caption); form.set("quality", p.quality); form.set("text_mode", p.textMode); form.set("editorial_context", String(p.editorialContext ?? "")); form.set("review_text", p.reviewText ? "true" : "false");
   const created = await api.form("/api/x-video/jobs", form); const jobId = String(created.job_id); await ctx.progress("video_queued", 5, jobId);
-  const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed"], ctx, jobId, 4 * 60 * 60_000);
+  // "created" = espera la revisión del texto o el título: el pedido terminó (antes se esperaba hasta 4 h sin motivo).
+  const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed", "created"], ctx, jobId, 4 * 60 * 60_000);
   const result = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
   return { status: job.status === "ready" ? "completed" : "failed", result, localJobId: jobId } as ExecutionResult;
 }
@@ -236,9 +239,55 @@ async function publishVideo(p: Record<string, any>, api: LocalApi, ctx: Executio
   return { status: mapStatus(job.publish_status), result, localJobId: jobId } as ExecutionResult;
 }
 
+async function confirmVideoText(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
+  const jobId = String(p.jobId); const platforms = Array.isArray(p.platforms) ? p.platforms : [];
+  if (platforms.length) await ctx.sideEffect();
+  await api.post(`/api/x-video/jobs/${encodeURIComponent(jobId)}/confirm-text`, { title: p.title, caption: p.caption, platforms, whatsapp_groups: p.whatsappGroups ?? [], whatsapp_group_set: p.whatsappGroupSet }, 60_000);
+  const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed", "created"], ctx, jobId, 4 * 60 * 60_000,
+    (data) => !platforms.length || !["queued", "publishing"].includes(String(data.publish_status)));
+  const result = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
+  if (job.status === "failed") return { status: "failed", result, localJobId: jobId } as ExecutionResult;
+  return { status: platforms.length ? mapStatus(job.publish_status) : "completed", result, localJobId: jobId } as ExecutionResult;
+}
+
+/** Un trabajo que figura en curso pero no cambió en horas quedó huérfano (su pedido se perdió): se puede borrar. */
+export const STALE_VIDEO_MS = 6 * 60 * 60_000;
+export function isStaleVideoJob(job: Record<string, any>, now = Date.now()): boolean {
+  const updated = Date.parse(String(job.updated_at ?? job.created_at ?? ""));
+  return String(job.status) === "queued" && Number.isFinite(updated) && now - updated > STALE_VIDEO_MS;
+}
+
+async function deleteVideoJobs(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext): Promise<ExecutionResult> {
+  const ids = [...new Set((p.jobIds as unknown[]).map(String))];
+  const deleted: string[] = []; const skippedActive: string[] = []; const missing: string[] = [];
+  const retained: Array<{ jobId: string; error: string }> = [];
+  for (const [index, jobId] of ids.entries()) {
+    await ctx.progress("video_delete", Math.min(95, 5 + Math.round(((index + 1) / ids.length) * 90)), jobId);
+    let job: Record<string, any>;
+    try { job = await api.get(`/api/x-video/jobs/${encodeURIComponent(jobId)}`, 30_000); }
+    catch (error) {
+      if (error instanceof LocalApiError && error.status === 404) { missing.push(jobId); continue; }
+      retained.push({ jobId, error: safeMessage(error) }); continue;
+    }
+    const active = ["queued", "processing", "enhancing", "publishing"].includes(String(job.status)) || ["queued", "publishing"].includes(String(job.publish_status));
+    if (active && !isStaleVideoJob(job)) { skippedActive.push(jobId); continue; }
+    const objectKey = String(job.preview_object_key ?? "").trim();
+    try {
+      if (objectKey) await configuredR2Client().send(new DeleteObjectCommand({ Bucket: agentConfig.r2.bucket, Key: objectKey }));
+      await api.delete(`/api/x-video/jobs/${encodeURIComponent(jobId)}`, 60_000);
+      deleted.push(jobId);
+    } catch (error) {
+      retained.push({ jobId, error: safeMessage(error) });
+    }
+  }
+  const status = retained.length || skippedActive.length ? (deleted.length || missing.length ? "partial_success" : "failed") : "completed";
+  const problems = [skippedActive.length ? `${skippedActive.length} siguen trabajando y no se tocaron` : "", ...retained.map((item) => `${item.jobId.slice(0, 8)}: ${item.error}`)].filter(Boolean);
+  return { status, result: { deleted, count: deleted.length, missing, skippedActive, retained, ...(problems.length ? { error_code: "video_delete_incomplete", error_message: problems.join(" · ") } : {}) } } as ExecutionResult;
+}
+
 async function createVideoBatch(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
   if (p.action === "publish") await ctx.sideEffect();
-  const result = await api.post("/api/x-video/batches", { source_urls: p.sourceUrls, quality: p.quality, text_mode: p.textMode, action: p.action, platforms: p.platforms, whatsapp_groups: p.whatsappGroups, whatsapp_group_set: p.whatsappGroupSet });
+  const result = await api.post("/api/x-video/batches", { source_urls: p.sourceUrls, quality: p.quality, text_mode: p.textMode, review_text: Boolean(p.reviewText), action: p.action, platforms: p.platforms, whatsapp_groups: p.whatsappGroups, whatsapp_group_set: p.whatsappGroupSet });
   const batchId = String(result.batch?.job_id ?? ""); if (!batchId) return ok(result);
   const batch = await poll(api, `/api/automation/jobs/${encodeURIComponent(batchId)}`, (data) => data?.job ?? data, ["completed", "completed_unverified", "partial_success", "failed", "cancelled"], ctx, batchId, 8 * 60 * 60_000);
   const previews = await ensureBatchPreviews(api, ctx, (job) => String(job.parent_batch_id ?? "") === batchId);

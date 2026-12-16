@@ -52,19 +52,22 @@ const videos = [
   { job_id: "v-1004", status: "completed", title: "Demo: video publicado parcialmente", caption: "Texto de ejemplo", created_at: iso(900), updated_at: iso(400), platform_results: platform_results_partial },
   { job_id: "v-1005", status: "failed", title: "Demo: falló la descarga", caption: "", created_at: iso(1300), updated_at: iso(1200), error_code: "download_blocked", error: "download_blocked" },
   { job_id: "v-1006", status: "queued", title: "", caption: "", created_at: iso(5), updated_at: iso(5) },
+  { job_id: "v-1007", status: "created", error_code: "text_review", text_review: "pending", title: "Demo: vecinos rescatan a un perro atrapado en un canal de barrio Solidaridad", caption: "🚨 Demo: vecinos rescataron a un perro que quedó atrapado en un canal. Así fue el momento.\n\n#Salta #HolaSalta", created_at: iso(3), updated_at: iso(2), thumbnail_url: img(7), source_url: "https://x.com/demo/status/1" },
+  { job_id: "v-1008", status: "queued", title: "", caption: "", created_at: iso(60 * 24 * 20), updated_at: iso(60 * 24 * 20) },
   ...Array.from({ length: 14 }, (_, i) => ({ job_id: "extra-" + i, title: "Demo de video " + (i+1), status: "ready", thumbnail_url: img(i), updated_at: iso(100+i) })),
 ];
 const pending = [
   { id: "p1", titulo: "Demo: nota pendiente de Instagram", caption: "Texto demo", reason: "rate_limited", attempts: 2, created_at: iso(200), imagenes: [img(2)] },
 ];
 const queue = { news: { items: [
-  { id: "q1", estado: "manual", media: "lista", imagenes: [img(1)], fuente: "Demo", titulo: "Demo: nota en cola de Instagram", caption: "Texto de ejemplo para publicar a mano", position: 1, reason: "Esperando cupo", eta: iso(-40), image: img(1) },
-  { id: "q2", estado: "en_cola", imagenes: [img(3)], fuente: "Demo", titulo: "Demo: segunda nota en cola", caption: "Otro texto", position: 2, reason: "Esperando cupo", image: img(3) } ], proxima_corrida: iso(-25) }, manager: { items: [] } };
+  { id: "q1", estado: "manual", media: "lista", imagenes: [img(1)], fuente: "Demo", titulo: "Demo: nota en cola de Instagram", caption: LONG_CAPTION, posicion: 1, motivo: "La tomaste para publicarla a mano", tomada: iso(10) },
+  { id: "q2", estado: "en_cola", media: "lista", imagenes: [img(3), img(4)], fuente: "eltribuno", categoria: "Salta", puntaje: 82, titulo: "Demo: segunda nota en cola con un título bastante largo para ver cómo se corta en el teléfono", caption: LONG_CAPTION, posicion: 2, motivo: "Espera su turno", estimado: { desde: iso(-40), hasta: iso(-70) }, web: "https://ejemplo.test/nota-2" },
+  { id: "q3", estado: "en_cola", media: "falta_texto", imagenes: [img(5)], fuente: "tn", titulo: "Demo: tercera nota que podría vencer", caption: "Texto provisorio", posicion: 3, puede_vencer: true, motivo: "Espera su turno" } ], proxima_corrida: iso(-25) }, manager: { items: [] } };
 
 const snap = (key, payload, ageMin = 1) => ({ key, revision: 1, schemaVersion: 1, payload, contentHash: "h" + key, capturedAt: iso(ageMin), updatedAt: iso(ageMin), fresh: true });
 const snapshots = [
-  snap("automation.status", { status: "running", workers: 2, queue: 3 }),
-  snap("automation.jobs", { jobs: [{ id: "j1", type: "news_publish", status: "completed", created_at: iso(120), updated_at: iso(110) }, { id: "j2", type: "x_video_publish", status: "partial_success", created_at: iso(500), updated_at: iso(480) }] }),
+  snap("automation.status", { status: "running", mode: "local", runtime_started: true, runtime_heartbeat: iso(0.2), platforms: { whatsapp: { enabled: true, worker_status: "running", session_status: "ready", queue: { pending: 2, processing: 1, dead: 0 } }, x: { enabled: false, worker_status: "stopped", queue: { pending: 0, processing: 0, dead: 0 } } } }),
+  snap("automation.jobs", { jobs: [{ id: "j1", type: "news_publish", status: "running", current_stage: "publish_web", progress_percent: 40, created_at: iso(3), updated_at: iso(1) }, { id: "j2", type: "x_video_publish", status: "failed", error_message: "Instagram rechazó el video: formato no admitido", created_at: iso(500), updated_at: iso(480) }] }),
   snap("news.current", [...imports, ...articles, ...editorials]),
   snap("whatsapp.groups", { grupos: groups }),
   snap("whatsapp.group_sets", { sets: [{ id: "s1", nombre: "Conjunto demo principal", default: true, grupos: groups.slice(0, 6) }] }),
@@ -88,6 +91,8 @@ const commands = [
   cmd(9, "xvideo.create_upload", "completed", 700),
   cmd(10, "snapshot.refresh", "completed", 30),
   cmd(11, "scraper.details", "completed", 25, { payload: { source: "nuevodiariodesalta", urls: [] }, result: { articles: editorials.slice(0, 5) } }),
+  cmd(13, "instagram.manual", "failed", 70, { errorCode: "local_api_error", errorMessage: "Local API 409: Esa nota ya está en el feed: https://www.instagram.com/p/DEMO123/", payload: { origin: "news", id: "q9", action: "publicada" } }),
+  cmd(14, "xvideo.update", "failed", 300, { errorMessage: "fetch failed", payload: { jobId: "v-1001", title: "Demo título nuevo" } }),
   cmd(12, "news.publish", "partial_success", 15, { payload: { platforms: ["web", "instagram"], directNewsItems: [editorials[0], editorials[1], editorials[2]] },
     result: { items: [
       { news_index: 1, platform_results: { web: { status: "success" }, instagram: { status: "partial_success" } } },
@@ -101,7 +106,7 @@ const notifications = { unread: 3, monitor: { lastSyncAt: iso(3), silent: false 
   { id: hex(2), key: "ig", kind: "condition", severity: "warning", title: "Cupo de Instagram agotado", detail: "Las notas esperan en cola. Se retoman cuando se renueve el cupo.", status: "open", count: 2, firstAt: iso(300), lastAt: iso(60), resolvedAt: null, read: false },
   { id: hex(3), key: "disk", kind: "event", severity: "info", title: "Se limpiaron archivos de video publicados", detail: "3 videos publicados en todos sus destinos perdieron sus archivos locales.", status: "resolved", count: 1, firstAt: iso(900), lastAt: iso(900), resolvedAt: iso(890), read: true },
 ] };
-const audit = Array.from({ length: 12 }, (_, i) => ({ id: `au${i}`, createdAt: iso(i * 37), actorType: i % 3 ? "user" : "agent", action: ["command.create", "auth.login", "command.cancel", "command.retry"][i % 4], targetType: "command", result: i % 5 ? "success" : "failure" }));
+const audit = Array.from({ length: 16 }, (_, i) => ({ id: `au${i}`, createdAt: iso(i * 137), actorType: i % 3 ? "user" : "anonymous", action: ["command.create", "auth.login", "commands.clear_failed", "command.create"][i % 4], targetType: "command", result: i % 3 ? (i % 4 === 2 ? "deleted" : "created") : "denied", metadata: { type: ["xvideo.publish", "news.publish", "instagram.manual"][i % 3], count: 3 } }));
 
 const dashboard = () => ({ agent: { online: true, status: "running", lastSeenAt: iso(0.1) }, counts: { active: 2, attention: 3 }, commands, snapshots });
 const user = { id: "u1", email: "operador@ejemplo.test", role: "admin", totpEnabled: true };

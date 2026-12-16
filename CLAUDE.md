@@ -68,9 +68,20 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
 - Altas de video: un solo campo de enlaces (`features/videos/video-intake.ts`). Todas las altas comparten el recurso
   `video:pipeline` del servidor: un pedido nuevo se acepta pero espera al anterior (se ve en "Pedidos en curso").
 - Borradores locales (`lib/drafts.ts`): por cuenta y pieza, solo texto; se borran al cerrar sesión.
-- Tipografía del sistema (Segoe UI / San Francisco / Roboto), sin fuentes propias; colores y tamaños solo desde `styles/tokens.css`
-  (oscuro neutro, sin degradados, fucsia solo como acento). Densidad de escritorio con mouse (36 px), 44 px en pantallas táctiles.
-- Videos: los pasos y lo que falta hacer salen de `videoStep`/`videoNextLabel` (`features/videos/video-list.ts`).
+- Identidad de holasalta.com (16/12): claro, negro de cabecera y fucsia `#EC1566`; Inter para el texto y DM Serif Display para
+  títulos (archivos en `apps/web/public/fonts`, licencia OFL). Colores y tamaños solo desde `styles/tokens.css`, sin degradados.
+  Densidad de escritorio con mouse (36 px), 44 px en teléfono y pantallas táctiles.
+- La pieza abierta va en la URL (`#/videos/~<id>`, `#/noticias/preparadas/~<clave>`): "Volver" y el gesto de atrás vuelven a la
+  lista de la misma sección. Los avisos de éxito se van solos a los 4 s; los errores quedan.
+- Videos: los pasos (descarga, texto, armado, publicación) y lo que falta hacer salen de `videoStep`/`videoNextLabel`
+  (`features/videos/video-list.ts`). El alta revisa el texto por defecto (`reviewText`): el video se descarga, la IA escribe y
+  espera "Revisá el texto"; `xvideo.confirm_text` arma una sola vez y, con destinos, publica. Destinos por defecto: Instagram y
+  Facebook o los últimos elegidos (`video-defaults.ts`, sin WhatsApp). Emojis solo en el texto para redes, nunca en el título.
+- `xvideo.delete`: el agente borra la vista previa en R2 y el trabajo; no borra uno activo salvo que esté trabado (en cola sin
+  cambios hace más de 6 h, `isStaleVideoJob`). Lo publicado en redes no se toca.
+- Preparadas: sin las importaciones de WordPress (se conservan al guardar), la más nueva arriba, estado por historial del panel o
+  por el título en `wordpress.posts` (ya no "Sin datos"). Borrar = `news.save` con el resto.
+- Trabajos: `lib/command-explain.ts` traduce cada error; un 409 "ya está en el feed" es "Ya estaba publicada", no una falla.
 - `.ps1` solo ASCII, textos en castellano rioplatense.
 
 ## Scripts clave (`scripts/`)

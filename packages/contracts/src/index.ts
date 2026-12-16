@@ -61,6 +61,8 @@ export const commandPayloadSchemas = {
     textMode: z.enum(["auto", "manual", "disabled"]).default("auto"),
     // Lo que el operador cuenta del video (hechos, lugar, qué importa). Solo lo lee el redactor; no se publica.
     editorialContext: z.string().max(2000).default(""),
+    // Revisar el título y el texto antes de armar el video (16/12): el video espera la confirmación (xvideo.confirm_text).
+    reviewText: z.boolean().default(false),
   }).strict(),
   "xvideo.create_upload": z.object({
     uploadId: z.string().uuid(),
@@ -79,7 +81,16 @@ export const commandPayloadSchemas = {
     action: z.enum(["process", "publish", "download"]).default("process"),
     platforms: z.array(videoPlatforms).default([]),
     whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(),
+    reviewText: z.boolean().default(false),
   }).strict(),
+  // Confirma el texto revisado de un video que espera revisión: se arma una vez y, con destinos, se publica al terminar.
+  "xvideo.confirm_text": z.object({
+    jobId: z.string().min(1).max(128), title: z.string().max(180).optional(), caption: z.string().max(2200).optional(),
+    platforms: z.array(videoPlatforms).default([]),
+    whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(),
+  }).strict(),
+  // Borra videos de la lista (y su vista previa). Los que están trabajando no se tocan, salvo los trabados (sin cambios en horas).
+  "xvideo.delete": z.object({ jobIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict(),
   "xvideo.batch.publish": z.object({ jobIds: z.array(z.string().min(1).max(128)).min(1).max(100), platforms: z.array(videoPlatforms).min(1), whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish() }).strict(),
   "xvideo.clear_cache": z.object({}).strict(),
   "xvideo.clear_jobs": z.object({}).strict(),
@@ -162,7 +173,7 @@ export function resourceKeyFor(type: CommandType, payload: Record<string, unknow
   return null;
 }
 export function hasExternalSideEffect(type: CommandType): boolean {
-  return ["news.publish", "wordpress.share", "xvideo.publish", "xvideo.batch.publish", "xvideo.share_test", "instagram.pending.retry", "whatsapp.group_set.save"].includes(type);
+  return ["news.publish", "wordpress.share", "xvideo.publish", "xvideo.confirm_text", "xvideo.batch.publish", "xvideo.share_test", "instagram.pending.retry", "whatsapp.group_set.save"].includes(type);
 }
 
 export const severities = ["info", "warning", "error", "critical"] as const;

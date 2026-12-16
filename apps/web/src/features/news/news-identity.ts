@@ -110,3 +110,61 @@ export function filterPrepared(items: readonly Item[], filter: PreparedFilter, b
     return filter === "pending" ? status !== "published" && status !== "unknown" : status === filter;
   });
 }
+
+// ── 16/12: orden, cruce con la web y estado sin "Sin datos" ──────────────────────────────────────────────────────────
+
+/** Momento de la pieza para ordenar (más nueva arriba): cuándo se preparó o, si no, cuándo se publicó en la fuente. */
+export function newsTime(item: Item): number {
+  for (const value of [item.fecha_scraping, item.prepared_at, item.fecha_publicacion, item.published_at, item.date, item.fecha, item.fecha_hora]) {
+    const time = Date.parse(String(value ?? ""));
+    if (Number.isFinite(time)) return time;
+  }
+  return 0;
+}
+export function newestFirst<T extends Item>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => newsTime(b) - newsTime(a));
+}
+
+const normTitle = (value: unknown) => String(value ?? "").replace(/<[^>]+>/g, "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .toLowerCase().replace(/&[a-z#0-9]+;/g, " ").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+const postTitle = (post: Item) => (typeof post.title === "object" ? post.title?.rendered : post.title) ?? post.titulo ?? "";
+const postLink = (post: Item) => String(post.url_wordpress ?? post.link ?? post.web_url ?? post.url ?? "");
+
+/** Lo publicado en la web (snapshot `wordpress.posts`, los últimos posts): títulos normalizados y enlaces. */
+export type WebIndex = { titles: Map<string, string>; urls: Set<string> };
+export function webIndex(payload: unknown): WebIndex {
+  const list = Array.isArray(payload) ? payload : (payload as Item | null)?.posts ?? (payload as Item | null)?.items ?? [];
+  const titles = new Map<string, string>(); const urls = new Set<string>();
+  for (const post of Array.isArray(list) ? list : []) {
+    if (!post || typeof post !== "object") continue;
+    const title = normTitle(postTitle(post));
+    if (title.length >= 20) titles.set(title, postLink(post));
+    if (postLink(post)) urls.add(postLink(post).replace(/\/$/, ""));
+  }
+  return { titles, urls };
+}
+
+/** Enlace del post de la web que corresponde a la pieza (mismo enlace o mismo título), o "". */
+export function webMatch(item: Item, index: WebIndex): string {
+  for (const url of [item.url_wordpress, item.web_url, item.wordpress_url]) {
+    const clean = String(url ?? "").replace(/\/$/, "");
+    if (clean && index.urls.has(clean)) return clean;
+  }
+  for (const title of [item.titulo_publicado, item.titulo, item.title]) {
+    const found = index.titles.get(normTitle(title));
+    if (found !== undefined) return found || "web";
+  }
+  return "";
+}
+
+export type NewsState = "published" | "partial" | "failed" | "in_progress" | "uncertain" | "not_published";
+/**
+ * Estado de una preparada: el historial de publicaciones del panel manda; si no hay, se busca en la web. Lo que no aparece en
+ * ninguno de los dos se muestra como "No figura publicada" (antes "Sin datos": la nota se preparó y nadie la publicó desde el
+ * panel en los últimos días, o salió por el automático con otro título).
+ */
+export function newsState(item: Item, history: ReadonlyMap<string, PublishInfo>, web: WebIndex): NewsState {
+  const info = history.get(articleKey(item));
+  if (info && info.status !== "unknown") return info.status;
+  return webMatch(item, web) ? "published" : "not_published";
+}

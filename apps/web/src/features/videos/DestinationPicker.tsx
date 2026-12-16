@@ -7,8 +7,8 @@ import { PLATFORMS, isSuspended, suspendedReason, type PlatformKey } from "../..
 export type Destinations = { platforms: string[]; groups: ContentItem[]; groupSet: ContentItem | null; ready: boolean; problem: string };
 
 /** Destinos de UNA publicación: cada tarjeta y cada alta tiene los suyos. X aparece deshabilitado con su motivo. */
-export function DestinationPicker({ keys, snapshots, run, onChange, blocked }: { keys: PlatformKey[]; blocked?: ReadonlySet<string>; snapshots: Record<string, any>; run: RunCommand; onChange(next: Destinations): void }) {
-  const [platforms, setPlatforms] = useState<string[]>([]);
+export function DestinationPicker({ keys, snapshots, run, onChange, blocked, initial = [] }: { keys: PlatformKey[]; blocked?: ReadonlySet<string>; snapshots: Record<string, any>; run: RunCommand; onChange(next: Destinations): void; initial?: readonly string[] }) {
+  const [platforms, setPlatforms] = useState<string[]>(() => initial.filter((key) => keys.includes(key as PlatformKey) && !isSuspended(key) && !blocked?.has(key)));
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [groupSet, setGroupSet] = useState<ContentItem | null>(null);
   const all = normalizeGroups(snapshots["whatsapp.groups"]?.payload);

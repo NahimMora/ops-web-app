@@ -233,6 +233,8 @@ export function commandLabel(type: string) {
     "xvideo.batch.create": "Procesar lote de videos",
     "xvideo.batch.publish": "Publicar lote de videos",
     "xvideo.publish": "Publicar video",
+    "xvideo.confirm_text": "Confirmar texto del video",
+    "xvideo.delete": "Eliminar videos",
     "xvideo.clear_cache": "Limpiar caché de videos",
     "xvideo.clear_jobs": "Limpiar trabajos de video",
     "xvideo.export_r2": "Subir video a R2",

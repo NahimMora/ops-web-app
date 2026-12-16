@@ -1,65 +1,77 @@
-/* Sistema visual de HolaSalta Ops (rediseño 12/2026): oscuro neutro, sin degradados, el fucsia de marca solo como acento
-   (acción principal, selección, ubicación actual). Los estados usan color de texto + fondo apenas tintado.
-   Todas las pantallas toman colores, radios, sombras y tipografía de acá: no escribir colores sueltos en otros archivos.
-   Tipografía del sistema (Segoe UI en Windows, San Francisco en iPhone, Roboto en Android): nítida y sin descargas. */
+/* Sistema visual de HolaSalta Ops (16/12/2026): la identidad de holasalta.com. Fondo blanco, texto casi negro, el rosa
+   de marca (#EC1566) para la acción principal, la selección y la ubicación actual, y el negro del encabezado del sitio
+   (#1a1a1a) en la barra de navegación. Titulares en DM Serif Display e interfaz en Inter, las mismas fuentes del sitio
+   (servidas desde /fonts, licencia OFL). Sin degradados. Todas las pantallas toman colores, radios y tipografía de acá. */
+
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/inter-var.woff2") format("woff2"); }
+@font-face { font-family: "DM Serif Display"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/dm-serif-400.woff2") format("woff2"); }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Superficies: cada nivel un poco más claro; la profundidad sale de los bordes, no de sombras ni brillos. */
-  --bg: #0c0d10;
-  --surface: #14161a;
-  --surface-2: #1a1d22;
-  --surface-3: #23272e;
-  --surface-hover: #1d2026;
-  --border: #2a2e36;
-  --border-soft: #202329;
-  --border-strong: #3a3f49;
+  /* Superficies: papel blanco sobre un gris muy suave, como las secciones del sitio. */
+  --bg: #f6f6f6;
+  --surface: #ffffff;
+  --surface-2: #f6f6f6;
+  --surface-3: #ececec;
+  --surface-hover: #fafafa;
+  --sunken: #ffffff;
+  --border: #e0e0e0;
+  --border-soft: #ececec;
+  --border-strong: #c9c9c9;
 
-  --text: #ececef;
-  --text-2: #c2c6ce;
-  --muted: #9096a1;   /* sobre --surface: 6,1:1 */
-  --faint: #6d727c;
+  --text: #1f1f1f;
+  --text-2: #3d3d3d;
+  --muted: #5f5e5e;   /* sobre blanco: 6,4:1 */
+  --faint: #8a8989;
+
+  /* Encabezado del sitio: barra de navegación */
+  --ink: #1a1a1a;
+  --ink-2: #262626;
+  --ink-3: #333333;
+  --ink-text: #f2f2f2;
+  --ink-muted: #a8a8a8;
 
   /* Marca */
-  --pink: #ed1666;
-  --pink-strong: #e3105f;     /* fondo de botón principal: blanco encima 4,66:1 */
-  --pink-hover: #f0246f;
-  --pink-text: #ff5c96;       /* texto fucsia sobre fondos oscuros */
-  --pink-tint: rgba(237, 22, 102, .12);
-  --pink-line: rgba(255, 92, 150, .42);
+  --pink: #ec1566;
+  --pink-strong: #d60f59;     /* fondo de botón principal: blanco encima 4,9:1 */
+  --pink-hover: #c91057;
+  --pink-text: #c40d52;       /* texto rosa sobre blanco: 5,6:1 */
+  --pink-tint: #fde8f0;
+  --pink-line: #f6a9c6;
+  --amber: #ffb81c;
 
-  /* Estados: color de texto + fondo tintado + borde tintado */
-  --info: #7cb4f8;      --info-tint: rgba(124, 180, 248, .10);  --info-line: rgba(124, 180, 248, .30);
-  --progress: #6cc7cf;  --progress-tint: rgba(108, 199, 207, .10); --progress-line: rgba(108, 199, 207, .30);
-  --ok: #4fd1a1;        --ok-tint: rgba(79, 209, 161, .10);     --ok-line: rgba(79, 209, 161, .30);
-  --warn: #f2c250;      --warn-tint: rgba(242, 194, 80, .10);   --warn-line: rgba(242, 194, 80, .32);
-  --bad: #f7848f;       --bad-tint: rgba(247, 132, 143, .10);   --bad-line: rgba(247, 132, 143, .34);
-  --neutral-tint: rgba(144, 150, 161, .10);
+  /* Estados: color de texto + fondo tintado + borde tintado (contraste AA sobre su fondo) */
+  --info: #1d5fb8;      --info-tint: #eaf2fc;     --info-line: #b9d3f3;
+  --progress: #0b6f78;  --progress-tint: #e5f5f6; --progress-line: #a9dde1;
+  --ok: #157347;        --ok-tint: #e7f6ee;       --ok-line: #a8dcbf;
+  --warn: #8a5a00;      --warn-tint: #fff5dc;     --warn-line: #f5d68a;
+  --bad: #b3261e;       --bad-tint: #fdeceb;      --bad-line: #f1b5b0;
+  --neutral-tint: #f1f1f1;
 
   /* Plataformas (solo como acento junto al nombre) */
-  --c-instagram: #f472b6; --c-facebook: #7cb4f8; --c-whatsapp: #4fd1a1; --c-web: #a5b4fc; --c-x: #9096a1; --c-youtube: #f87171;
+  --c-instagram: #d62976; --c-facebook: #1877f2; --c-whatsapp: #128c4b; --c-web: #ec1566; --c-x: #1f1f1f; --c-youtube: #d3201b;
 
   /* Alias que todavía usa legacy.css (se van borrando con él) */
-  --sidebar: var(--surface); --green: var(--ok); --yellow: var(--warn); --red: var(--bad); --purple: var(--progress);
+  --sidebar: var(--ink); --green: var(--ok); --yellow: var(--warn); --red: var(--bad); --purple: var(--progress);
   --purple-soft: var(--progress-tint); --pink-soft: var(--pink-tint);
 
-  --shadow-1: none;
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, .35);
-  --shadow-3: 0 20px 56px rgba(0, 0, 0, .55);
+  --shadow-1: 0 1px 2px rgba(31, 31, 31, .06);
+  --shadow-2: 0 14px 34px rgba(31, 31, 31, .09);
+  --shadow-3: 0 24px 60px rgba(31, 31, 31, .18);
   --shadow: var(--shadow-2);
 
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
-  --radius-s: 6px; --radius-m: 8px; --radius-l: 10px; --radius-pill: 999px;
+  --radius-s: 3px; --radius-m: 5px; --radius-l: 8px; --radius-pill: 999px;
   --touch: 44px;   /* teléfono y pantallas táctiles; con mouse baja a 36 px (abajo) */
   --control: 44px;
 
-  --font-body: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-head: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-brand: var(--font-head);
-  --font-display: var(--font-head);
+  --font-body: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, Arial, sans-serif;
+  --font-head: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, Arial, sans-serif;
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-brand: var(--font-display);
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-  --fs-meta: 13px; --fs-aux: 14px; --fs-secondary: 14px; --fs-button: 14px; --fs-body: 15px; --fs-headline: 15px; --fs-h2: 17px; --fs-h1: 20px;
+  --fs-meta: 13px; --fs-aux: 14px; --fs-secondary: 14px; --fs-button: 14px; --fs-body: 15px; --fs-headline: 15px; --fs-h2: 18px; --fs-h1: 22px;
   --lh-tight: 1.25; --lh-body: 1.5;
 
   font-family: var(--font-body);
@@ -68,10 +80,10 @@
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "tnum" 0;
+  font-feature-settings: "cv11" 1, "ss01" 1;
 }
 
 /* Escritorio con mouse: densidad de herramienta de trabajo (controles de 36 px, texto de 14 px). */
 @media (min-width: 900px) and (not (pointer: coarse)) {
-  :root { --touch: 36px; --control: 36px; --fs-body: 14px; --fs-headline: 14px; --fs-aux: 13px; --fs-secondary: 13px; --fs-button: 13px; --fs-meta: 12px; --fs-h2: 16px; --fs-h1: 18px; }
+  :root { --touch: 36px; --control: 36px; --fs-body: 14px; --fs-headline: 14px; --fs-aux: 13px; --fs-secondary: 13px; --fs-button: 13px; --fs-meta: 12px; --fs-h2: 17px; --fs-h1: 24px; }
 }

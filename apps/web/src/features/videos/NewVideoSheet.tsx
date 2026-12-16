@@ -20,6 +20,7 @@ type Tab = "links" | "file";
  */
 export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: boolean; onClose(): void; jobs: ContentItem[]; snapshots: Record<string, any>; run: RunCommand }) {
   const [tab, setTab] = useState<Tab>("links");
+  const [review, setReview] = useState(true);
   const [text, setText] = useState("");
   const [context, setContext] = useState("");
   const [title, setTitle] = useState("");
@@ -39,7 +40,8 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
   const listed = useMemo(() => alreadyListed(parsed.urls, jobs), [jobs, parsed.urls]);
   const single = tab === "file" || parsed.urls.length <= 1;
   const showContext = textMode === "auto" && single;
-  const showOwnText = textMode !== "disabled" && single;
+  // Con revisión previa el título y el texto se escriben al revisar: acá solo hace falta el contexto.
+  const showOwnText = textMode !== "disabled" && single && (!review || textMode === "manual" || tab === "file");
   const titleWarning = titleOverlayWarning(title);
   const ownVideoNoContext = tab === "file" && textMode === "auto" && !context.trim() && !(title.trim() && caption.trim());
 
@@ -54,7 +56,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
 
   async function sendLinks() {
     if (!single && textMode === "manual") { setNotice({ tone: "bad", text: "Para varios enlaces, elegí redactar con IA o conservar el texto de origen." }); return; }
-    const built = buildIntake({ text, title: showOwnText ? title : "", caption: showOwnText ? caption : "", editorialContext: showContext ? context : "", quality, textMode, action, platforms: dest?.platforms ?? [], whatsappGroups: dest?.groups ?? [], whatsappGroupSet: dest?.groupSet ?? null });
+    const built = buildIntake({ text, title: showOwnText ? title : "", caption: showOwnText ? caption : "", editorialContext: showContext ? context : "", quality, textMode, action: review ? "process" : action, reviewText: review, platforms: dest?.platforms ?? [], whatsappGroups: dest?.groups ?? [], whatsappGroupSet: dest?.groupSet ?? null });
     if (!built.ok) { setNotice({ tone: "bad", text: built.error }); return; }
     setSending(true); setNotice(null);
     const command = await run(built.type, built.payload, built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`);
@@ -62,7 +64,9 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
     if (command) {
       clearSent();
       setAction("process"); setDest(null);
-      setNotice({ tone: "ok", text: `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}: ya aparece en la lista. Si hay otro procesándose, espera su turno. Podés mandar otro.` });
+      setNotice({ tone: "ok", text: review
+        ? `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}. Se descarga y la IA escribe el texto; cuando esté, aparece en "Revisar texto" para que lo confirmes. Podés mandar otro.`
+        : `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}: ya aparece en la lista. Si hay otro procesándose, espera su turno. Podés mandar otro.` });
     } else {
       setNotice({ tone: "bad", text: "No se pudo confirmar que el pedido llegara. Lo escrito sigue acá. Antes de reenviar, mirá Pedidos en curso por si ya quedó registrado." });
     }
@@ -103,13 +107,13 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
 
   const canSend = tab === "links" ? parsed.urls.length > 0 && parsed.urls.length <= MAX_BATCH_URLS : Boolean(file);
   const sendLabel = sending ? (tab === "file" ? stage || "Enviando…" : "Enviando…")
-    : tab === "file" ? "Cargar video" : action === "publish" ? `Procesar y publicar (${parsed.urls.length})` : parsed.urls.length > 1 ? `Procesar ${parsed.urls.length} videos` : "Procesar video";
+    : tab === "file" ? "Cargar video" : !review && action === "publish" ? `Procesar y publicar (${parsed.urls.length})` : parsed.urls.length > 1 ? `Preparar ${parsed.urls.length} videos` : "Preparar video";
 
   return (
     <Sheet open={open} title="Nuevo video" onClose={onClose} footer={(
       <>
         <button type="button" className="btn ghost" onClick={onClose}>Cerrar</button>
-        <button type="button" className="btn primary" disabled={!canSend || sending || (tab === "links" && action === "publish" && !dest?.ready)} onClick={() => void (tab === "file" ? sendFile() : sendLinks())}>
+        <button type="button" className="btn primary" disabled={!canSend || sending || (tab === "links" && !review && action === "publish" && !dest?.ready)} onClick={() => void (tab === "file" ? sendFile() : sendLinks())}>
           <Icon name={tab === "file" ? "upload" : "video"} size={18} />{sendLabel}
         </button>
       </>
@@ -170,19 +174,21 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
         </>
       )}
 
+      {tab === "links" && review && <p className="note tone-info">Primero vas a revisar el título y el texto que escriba la IA. El video se arma recién cuando los confirmás, y ahí elegís dónde publicarlo.</p>}
       <details className="more-options">
         <summary>Más opciones</summary>
+        {tab === "links" && <label className="switch-row"><input type="checkbox" checked={review} onChange={(event) => setReview(event.target.checked)} /><span>Revisar el título y el texto antes de armarlo <small>(recomendado)</small></span></label>}
         <div className="field-row">
           <label className="field"><span>Calidad</span>
             <select className="select" value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>{QUALITIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
           </label>
-          {tab === "links" && (
+          {tab === "links" && !review && (
             <label className="field"><span>Qué hacer</span>
               <select className="select" value={action} onChange={(event) => setAction(event.target.value as IntakeAction)}>{ACTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
             </label>
           )}
         </div>
-        {tab === "links" && action === "publish" && <DestinationPicker keys={VIDEO_PLATFORM_KEYS} snapshots={snapshots} run={run} onChange={setDest} />}
+        {tab === "links" && !review && action === "publish" && <DestinationPicker keys={VIDEO_PLATFORM_KEYS} initial={["instagram", "facebook"]} snapshots={snapshots} run={run} onChange={setDest} />}
       </details>
 
       {tab === "file" && stage && (

@@ -196,7 +196,7 @@ describe("lista de videos", () => {
   ];
   it("agrupa por estado y cuenta", () => {
     expect(jobs.map(filterOf)).toEqual(["ready", "working", "published", "error", "working"]);
-    expect(filterCounts(jobs)).toEqual({ all: 5, working: 2, ready: 1, published: 1, error: 1 });
+    expect(filterCounts(jobs)).toEqual({ all: 5, review: 0, working: 2, ready: 1, published: 1, error: 1 });
   });
   it("busca por titulo o enlace sin distinguir mayusculas y combina con el filtro", () => {
     expect(filterJobs(jobs, "all", "INCENDIO")).toHaveLength(1);

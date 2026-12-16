@@ -27,7 +27,8 @@ export const SECTIONS: readonly SectionDef[] = [
 /** Una cuenta restringida (operador) solo ve publicación manual y su propia cola, como el servidor. */
 const OPERATOR_SECTIONS: readonly SectionId[] = ["noticias", "mas"];
 
-export type Place = { section: SectionId; sub: string };
+/** `item`: la pieza abierta dentro de la sección (un video, una noticia). Va en la URL: atrás vuelve a la lista. */
+export type Place = { section: SectionId; sub: string; item?: string };
 
 export function visibleSections(role: string | undefined): SectionDef[] {
   const admin = role === "admin";
@@ -40,14 +41,18 @@ export function resolvePlace(place: Partial<Place>, role: string | undefined): P
   const sections = visibleSections(role);
   const section = sections.find((item) => item.id === place.section) ?? sections[0]!;
   const sub = section.subs.find((item) => item.id === place.sub)?.id ?? (place.sub && section.hidden?.includes(place.sub) ? place.sub : undefined) ?? (section.menu ? "" : section.subs[0]?.id ?? "");
-  return { section: section.id, sub };
+  const item = section.id === place.section && place.item ? place.item : undefined;
+  return item ? { section: section.id, sub, item } : { section: section.id, sub };
 }
 
 export function parseHash(hash: string): Partial<Place> {
-  const [raw, sub] = hash.replace(/^#\/?/, "").split("/");
+  const [path, rawItem] = hash.replace(/^#\/?/, "").split("/~");
+  const [raw, sub] = (path ?? "").split("/");
   const section = raw === "hoy" ? "inicio" : raw; // enlaces viejos
-  return { section: SECTIONS.find((item) => item.id === section)?.id, sub: sub || undefined };
+  let item: string | undefined;
+  try { item = rawItem ? decodeURIComponent(rawItem) : undefined; } catch { item = undefined; }
+  return { section: SECTIONS.find((entry) => entry.id === section)?.id, sub: sub || undefined, ...(item ? { item } : {}) };
 }
 export function formatHash(place: Place): string {
-  return `#/${place.section}${place.sub ? `/${place.sub}` : ""}`;
+  return `#/${place.section}${place.sub ? `/${place.sub}` : ""}${place.item ? `/~${encodeURIComponent(place.item)}` : ""}`;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CommandRecord } from "../../../../../packages/contracts/src/index";
 import { Icon } from "../../components/Icon";
 import { Sheet } from "../../components/ui/Sheet";
@@ -10,7 +10,10 @@ import { videoDestinations } from "../../lib/results";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
 import { DestinationResults } from "./DestinationResults";
 import { EDITOR_TEXT, editorStateOf, isPreviewStale, titleOverlayWarning, videoErrorMessage } from "./video-helpers";
-import { VIDEO_STEPS, videoStep } from "./video-list";
+import { VIDEO_STEPS, awaitsText, isStale, videoStep } from "./video-list";
+import { EmojiBar } from "../../components/ui/EmojiBar";
+import { confirmed } from "../../lib/format";
+import { rememberVideoDestinations, rememberedVideoDestinations } from "./video-defaults";
 
 const ACTIVE = ["queued", "claimed", "running"];
 
@@ -34,6 +37,9 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   const [requested, setRequested] = useState<string[]>([]);
   const [publishId, setPublishId] = useState("");
   const [exportId, setExportId] = useState("");
+  const [confirmId, setConfirmId] = useState("");
+  const [reviewDest, setReviewDest] = useState<Destinations | null>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const t = reconcileField(title, serverTitle); const c = reconcileField(caption, serverCaption);
@@ -106,6 +112,31 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
     setSubmitting(false);
     if (command) setPublishId(command.id);
   }
+  const reviewing = awaitsText(job);
+  const confirmCommand = activeForJob("xvideo.confirm_text") ?? commands.find((command) => command.id === confirmId);
+  const confirming = Boolean(confirmCommand && ACTIVE.includes(confirmCommand.status));
+  async function confirmText(withPublish: boolean) {
+    const nextTitle = fieldValue(title).trim();
+    if (!nextTitle) return;
+    if (withPublish && !reviewDest?.ready) return;
+    setSubmitting(true);
+    const platforms = withPublish ? reviewDest?.platforms ?? [] : [];
+    const command = await run("xvideo.confirm_text", {
+      jobId: id, title: nextTitle, caption: fieldValue(caption).trim(), platforms,
+      whatsappGroups: withPublish ? reviewDest?.groups ?? [] : [], whatsappGroupSet: withPublish ? reviewDest?.groupSet ?? null : null,
+    }, withPublish ? "Texto confirmado: se arma y se publica" : "Texto confirmado: se arma el video");
+    setSubmitting(false);
+    if (command) { setConfirmId(command.id); if (platforms.length) rememberVideoDestinations(userId, platforms); clearDraft(userId, "video", id); }
+  }
+  const deleteCommand = commands.find((command) => command.type === "xvideo.delete" && ACTIVE.includes(command.status) && Array.isArray((command.payload as ContentItem)?.jobIds) && (command.payload as ContentItem).jobIds.includes(id));
+  const canDelete = !["queued", "processing", "enhancing", "publishing"].includes(status) || isStale(job);
+  async function remove() {
+    if (!confirmed("¿Eliminar este video de la lista? Se borran el archivo y la vista previa. Lo que ya salió en redes no se toca.")) return;
+    setSubmitting(true);
+    const command = await run("xvideo.delete", { jobIds: [id] }, "Eliminando el video");
+    setSubmitting(false);
+    if (command) onBack?.();
+  }
   async function exportVideo() {
     setSubmitting(true);
     const command = await run("xvideo.export_r2", { jobId: id, filename: exportName }, "Preparando la descarga");
@@ -117,12 +148,16 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
   const step = videoStep(job);
   const stepIndex = VIDEO_STEPS.findIndex((item) => item.id === step.step);
   const saveFirst = dirty || (previewNeedsRetry && !ready);
+  const stale = isStale(job);
   const hint = step.failed ? ""
-    : dirty ? "Tenés cambios sin guardar. Guardalos antes de publicar: se publica la versión guardada."
-      : step.step === "review" ? "Mirá la vista previa y revisá el título y el texto. Si está todo bien, publicalo."
-        : step.done ? "Ya salió. Podés publicarlo en otro destino o descargarlo."
-          : step.step === "publish" ? "Se está publicando. El resultado de cada destino aparece abajo."
-            : "Se está preparando. El avance se actualiza solo: podés quedarte o volver a la lista.";
+    : stale ? "Este pedido quedó trabado: no avanza hace horas y no se va a retomar solo. Eliminalo y volvé a cargar el enlace."
+      : reviewing ? (String(job.error_code) === "title_required" ? "No hay un título usable. Escribilo y confirmá: el video se arma con ese título." : "Revisá el título y el texto que escribió la IA. Al confirmar, el video se arma una sola vez con este texto.")
+        : confirming ? "Texto confirmado. Se está armando el video; si elegiste destinos, se publica al terminar."
+          : dirty ? "Tenés cambios sin guardar. Guardalos antes de publicar: se publica la versión guardada."
+            : step.step === "publish" && step.waiting ? "Mirá la vista previa. Si está bien, publicalo."
+              : step.done ? "Ya salió. Podés publicarlo en otro destino o descargarlo."
+                : step.step === "publish" ? "Se está publicando. El resultado de cada destino aparece abajo."
+                  : "Se está preparando. El avance se actualiza solo: podés quedarte o volver a la lista.";
   const saveButton = (dirty || previewNeedsRetry) && (
     <button type="button" className={`btn${saveFirst || !ready ? " primary" : ""}`} disabled={(!dirty && !previewNeedsRetry) || locked || busy} onClick={() => void save()}><Icon name="save" size={18} />{previewNeedsRetry && !dirty ? "Reintentar vista previa" : "Guardar cambios"}</button>
   );
@@ -134,13 +169,15 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       <div className="editor-top">
         {onBack && <button type="button" className="btn ghost" onClick={onBack} aria-label="Volver a la lista"><Icon name="back" size={18} /><span className="hide-phone">Volver</span></button>}
         <span className="grow" />
-        <button type="button" className="btn ghost" disabled={!ready || locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={18} />Descargar</button>
-        <button type="button" className="btn ghost" disabled={!ready || dirty || locked} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}>Grupo de prueba</button>
+        {job.source_url && /^https?:\/\//i.test(String(job.source_url)) && <a className="link-btn" href={String(job.source_url)} target="_blank" rel="noreferrer"><Icon name="external" size={16} />Original</a>}
+        {ready && <button type="button" className="btn ghost small" disabled={locked || Boolean(exportCommand && ACTIVE.includes(exportCommand.status))} onClick={() => void exportVideo()}><Icon name="download" size={16} />Descargar</button>}
+        {ready && <button type="button" className="btn ghost small" disabled={dirty || locked} onClick={() => void run("xvideo.share_test", { jobId: id }, "Envío al grupo de prueba pedido")}><Icon name="whatsapp" size={16} />Prueba</button>}
+        {canDelete && <button type="button" className="btn ghost small danger-text" disabled={locked || Boolean(deleteCommand)} onClick={() => void remove()} aria-label="Eliminar video"><Icon name="trash" size={16} /><span className="hide-phone">Eliminar</span></button>}
       </div>
 
       <ol className="steps" aria-label="Pasos del video">
         {VIDEO_STEPS.map((item, index) => {
-          const state = index < stepIndex || (index === stepIndex && step.done) ? "done" : index === stepIndex ? (step.failed ? "failed" : "current") : "todo";
+          const state = index < stepIndex || (index === stepIndex && step.done) ? "done" : index === stepIndex ? (step.failed || stale ? "failed" : step.waiting ? "waiting" : "current") : "todo";
           return <li key={item.id} className={`step is-${state}`} aria-current={state === "current" || state === "failed" ? "step" : undefined}>
             <span className="step-mark">{state === "done" ? "✓" : state === "failed" ? "!" : index + 1}</span><span className="step-label">{item.label}</span>
           </li>;
@@ -150,26 +187,28 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
       {renderProgress > 0 && <div className="upload-progress"><span>Armando el video… {renderProgress}%</span><span className="bar"><span style={{ width: `${renderProgress}%` }} /></span></div>}
       {publishing && <p className="note tone-progress"><Icon name="processing" size={16} className="spin" /> {stageLabel(String(job.publish_step ?? "")) || "Publicando…"}</p>}
       {errorMessage && <p className="note tone-bad" role="alert">{errorMessage}</p>}
-      {hint && <p className="next-hint">{hint} <small className="muted">Actualizado {shortDate(job.updated_at ?? job.created_at)}.</small></p>}
+      {hint && <p className={`next-hint${reviewing || stale ? " is-action" : ""}`}>{hint} <small className="muted">Actualizado {shortDate(job.updated_at ?? job.created_at)}.</small></p>}
+      {confirmCommand && !confirming && confirmCommand.status !== "completed" && <p className="note tone-bad" role="alert">No se pudo confirmar el texto{confirmCommand.errorMessage ? `: ${confirmCommand.errorMessage}` : ""}. Lo escrito sigue acá.</p>}
 
-      <div className="video-body">
-        {!(step.failed && step.step === "download") && <div className="video-media">
+      <div className={`video-body${reviewing || stale ? " text-only" : ""}`}>
+        {!(step.failed && step.step === "download") && !reviewing && !stale && <div className="video-media">
           {previewMatches ? <video className="video-preview" src={String(job.preview_url)} controls playsInline preload="metadata" />
             : previewOld ? <><video className="video-preview is-old" src={String(job.preview_url)} controls playsInline preload="metadata" /><p className="note tone-warn">Vista previa de la versión anterior: el video se está volviendo a armar con el texto nuevo.</p></>
               : <div className="preview-empty"><Icon name="preview" size={22} /><span>{job.preview_upload_status ? `Vista previa: ${statusLabel(String(job.preview_upload_status))}${job.preview_error ? ` · ${String(job.preview_error)}` : ""}` : "Todavía no hay vista previa."}</span></div>}
         </div>}
         <div className="video-fields">
           <label className="field"><span>Título (va dentro del video)</span>
-            <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked} onChange={(event) => { setSaveId(""); setTitle(editField(title, event.target.value.replace(/\n/g, " "))); }} />
-            <small>{fieldValue(title).length}/180 · si lo cambiás, el video se vuelve a armar</small>
+            <textarea className="title-input" rows={3} maxLength={180} value={fieldValue(title)} disabled={locked || confirming} onChange={(event) => { setSaveId(""); setTitle(editField(title, event.target.value.replace(/\n/g, " "))); }} />
+            <small>{fieldValue(title).length}/180 · {reviewing ? "va escrito dentro del video, sin emojis" : "si lo cambiás, el video se vuelve a armar"}</small>
           </label>
           {titleWarning && <p className="note tone-warn">{titleWarning}</p>}
           <label className="field"><span>Texto para redes</span>
-            <textarea rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked} onChange={(event) => { setSaveId(""); setCaption(editField(caption, event.target.value)); }} />
-            <small>{fieldValue(caption).length}/2200 · cambiarlo no vuelve a armar el video</small>
+            <textarea ref={captionRef} rows={8} maxLength={2200} value={fieldValue(caption)} disabled={locked || confirming} onChange={(event) => { setSaveId(""); setCaption(editField(caption, event.target.value)); }} />
+            <small>{fieldValue(caption).length}/2200{reviewing ? "" : " · cambiarlo no vuelve a armar el video"}</small>
           </label>
-          {restored && dirty && <p className="note tone-info">Recuperamos lo que estabas escribiendo. <button type="button" className="btn ghost" onClick={discard}>Descartar borrador</button></p>}
-          {state !== "clean" && (
+          <EmojiBar target={captionRef} disabled={locked || confirming} onInsert={(next) => { setSaveId(""); setCaption(editField(caption, next)); }} />
+          {restored && dirty && !reviewing && <p className="note tone-info">Recuperamos lo que estabas escribiendo. <button type="button" className="btn ghost" onClick={discard}>Descartar borrador</button></p>}
+          {state !== "clean" && !reviewing && (
             <p className={`note tone-${state === "error" ? "bad" : state === "saved" ? "ok" : state === "dirty" || state === "conflict" ? "warn" : "progress"}`} role="status">
               {["sending", "accepted", "rendering"].includes(state) && <Icon name="processing" size={16} className="spin" />}
               {EDITOR_TEXT[state]}{state === "error" && saveCommand?.errorMessage ? `: ${saveCommand.errorMessage}. Lo que escribiste sigue acá.` : ""}
@@ -179,7 +218,18 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
         </div>
       </div>
 
-      {(ready || dirty || previewNeedsRetry || publishing) && <div className="editor-actions">
+      {reviewing && !confirming && (
+        <section className="review-publish">
+          <div className="field"><span>Publicar al terminar en</span>
+            <DestinationPicker keys={VIDEO_PLATFORM_KEYS} initial={rememberedVideoDestinations(userId)} snapshots={snapshots} run={run} onChange={setReviewDest} />
+          </div>
+          <div className="editor-actions">
+            <button type="button" className="btn primary" disabled={locked || !fieldValue(title).trim() || !reviewDest?.ready} onClick={() => void confirmText(true)}><Icon name="publish" size={18} />Confirmar y publicar</button>
+            <button type="button" className="btn" disabled={locked || !fieldValue(title).trim()} onClick={() => void confirmText(false)}><Icon name="check" size={18} />Solo armar</button>
+          </div>
+        </section>
+      )}
+      {!reviewing && (ready || dirty || previewNeedsRetry || publishing) && <div className="editor-actions">
         {saveFirst ? <>{saveButton}{publishButton}</> : <>{publishButton}{saveButton}</>}
       </div>}
       {exportCommand && (ACTIVE.includes(exportCommand.status) || (exportCommand.payload as ContentItem)?.filename === exportName) && (

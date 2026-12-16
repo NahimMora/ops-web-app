@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { commandRefusal } from "../../lib/command-result";
 import { Icon } from "../../components/Icon";
-import { Badge, CopyButton, Empty, TechnicalDetails, igPendingReasonLabel, shortDate, type ContentItem, type RunCommand } from "../../ui";
+import { Badge, CopyButton, TechnicalDetails, igPendingReasonLabel, shortDate, type ContentItem, type RunCommand } from "../../ui";
 import { confirmed } from "../../lib/format";
+import { Clamp, ZoomImage } from "../../components/ui/Lightbox";
 
 // Pendiente de Instagram: se muestra con texto e imágenes para juzgarlo y publicarlo a mano si el reintento falla.
 // Nunca se marca como publicado desde acá: lo decide el backend.
@@ -27,7 +28,6 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
   const attempts = Number(item.attempts ?? 0);
   const lastError = String(item.last_error ?? item.error ?? "").trim();
   const source = String(item.source ?? "").trim();
-  const igKey = String(payload.ig_key ?? item.ig_key ?? "").trim();
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
   const busy = status === "retrying" || sending;
@@ -42,57 +42,32 @@ export function InstagramPendingCard({ item, run }: { item: ContentItem; run: Ru
   }
 
   return (
-    <article className="ig-pending-card">
-      <div className="ig-pending-head">
-        <div className="ig-pending-headline">
-          <Badge status={status} />
+    <article className="ig-card">
+      <div className="ig-card-main">
+        {images[0] ? <ZoomImage src={images[0]} className="ig-thumb" /> : <span className="ig-thumb is-empty"><Icon name="image" /></span>}
+        <div className="ig-card-text">
+          <span className="ig-eta"><Badge status={status} /></span>
           <strong>{igPendingReasonLabel(String(item.reason ?? ""))}</strong>
-        </div>
-        <div className="actions">
-          <button disabled={busy || status === "manual"} onClick={() => void act("instagram.pending.retry")}>{busy ? "Reintentando…" : "Reintentar"}</button>
-          <button className="danger-ghost" disabled={busy} onClick={() => confirmed("¿Eliminar este pendiente de Instagram? Esta acción no se puede deshacer.") && void act("instagram.pending.delete")}>Eliminar</button>
+          <small>{attempts === 1 ? "1 intento" : `${attempts} intentos`} · desde {shortDate(item.created_at)}{source ? ` · ${source}` : ""}</small>
         </div>
       </div>
-
-      <div className="ig-pending-meta">
-        <span>Intentos<strong>{attempts}</strong></span>
-        <span>Creado<strong>{shortDate(item.created_at)}</strong></span>
-        <span>Actualizado<strong>{shortDate(item.updated_at)}</strong></span>
-        {source && <span>Origen<strong>{source}</strong></span>}
-        {igKey && <span>Clave<strong>{igKey.slice(0, 16)}</strong></span>}
-      </div>
-
       {problem && <p role="alert" className="note tone-warn">{problem}</p>}
-      {lastError && <div className="inline-error"><strong>Error técnico: </strong>{lastError}</div>}
-
+      {lastError && <p className="note tone-bad">{lastError}</p>}
+      {images.length > 1 && <div className="ig-more-images">{images.slice(1).map((url) => <ZoomImage key={url} src={url} className="ig-thumb small" />)}</div>}
       {caption ? (
-        <div className="ig-pending-caption">
-          <div className="ig-pending-caption-head">
-            <span>Texto de la publicación ({caption.length} caracteres)</span>
-            <CopyButton text={caption} label="Copiar texto" />
-          </div>
-          <p>{caption}</p>
+        <div className="ig-caption">
+          <div className="ig-caption-head"><span>Texto ({caption.length} caracteres)</span><CopyButton text={caption} label="Copiar" className="link-btn" /></div>
+          <Clamp text={caption} lines={2} />
         </div>
-      ) : (
-        <Empty text="Esta publicación no tiene texto guardado" />
-      )}
-
-      {images.length > 0 ? (
-        <div className="ig-pending-images">
-          {images.map((url, index) => (
-            <figure className="ig-pending-image" key={`${id}-${index}`}>
-              <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.display = "none"; }} />
-              <a className="button" href={url} download target="_blank" rel="noreferrer">
-                <Icon name="download" size={16} /> Descargar{images.length > 1 ? ` imagen ${index + 1}` : " imagen"}
-              </a>
-            </figure>
-          ))}
-        </div>
-      ) : (
-        <Empty text="Esta publicación no tiene imágenes guardadas" />
-      )}
-
-      <TechnicalDetails value={item} label="Ver detalle técnico (JSON)" />
+      ) : <p className="muted">Sin texto guardado.</p>}
+      <div className="ig-links">
+        {images.map((url, index) => <a key={`${id}-${index}`} className="link-btn" href={url} download target="_blank" rel="noreferrer"><Icon name="download" size={14} />Bajar{images.length > 1 ? ` ${index + 1}` : " imagen"}</a>)}
+      </div>
+      <div className="ig-actions">
+        <button className="btn ghost danger-text" disabled={busy} onClick={() => confirmed("¿Eliminar este pendiente de Instagram? Esta acción no se puede deshacer.") && void act("instagram.pending.delete")}><Icon name="trash" size={16} />Eliminar</button>
+        <button className="btn primary" disabled={busy || status === "manual"} onClick={() => void act("instagram.pending.retry")}><Icon name="refresh" size={16} />{busy ? "Reintentando…" : "Reintentar"}</button>
+      </div>
+      <TechnicalDetails value={item} label="Detalle técnico" />
     </article>
   );
 }

@@ -46,13 +46,13 @@ function shareChip(info: ShareInfo | undefined): Chip | null {
  * Publicadas: los últimos posts de WordPress (snapshot `wordpress.posts`, se actualiza solo cada 10 min). Ya están en la web:
  * desde acá solo se comparten en redes (`wordpress.share`, que vuelve a leer el post antes de publicar).
  */
-export function Published({ commands, snapshots, run }: { commands: CommandRecord[]; snapshots: SnapshotMap; run: RunCommand }) {
+export function Published({ commands, snapshots, run, open, setOpen: openKey }: { commands: CommandRecord[]; snapshots: SnapshotMap; run: RunCommand; open: string; setOpen(key: string): void }) {
   const snapshot = snapshots["wordpress.posts"];
   const all = useMemo(() => posts(snapshot?.payload), [snapshot?.payload]);
   const history = useMemo(() => shareHistory(commands), [commands]);
   const { userId } = useSession();
   const memory = useListMemory(`noticias/publicadas:${userId}`, { search: "", open: "", onlyUnshared: false });
-  const { search, open, onlyUnshared } = memory.state;
+  const { search, onlyUnshared } = memory.state;
   const [shareId, setShareId] = useState("");
   const [sharing, setSharing] = useState<ContentItem | null>(null);
   const [refreshId, setRefreshId] = useState("");
@@ -69,7 +69,7 @@ export function Published({ commands, snapshots, run }: { commands: CommandRecor
 
   function setOpen(key: string) {
     if (key && !open) scrollBeforeOpen.current = window.scrollY;
-    memory.set({ open: key });
+    openKey(key);
     if (!key) requestAnimationFrame(() => window.scrollTo(0, scrollBeforeOpen.current));
     else window.scrollTo(0, 0);
   }

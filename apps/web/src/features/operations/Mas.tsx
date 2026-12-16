@@ -29,14 +29,14 @@ function MasMenu({ subs, go, unread }: { subs: ReadonlyArray<{ id: string; label
   );
 }
 
-export function Mas({ sub, subs, go, commands, refresh, snapshots, run, notifications, user, setUser, onLogout }: {
+export function Mas({ agent, sub, subs, go, commands, refresh, snapshots, run, notifications, user, setUser, onLogout }: {
   sub: string; subs: ReadonlyArray<{ id: string; label: string; detail?: string }>; go(sub: string): void; commands: CommandRecord[]; refresh(): Promise<void>; snapshots: Record<string, any>; run: RunCommand;
-  notifications: ReturnType<typeof useNotifications>; user: any; setUser(user: any): void; onLogout(): void;
+  notifications: ReturnType<typeof useNotifications>; agent: { online?: boolean; lastSeenAt?: string } | null; user: any; setUser(user: any): void; onLogout(): void;
 }) {
   if (!sub) return <MasMenu subs={subs} go={go} unread={notifications.feed?.unread ?? 0} />;
   if (sub === "trabajos") return <Commands items={commands} refresh={refresh} />;
   if (sub === "avisos") return <Notifications {...notifications} />;
-  if (sub === "estado") return <SystemState snapshots={snapshots} run={run} />;
+  if (sub === "estado") return <SystemState agent={agent} snapshots={snapshots} run={run} />;
   if (sub === "mantenimiento") return <Maintenance run={run} />;
   if (sub === "auditoria") return <Audit />;
   return <Cuenta user={user} setUser={setUser} onLogout={onLogout} />;

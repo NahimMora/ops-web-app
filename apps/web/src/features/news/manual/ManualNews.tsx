@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { CommandRecord } from "../../../../../../packages/contracts/src/index";
 import { uploadManualNewsImage } from "../../../api";
+import { looksLikeImage, prepareImage } from "../../../lib/image-prepare";
 import {
   buildManualNewsItem,
   createManualNewsDraft,
@@ -104,20 +105,17 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
   async function selectImage(file?: File) {
     if (!file) return;
     setImageUploadError("");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setImageUploadError("Elegí una imagen JPG, PNG o WebP.");
-      return;
-    }
-    if (file.size > 3 * 1024 * 1024) {
-      setImageUploadError("La imagen no puede pesar más de 3 MB.");
+    if (!looksLikeImage(file)) {
+      setImageUploadError("Elegí una foto (JPG, PNG, WebP o la del iPhone).");
       return;
     }
     setImageUploadBusy(true);
     try {
-      const dataUrl = await fileAsDataUrl(file);
-      const uploaded = await uploadManualNewsImage(dataUrl, file.name);
+      const prepared = await prepareImage(file);
+      const dataUrl = await fileAsDataUrl(prepared.blob);
+      const uploaded = await uploadManualNewsImage(dataUrl, prepared.name);
       update("image", uploaded.url);
-      setImageFileName(file.name);
+      setImageFileName(prepared.name);
     } catch (cause) {
       setImageUploadError(cause instanceof Error ? cause.message : "No se pudo subir la imagen.");
     } finally {
@@ -171,12 +169,12 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
                 onDragLeave={() => setImageDragging(false)}
                 onDrop={dropImage}
               >
-                <input ref={imageInput} className="manual-image-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void selectImage(event.target.files?.[0])} />
+                <input ref={imageInput} className="manual-image-input" type="file" accept="image/*" onChange={(event) => void selectImage(event.target.files?.[0])} />
                 {imageUploadBusy
-                  ? <><span className="manual-upload-icon">↥</span><strong>Subiendo imagen…</strong><small>No cierres esta pantalla.</small></>
+                  ? <><span className="manual-upload-icon">↥</span><strong>Preparando y subiendo la foto…</strong><small>No cierres esta pantalla.</small></>
                   : draft.image
                     ? <><span className="manual-upload-icon">✓</span><strong>{imageFileName || "Imagen cargada"}</strong><small>Arrastrá otra imagen o hacé clic para reemplazarla.</small><button type="button" onClick={(event) => { event.stopPropagation(); update("image", ""); setImageFileName(""); }}>Quitar</button></>
-                    : <><span className="manual-upload-icon">＋</span><strong>Arrastrá una imagen aquí</strong><small>o hacé clic para elegirla desde tu equipo.</small></>}
+                    : <><span className="manual-upload-icon">＋</span><strong>Arrastrá una imagen aquí</strong><small>o tocá para elegirla de la galería o sacar una foto. Las grandes se achican solas.</small></>}
               </div>
               {imageUploadError && <div className="inline-error" role="alert">{imageUploadError}</div>}
             </Field>
@@ -218,7 +216,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
   );
 }
 
-function fileAsDataUrl(file: File): Promise<string> {
+function fileAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("No se pudo leer la imagen."));

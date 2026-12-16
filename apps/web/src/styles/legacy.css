@@ -227,11 +227,11 @@ tr.clickable:hover { background: var(--pink-soft); }
 .manual-news-body { min-height: 330px; line-height: 1.6; }
 .manual-meta-grid { gap: 10px; }
 .manual-form-actions { justify-content: flex-end; margin-top: 4px; }
-.manual-image-dropzone { min-height: 142px; display: grid; place-content: center; justify-items: center; gap: 5px; border: 1px dashed #654b75; border-radius: 13px; padding: 18px; text-align: center; color: var(--muted); background: rgba(92, 198, 208, .06); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.manual-image-dropzone { min-height: 142px; position: relative; display: grid; place-content: center; justify-items: center; gap: 5px; border: 1px dashed #654b75; border-radius: 13px; padding: 18px; text-align: center; color: var(--muted); background: rgba(92, 198, 208, .06); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .manual-image-dropzone:hover, .manual-image-dropzone.dragging { border-color: var(--pink); background: var(--pink-soft); }
 .manual-image-dropzone.dragging { transform: scale(1.01); }
 .manual-image-dropzone.has-image { border-style: solid; border-color: rgba(55, 212, 154, .35); background: rgba(55, 212, 154, .06); }
-.manual-image-input { display: none; }
+.manual-image-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .manual-image-dropzone strong { max-width: 100%; overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .manual-image-dropzone small { font-size: 13px; }
 .manual-image-dropzone button { min-height: 29px; margin-top: 5px; padding: 5px 10px; font-size: 13px; }

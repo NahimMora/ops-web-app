@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { CommandRecord } from "../../../../../../packages/contracts/src/index";
 import { uploadManualNewsImage } from "../../../api";
-import { looksLikeImage, prepareImage } from "../../../lib/image-prepare";
+import { IMAGE_ACCEPT, looksLikeImage, prepareImage } from "../../../lib/image-prepare";
 import {
   buildManualNewsItem,
   createManualNewsDraft,
@@ -118,7 +118,10 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
     try {
       const prepared = await prepareImage(file);
       const dataUrl = await fileAsDataUrl(prepared.blob);
-      const uploaded = await uploadManualNewsImage(dataUrl, prepared.name);
+      const uploaded = await uploadManualNewsImage(dataUrl, prepared.name).catch((cause: Error & { status?: number; code?: string }) => {
+        const why = cause.status === 429 ? "demasiadas subidas seguidas, esperá unos minutos" : cause.message;
+        throw new Error(`No se pudo subir la foto: ${why} (subir: ${cause.status ?? "sin respuesta"}${cause.code ? ` ${cause.code}` : ""}, ${(prepared.blob.size / 1048576).toFixed(1)} MB)`);
+      });
       update("image", uploaded.url);
       setImageFileName(prepared.name);
     } catch (cause) {
@@ -174,7 +177,7 @@ export function ManualNews({ commands, snapshots, run }: ContentProps) {
                 onDragLeave={() => setImageDragging(false)}
                 onDrop={dropImage}
               >
-                <input ref={imageInput} className="manual-image-input" type="file" accept="image/*" onChange={(event) => void selectImage(event.target.files?.[0])} />
+                <input ref={imageInput} className="manual-image-input" type="file" accept={IMAGE_ACCEPT} onChange={(event) => void selectImage(event.target.files?.[0])} />
                 {imageUploadBusy
                   ? <><span className="manual-upload-icon">↥</span><strong>Preparando y subiendo la foto…</strong><small>No cierres esta pantalla.</small></>
                   : draft.image

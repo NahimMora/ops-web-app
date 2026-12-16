@@ -129,7 +129,7 @@ export async function createApp(repository: Repository) {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "https://holasaltamedia.cc"],
+      imgSrc: ["'self'", "data:", "blob:", "https://holasaltamedia.cc"],
       mediaSrc: ["'self'", "https://holasaltamedia.cc"],
       connectSrc: ["'self'", ...r2BrowserOrigins(config.uploadR2.endpoint, config.uploadR2.bucket)],
       frameAncestors: ["'none'"],
@@ -166,7 +166,7 @@ export async function createApp(repository: Repository) {
   app.get("/api/snapshots", async (req, rep) => { const ctx = await auth.requireUser(req, rep); if (!ctx) return; if (ctx.user.role !== "admin") return rep.code(403).send({ error: "FORBIDDEN" }); rep.send({ items: (await repository.listSnapshots()).map(withFreshness) }); });
   app.get("/api/snapshots/:id", async (req, rep) => { const ctx = await auth.requireUser(req, rep); if (!ctx) return; if (ctx.user.role !== "admin") return rep.code(403).send({ error: "FORBIDDEN" }); const parsed = idSchema.safeParse(req.params); if (!parsed.success) return rep.code(400).send({ error: "INVALID_ID" }); const snapshot = await repository.getSnapshot(parsed.data.id); return snapshot ? rep.send(withFreshness(snapshot)) : rep.code(404).send({ error: "NOT_FOUND" }); });
 
-  app.post("/api/manual-news/images", { config: { rateLimit: { max: 20, timeWindow: "1 hour" } } }, async (req, rep) => {
+  app.post("/api/manual-news/images", { config: { rateLimit: { max: 60, timeWindow: "1 hour" } } }, async (req, rep) => {
     const ctx = await auth.requireUser(req, rep, true); if (!ctx) return;
     const parsed = manualImageSchema.safeParse(req.body);
     if (!parsed.success) return rep.code(400).send({ error: "INVALID_IMAGE_UPLOAD" });

@@ -82,6 +82,10 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
 - Preparadas: sin las importaciones de WordPress (se conservan al guardar), la más nueva arriba, estado por historial del panel o
   por el título en `wordpress.posts` (ya no "Sin datos"). Borrar = `news.save` con el resto.
 - Trabajos: `lib/command-explain.ts` traduce cada error; un 409 "ya está en el feed" es "Ya estaba publicada", no una falla.
+- Instagram › Videos (21/12): videos que no salieron en Instagram por falta de cupo (100 por día, compartido con las notas).
+  Los marca el backend (`instagram_pending` en `xvideo.jobs`, 7 días). Volver a intentar = `xvideo.publish` solo con Instagram,
+  sin forzar; "Ya lo publiqué" (enlace opcional) y "No publicar en Instagram" = `xvideo.instagram`, que anota en el registro
+  común y no publica. El monitor lo avisa como una sola notificación amarilla (`job:ig_quota`), sin mail.
 - `.ps1` solo ASCII, textos en castellano rioplatense.
 
 ## Scripts clave (`scripts/`)

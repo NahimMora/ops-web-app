@@ -67,6 +67,24 @@ describe("health monitor rules", () => {
     expect(pass(emptyState(), healthy(), 0, { newJobs: [xRateLimited("a", "2026-10-20T12:00:00Z")] }).alert).toBeNull();
   });
 
+  it("turns Instagram without quota into one notice that points to Instagram > Videos, without mail (21/12)", () => {
+    const igQuota = (id: string, title: string): JobRecord => ({
+      id, type: "x_video_publish", status: "failed", createdAt: "2026-10-20T12:00:00Z", finishedAt: "2026-10-20T12:00:00Z", title,
+      platforms: { instagram: { success: 0, partial: 0, failed: 1, errorCode: "ig_quota", errorMessage: "Sin cupo de Instagram" } },
+    });
+    const result = pass(emptyState(), healthy(), 0, { newJobs: [igQuota("a", "Video uno"), igQuota("b", "Video dos")] });
+    expect(result.alert).toBeNull();
+    const notices = result.fresh.filter((f) => f.signature === "job:ig_quota");
+    expect(notices).toHaveLength(2);  // misma firma: el centro de notificaciones los junta en una sola, que cuenta
+    expect(notices[0]).toMatchObject({ level: "warning", mail: false });
+    expect(notices[0]?.headline).toContain("Instagram > Videos");
+    // Con otra falla real en el mismo video, esa sí se avisa (y la de Instagram no aparece como falla)
+    const mixed: JobRecord = { ...igQuota("c", "Video tres"), platforms: { ...igQuota("c", "x").platforms, facebook: { success: 0, partial: 0, failed: 1, errorCode: "upload_failed" } } };
+    const text = pass(emptyState(), healthy(), 0, { newJobs: [mixed] }).alert?.text ?? "";
+    expect(text).toContain("Facebook");
+    expect(text).not.toContain("ig_quota");
+  });
+
   it("explains a partial web failure with counts, the real error, and which platforms were only skipped", () => {
     // 2026-11-07: 1 of 21 WordPress posts timed out; the mail listed every
     // platform as failed, with no counts and no reason.

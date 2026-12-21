@@ -25,7 +25,7 @@ export type SupervisorKind = "supervisor_started" | "planned_restart" | "backend
 export interface SupervisorLine { ts: string; kind: SupervisorKind; text: string }
 // `text` is the one-line form (report, recurrence); a job failure's mail
 // shows `headline` plus one indented line per entry in `details` instead.
-export interface Failure { ts: string; signature: string; text: string; category: string; headline?: string; details?: string[]; level?: "warning" }
+export interface Failure { ts: string; signature: string; text: string; category: string; headline?: string; details?: string[]; level?: "warning"; mail?: false }
 
 export interface MonitorState {
   version: 1;
@@ -128,6 +128,10 @@ function problemsFor(snap: Snapshot): Record<string, string> {
 // mailed about. errorCode can hold several codes ("a,b") when the platform's
 // items failed for different reasons; only an all-quota failure is ignored.
 export const isQuotaOnly = (name: string, o: PlatformOutcome) => name === "x" && !!o.errorCode && o.errorCode.split(",").every((c) => c === "x_rate_limited");
+// Instagram sin cupo (21/12): el tope diario lo comparten notas y videos. No es una falla del video: queda en
+// Instagram > Videos del panel. Un aviso (sin mail) que agrupa todos los videos en la misma notificacion.
+export const isInstagramQuota = (name: string, o: PlatformOutcome) => name === "instagram" && !!o.errorCode && o.errorCode.split(",").every((c) => c === "ig_quota");
+const IG_QUOTA_NOTICE = "Sin cupo de Instagram - los videos quedaron en Instagram > Videos del panel para volver a intentarlos o publicarlos a mano";
 
 // The source post simply has no video (deleted, private, not a video): the
 // backend skips it and nothing on our side can change that.
@@ -156,8 +160,12 @@ export function jobFailure(job: JobRecord): Failure | null {
   if (job.type === "x_video_batch" && !job.errorCode) return null;
   if (job.errorCode && EXPECTED_JOB_ERRORS.has(job.errorCode)) return null;
   const allFailed = Object.entries(job.platforms).filter(([, o]) => o.failed > 0);
-  const failedPlatforms = allFailed.filter(([name, o]) => !isQuotaOnly(name, o));
-  if (allFailed.length > 0 && failedPlatforms.length === 0) return null;
+  const failedPlatforms = allFailed.filter(([name, o]) => !isQuotaOnly(name, o) && !isInstagramQuota(name, o));
+  if (allFailed.length > 0 && failedPlatforms.length === 0) {
+    if (!allFailed.some(([name, o]) => isInstagramQuota(name, o))) return null;
+    return { ts: job.finishedAt, signature: "job:ig_quota", text: `${IG_QUOTA_NOTICE}${job.title ? ` - "${job.title}"` : ""}`,
+      headline: IG_QUOTA_NOTICE, details: job.title ? [`Último: "${job.title}"`] : [], category: "video", level: "warning", mail: false };
+  }
   // The backend marks a news job "completed" when only X hit its daily quota
   // (other platforms published) - still a platform failure worth reporting.
   if (job.status === "cancelled" || (job.status !== "failed" && failedPlatforms.length === 0)) return null;
@@ -289,7 +297,7 @@ export function evaluate(input: EvaluateInput): { state: MonitorState; alert: Ma
   const failureLines: string[] = [];
   if (!baseline && !opsOnly) {
     const bySignature = new Map<string, Failure[]>();
-    for (const f of fresh) bySignature.set(f.signature, [...(bySignature.get(f.signature) ?? []), f]);
+    for (const f of fresh.filter((item) => item.mail !== false)) bySignature.set(f.signature, [...(bySignature.get(f.signature) ?? []), f]);
     for (const [signature, group] of bySignature) {
       const recent = state.failures.filter((f) => f.signature === signature && now.getTime() - Date.parse(f.ts) <= RECURRING_WINDOW_MS).length;
       const last = state.lastAlertBySignature[signature];

@@ -82,6 +82,8 @@ export async function executeCommand(command: CommandRecord, api: LocalApi, cont
     case "xvideo.clear_jobs": return clearVideoJobs(api, context);
     case "xvideo.confirm_text": return confirmVideoText(p, api, context);
     case "xvideo.delete": return deleteVideoJobs(p, api, context);
+    // Instagram > Videos (21/12): subido a mano o descartado. No publica; el backend lo anota en el registro común.
+    case "xvideo.instagram": return ok(await api.post(`/api/x-video/jobs/${encodeURIComponent(p.jobId)}/instagram`, { action: p.action, link: p.link || null, by: `Ops ${context.traceId}` }, 2 * 60_000));
     case "xvideo.export_r2": return exportVideo(p, api, context);
     default: throw new Error(`Unsupported command type: ${command.type}`);
   }

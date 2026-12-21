@@ -65,6 +65,7 @@ export function commandSubject(command: Command): string {
     }
     case "wordpress.share": return `${titleOf(p.post)}${platforms}`;
     case "instagram.manual": return `${titleOf(p) || `Nota ${String(p.id ?? "").slice(0, 10)}`} · ${({ tomar: "Publicar a mano", publicada: "Ya la publiqué", devolver: "Devolver al automático" } as Item)[p.action] ?? p.action}`;
+    case "xvideo.instagram": return `Video ${String(p.jobId ?? "").slice(0, 8)} · ${({ publicada: "Ya lo publiqué en Instagram", descartar: "No publicar en Instagram" } as Item)[p.action] ?? p.action}`;
     case "xvideo.create_url": return String(p.sourceUrl ?? "").replace(/^https?:\/\/(www\.)?/, "");
     case "xvideo.batch.create": return count(Array.isArray(p.sourceUrls) ? p.sourceUrls.length : 0, "enlace", "enlaces");
     case "xvideo.batch.publish": case "xvideo.delete": return count(Array.isArray(p.jobIds) ? p.jobIds.length : 0, "video", "videos") + platforms;

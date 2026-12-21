@@ -89,6 +89,12 @@ export const commandPayloadSchemas = {
     platforms: z.array(videoPlatforms).default([]),
     whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(),
   }).strict(),
+  // Instagram > Videos (21/12): un video que quedó sin cupo y una persona subió a mano o decidió no publicar ahí. No publica
+  // nada; para volver a intentarlo por la API se usa xvideo.publish con Instagram.
+  "xvideo.instagram": z.object({
+    jobId: z.string().min(1).max(128), action: z.enum(["publicada", "descartar"]),
+    link: z.string().regex(/^https:\/\/(www\.)?instagram\.com\/(reel|p|tv)\/[\w-]+\/?(\?.*)?$/).max(300).optional(),
+  }).strict(),
   // Borra videos de la lista (y su vista previa). Los que están trabajando no se tocan, salvo los trabados (sin cambios en horas).
   "xvideo.delete": z.object({ jobIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict(),
   "xvideo.batch.publish": z.object({ jobIds: z.array(z.string().min(1).max(128)).min(1).max(100), platforms: z.array(videoPlatforms).min(1), whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish() }).strict(),

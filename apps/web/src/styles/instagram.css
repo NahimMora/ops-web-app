@@ -91,3 +91,14 @@
 .lightbox { position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:var(--space-4); background:rgba(10,10,10,.88) }
 .lightbox img { max-width:100%; max-height:calc(100dvh - 32px); object-fit:contain; border-radius:var(--radius-m) }
 .lightbox-close { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; font-size:26px; line-height:1 }
+
+/* 21/12: Instagram › Videos con el video grande y la portada de la plantilla. Celular: arriba, a lo ancho; PC: a la izquierda. */
+.ig-video-card { gap:var(--space-3) }
+.ig-video-body { display:grid; gap:var(--space-3); min-width:0; align-content:start }
+.ig-video-media { position:relative; display:grid; place-items:center; width:100%; max-width:360px; justify-self:center; aspect-ratio:9/16; max-height:70dvh; border-radius:var(--radius-m); background:#111; overflow:hidden }
+.ig-video-media video, .ig-video-media img { width:100%; height:100%; object-fit:contain; background:#111 }
+.ig-video-media.is-empty { gap:6px; color:var(--muted); background:var(--surface-3); font-size:var(--fs-meta); aspect-ratio:9/16; max-height:240px }
+@media (min-width:720px) {
+  .ig-video-card { grid-template-columns:minmax(220px,300px) minmax(0,1fr); align-items:start }
+  .ig-video-media { max-width:none; max-height:none }
+}

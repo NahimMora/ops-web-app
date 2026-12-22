@@ -107,7 +107,7 @@ describe("texto propio: se publica al terminar sin volver a entrar (21/12)", () 
   });
 
   it("agente: con título, texto y destinos publica apenas queda armado, por el camino normal", async () => {
-    const post = vi.fn(async (..._args: unknown[]) => ({}));
+    const post = vi.fn(async (...args: unknown[]): Promise<Record<string, unknown>> => ({ args }));
     let publishing = false;
     const get = vi.fn(async () => publishing ? { ...ready, publish_status: "success" } : ready);
     post.mockImplementation(async () => { publishing = true; return {}; });

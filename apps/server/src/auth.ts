@@ -52,7 +52,19 @@ export class AuthService {
     const raw = request.cookies[cookieName]; if (!raw) return null;
     const session = await this.repository.getSession(tokenHash(raw, config.sessionSecret)); if (!session) return null;
     const user = await this.repository.getUser(session.userId); if (!user || user.status !== "active") return null;
+    await this.renew(session);
     return { user, session };
+  }
+
+  /** Sesión que se renueva con el uso (21/12): se cierra tras OPS_SESSION_TTL_HOURS sin entrar, nunca después del tope. */
+  private async renew(session: SessionRecord) {
+    const now = Date.now();
+    const created = Date.parse(session.createdAt ?? "") || now;
+    const target = Math.min(now + config.sessionTtlMs, created + config.sessionMaxMs);
+    // Una escritura cada tanto, no en cada pedido: solo cuando ya se consumió una décima del plazo.
+    if (target - Date.parse(session.expiresAt) < Math.max(60_000, config.sessionTtlMs / 10)) return;
+    session.expiresAt = new Date(target).toISOString();
+    try { await this.repository.renewSession(session.id, session.expiresAt); } catch { /* si falla, vale el vencimiento anterior */ }
   }
 
   async requireUser(request: FastifyRequest, reply: FastifyReply, csrf = false): Promise<AuthContext | null> {
@@ -97,6 +109,6 @@ export class AuthService {
   }
 }
 
-function setSessionCookie(reply: FastifyReply, token: string) { reply.setCookie(cookieName, token, { path: "/", httpOnly: true, secure: config.nodeEnv === "production", sameSite: "strict", maxAge: Math.floor(config.sessionTtlMs / 1000) }); }
+function setSessionCookie(reply: FastifyReply, token: string) { reply.setCookie(cookieName, token, { path: "/", httpOnly: true, secure: config.nodeEnv === "production", sameSite: "strict", maxAge: Math.floor(config.sessionMaxMs / 1000) }); }
 function clearSessionCookie(reply: FastifyReply) { reply.clearCookie(cookieName, { path: "/" }); }
 function publicUser(user: UserRecord) { return { id: user.id, email: user.email, displayName: user.displayName, role: user.role, totpEnabled: user.totpEnabled }; }

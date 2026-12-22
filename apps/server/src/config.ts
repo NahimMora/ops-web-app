@@ -22,7 +22,9 @@ const envSchema = z.object({
   OPS_BOOTSTRAP_AGENT_ID: z.string().min(1).max(100).default("pc-holasalta-01"),
   OPS_BOOTSTRAP_AGENT_NAME: z.string().min(1).max(200).default("PC HolaSalta"),
   OPS_BOOTSTRAP_AGENT_TOKEN_HASH: z.string().default(""),
-  OPS_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  // Inactividad que cierra la sesión: se renueva con el uso (21/12). OPS_SESSION_MAX_DAYS es el tope absoluto.
+  OPS_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(168),
+  OPS_SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   OPS_COMMAND_RETENTION_DAYS: z.coerce.number().int().min(7).max(3650).default(90),
   OPS_LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   OPS_UPLOAD_R2_ACCESS_KEY_ID: z.string().default(""),
@@ -108,6 +110,7 @@ export const config = {
       : [],
   },
   sessionTtlMs: raw.OPS_SESSION_TTL_HOURS * 60 * 60 * 1000,
+  sessionMaxMs: raw.OPS_SESSION_MAX_DAYS * 24 * 60 * 60 * 1000,
   commandRetentionDays: raw.OPS_COMMAND_RETENTION_DAYS,
   logLevel: raw.OPS_LOG_LEVEL,
   uploadR2: {

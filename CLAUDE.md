@@ -94,6 +94,15 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   Los marca el backend (`instagram_pending` en `xvideo.jobs`, 7 días). Volver a intentar = `xvideo.publish` solo con Instagram,
   sin forzar; "Ya lo publiqué" (enlace opcional) y "No publicar en Instagram" = `xvideo.instagram`, que anota en el registro
   común y no publica. El monitor lo avisa como una sola notificación amarilla (`job:ig_quota`), sin mail.
+- Portadas (21/12): el agente sube la portada de la plantilla (`GET /api/x-video/jobs/{id}/cover` del backend) a R2 al lado de
+  la vista previa (`<prefix>/<id>/cover.jpg`, metadato `revision`) y la agrega como `cover_url` al snapshot `xvideo.jobs`
+  (`attachVideoCovers`, 5 por vuelta, una vez por versión; si ya está en R2 no la baja). La usan la lista de Videos, el detalle
+  y Instagram › Videos (video grande con la portada; sin portada, el cuadro del segundo 1). Se borra con la vista previa.
+- Sesión (21/12): se renueva con el uso. `OPS_SESSION_TTL_HOURS` es el tiempo sin usar el panel que la cierra (por defecto 168)
+  y `OPS_SESSION_MAX_DAYS` el tope desde que se entró (30); la cookie dura el tope. Se escribe en la base como mucho cada
+  décima del plazo.
+- Bandeja de Trabajos (21/12): usa la hoja común montada en `document.body`. Dentro de la barra de arriba heredaba las letras
+  claras (blanco sobre blanco en el celular) y quedaba debajo de la barra de navegación. `--faint` pasó a #6e6d6d (5,1:1).
 - `.ps1` solo ASCII, textos en castellano rioplatense.
 
 ## Scripts clave (`scripts/`)

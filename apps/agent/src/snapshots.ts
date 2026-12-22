@@ -35,6 +35,7 @@ export async function syncSnapshots(local: LocalApi, ops: OpsClient, only?: stri
     let payload: unknown;
     try { payload = await local.get(source.path, source.timeout); }
     catch (error) { payload = { unavailable: true, error: snapshotErrorCode(error) }; }
+    if (source.key === "xvideo.jobs") payload = await import("./executors.js").then(({ attachVideoCovers }) => attachVideoCovers(payload, local)).catch(() => payload);
     const contentHash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
     if (hashes.get(source.key) === contentHash) continue;
     const capturedAt = new Date().toISOString(); const snapshot: SnapshotInput = { key: source.key, revision: ++revision, schemaVersion: 1, payload, contentHash, capturedAt };

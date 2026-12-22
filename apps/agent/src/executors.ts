@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import type { CommandRecord, CommandStatus } from "../../../packages/contracts/src/index.js";
 import { agentConfig } from "./config.js";
@@ -297,7 +297,7 @@ async function deleteVideoJobs(p: Record<string, any>, api: LocalApi, ctx: Execu
     if (active && !isStaleVideoJob(job)) { skippedActive.push(jobId); continue; }
     const objectKey = String(job.preview_object_key ?? "").trim();
     try {
-      if (objectKey) await configuredR2Client().send(new DeleteObjectCommand({ Bucket: agentConfig.r2.bucket, Key: objectKey }));
+      if (objectKey) { await configuredR2Client().send(new DeleteObjectCommand({ Bucket: agentConfig.r2.bucket, Key: objectKey })); await deleteVideoCover(jobId); }
       await api.delete(`/api/x-video/jobs/${encodeURIComponent(jobId)}`, 60_000);
       deleted.push(jobId);
     } catch (error) {
@@ -333,6 +333,45 @@ async function ensureBatchPreviews(api: LocalApi, ctx: ExecutionContext, select:
   const results = [];
   for (const job of jobs) results.push(await ensureVideoPreview(job, api, ctx));
   return results;
+}
+
+// Portada de la plantilla (cover.jpg) junto a la vista previa en R2 (21/12): la usan la lista de Videos, su detalle e Instagram › Videos.
+// Se sube una vez por versión del video; sin portada (render ffmpeg) no se vuelve a pedir hasta reiniciar.
+const covers = new Map<string, string>();
+export async function attachVideoCovers(payload: any, api: LocalApi, budget = 5): Promise<any> {
+  const items = Array.isArray(payload?.items) ? payload.items : null;
+  if (!items || !agentConfig.r2?.bucket || !agentConfig.r2?.publicBaseUrl) return payload;
+  const out = [];
+  for (const job of items) {
+    const jobId = String(job?.job_id ?? ""); const revision = Number(job?.render_revision ?? 0);
+    if (!jobId || !(revision > 0) || job?.rerender_pending) { out.push(job); continue; }
+    const key = `${jobId}@${revision}`;
+    if (!covers.has(key) && budget > 0) {
+      budget -= 1;
+      try { covers.set(key, await uploadVideoCover(api, jobId, revision)); }
+      catch (error) { if (error instanceof LocalApiError && error.status === 404) covers.set(key, ""); }
+    }
+    const url = covers.get(key);
+    out.push(url ? { ...job, cover_url: url } : job);
+  }
+  return { ...payload, items: out };
+}
+
+const coverKeyOf = (jobId: string) => `${agentConfig.r2.previewPrefix}/${jobId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)}/cover.jpg`;
+async function uploadVideoCover(api: LocalApi, jobId: string, revision: number) {
+  const objectKey = coverKeyOf(jobId);
+  const url = `${agentConfig.r2.publicBaseUrl}/${objectKey}?v=${revision}`;
+  // Ya subida para esta versión (por ejemplo antes de reiniciar el agente): no se vuelve a bajar ni a subir.
+  try { const head = await configuredR2Client().send(new HeadObjectCommand({ Bucket: agentConfig.r2.bucket, Key: objectKey })); if (head.Metadata?.revision === String(revision)) return url; } catch { /* no está */ }
+  const response = await api.download(`/api/x-video/jobs/${encodeURIComponent(jobId)}/cover`);
+  const body = Buffer.from(await response.arrayBuffer());
+  await new Upload({ client: configuredR2Client(), params: { Bucket: agentConfig.r2.bucket, Key: objectKey, Body: body, ContentLength: body.length, ContentType: "image/jpeg", CacheControl: "public, max-age=31536000, immutable", Metadata: { revision: String(revision) } } }).done();
+  return url;
+}
+
+/** La portada vive al lado de la vista previa: se borra con ella. */
+async function deleteVideoCover(jobId: string) {
+  try { await configuredR2Client().send(new DeleteObjectCommand({ Bucket: agentConfig.r2.bucket, Key: coverKeyOf(jobId) })); } catch { /* puede no existir */ }
 }
 
 let previewClient: S3Client | null = null;
@@ -433,6 +472,7 @@ async function clearVideoJobs(api: LocalApi, ctx: ExecutionContext): Promise<Exe
     try {
       if (objectKey) {
         await configuredR2Client().send(new DeleteObjectCommand({ Bucket: agentConfig.r2.bucket, Key: objectKey }));
+        await deleteVideoCover(jobId);
       }
       await api.delete(`/api/x-video/jobs/${encodeURIComponent(jobId)}`, 60_000);
       deleted.push(jobId);

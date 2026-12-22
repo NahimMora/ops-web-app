@@ -36,15 +36,13 @@ function VideoCard({ job, run }: { job: any; run: RunCommand }) {
   };
   const linkOk = !link.trim() || /^https:\/\/(www\.)?instagram\.com\/(reel|p|tv)\/[\w-]+\/?(\?.*)?$/.test(link.trim());
   return (
-    <article className="ig-card">
-      <div className="ig-card-main">
-        {info.descarga ? <video className="ig-thumb" src={String(info.descarga)} preload="metadata" muted playsInline controls />
-          : <span className="ig-thumb is-empty"><Icon name="video" /></span>}
-        <div className="ig-card-text">
-          <span className="ig-eta tone-warn"><Icon name="clock" size={14} />Sin cupo desde {shortDate(info.desde)}</span>
-          <strong>{job.title || "Video sin título"}</strong>
-          <small>{info.publicando ? "Publicándose ahora" : "Espera reintento o publicación a mano"}{job.source_url ? " · " : ""}{job.source_url && <a href={String(job.source_url)} target="_blank" rel="noreferrer">fuente</a>}</small>
-        </div>
+    <article className="ig-card ig-video-card">
+      <VideoMedia src={info.descarga ? String(info.descarga) : ""} cover={job.cover_url ? String(job.cover_url) : ""} title={String(job.title || "Video")} />
+      <div className="ig-video-body">
+      <div className="ig-card-text">
+        <span className="ig-eta tone-warn"><Icon name="clock" size={14} />Sin cupo desde {shortDate(info.desde)}</span>
+        <strong>{job.title || "Video sin título"}</strong>
+        <small>{info.publicando ? "Publicándose ahora" : "Espera reintento o publicación a mano"}{job.source_url ? " · " : ""}{job.source_url && <a href={String(job.source_url)} target="_blank" rel="noreferrer">fuente</a>}</small>
       </div>
       {working && <p className="note tone-progress">Trabajando en la PC…</p>}
       {problem && <p role="alert" className="note tone-bad">{problem}</p>}
@@ -69,6 +67,21 @@ function VideoCard({ job, run }: { job: any; run: RunCommand }) {
         <button className="btn" disabled={working || !linkOk} onClick={() => void send("xvideo.instagram", { action: "publicada", ...(link.trim() ? { link: link.trim() } : {}) }, "Anotado como publicado", "¿Ya está publicado en Instagram? Queda anotado y no se vuelve a publicar.")}><Icon name="check" size={16} />Ya lo publiqué</button>
         <button className="btn primary" disabled={working || !info.puede_reintentar} title={info.puede_reintentar ? undefined : "El video ya no está en la PC"} onClick={() => void send("xvideo.publish", { platforms: ["instagram"] }, "Reintento en Instagram pedido")}><Icon name="refresh" size={16} />Volver a intentar</button>
       </div>
+      </div>
     </article>
   );
+}
+
+/** Video grande con la portada de la plantilla de entrada; el video se baja recién al tocar play. Sin portada, el cuadro del segundo 1 (el primero de la plantilla es negro). */
+function VideoMedia({ src, cover, title }: { src: string; cover: string; title: string }) {
+  const [coverBroken, setCoverBroken] = useState(false);
+  const poster = cover && !coverBroken ? cover : undefined;
+  if (src) return (
+    <div className="ig-video-media">
+      <video src={poster ? src : `${src}#t=1`} poster={poster} preload={poster ? "none" : "metadata"} controls playsInline aria-label={`Video: ${title}`} />
+      {cover && !coverBroken && <img hidden alt="" src={cover} onError={() => setCoverBroken(true)} />}
+    </div>
+  );
+  if (poster) return <div className="ig-video-media"><img src={poster} alt={`Portada: ${title}`} onError={() => setCoverBroken(true)} /></div>;
+  return <div className="ig-video-media is-empty"><Icon name="video" /><span>Sin vista previa</span></div>;
 }

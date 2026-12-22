@@ -156,3 +156,10 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
 .bar { display: block; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--progress); }
 .note { display: flex; align-items: center; gap: 6px; }
+
+/* 21/12: bandeja de Trabajos con la hoja común. */
+.tray-list { margin:0 }
+.tray-list li:last-child { border-bottom:0 }
+.tray-row-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2) }
+.tray-row-top strong { font-weight:600; min-width:0 }
+.sheet { color:var(--text) }

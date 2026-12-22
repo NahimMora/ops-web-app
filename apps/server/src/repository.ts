@@ -7,7 +7,7 @@ export interface UserRecord {
   status: "active" | "disabled"; failedLoginCount: number; lockedUntil: string | null; lastLoginAt: string | null;
   totpSecretEncrypted: string | null; totpEnabled: boolean;
 }
-export interface SessionRecord { id: string; userId: string; tokenHash: string; csrfTokenHash: string; expiresAt: string; revokedAt: string | null; }
+export interface SessionRecord { id: string; userId: string; tokenHash: string; csrfTokenHash: string; expiresAt: string; revokedAt: string | null; createdAt?: string; }
 export interface AgentRecord { id: string; name: string; tokenHash: string; status: string; version: string | null; capabilities: string[]; lastSeenAt: string | null; revokedAt: string | null; }
 export interface CommandInternal extends CommandRecord {
   createdBy: string; idempotencyKey: string; payloadHash: string; assignedAgentId: string | null;
@@ -42,6 +42,7 @@ export interface Repository {
   getSession(tokenHash: string): Promise<SessionRecord | null>;
   rotateSessionCsrf(sessionId: string, csrfTokenHash: string): Promise<void>;
   revokeSession(sessionId: string): Promise<void>;
+  renewSession(sessionId: string, expiresAt: string): Promise<void>;
   revokeUserSessions(userId: string): Promise<void>;
   findAgent(id: string): Promise<AgentRecord | null>;
   heartbeatAgent(id: string, version: string, capabilities: string[], status: string): Promise<AgentRecord | null>;
@@ -125,9 +126,10 @@ export class MemoryRepository implements Repository {
   async getUser(id: string) { return clone(this.users.get(id) ?? null); }
   async recordLoginResult(userId: string, success: boolean, lockedUntil: string | null = null) { const user = this.users.get(userId); if (!user) return; user.failedLoginCount = success ? 0 : user.failedLoginCount + 1; user.lockedUntil = success ? null : lockedUntil; if (success) user.lastLoginAt = nowIso(); }
   async setUserTotp(userId: string, encryptedSecret: string | null, enabled: boolean) { const user = this.users.get(userId); if (!user) return; user.totpSecretEncrypted = encryptedSecret; user.totpEnabled = enabled; }
-  async createSession(session: SessionRecord) { this.sessions.set(session.tokenHash, clone(session)); }
+  async createSession(session: SessionRecord) { this.sessions.set(session.tokenHash, clone({ ...session, createdAt: session.createdAt ?? nowIso() })); }
   async getSession(hash: string) { const value = this.sessions.get(hash); return value && !value.revokedAt && Date.parse(value.expiresAt) > Date.now() ? clone(value) : null; }
   async rotateSessionCsrf(id: string, hash: string) { for (const session of this.sessions.values()) if (session.id === id) session.csrfTokenHash = hash; }
+  async renewSession(id: string, expiresAt: string) { for (const session of this.sessions.values()) if (session.id === id && !session.revokedAt) session.expiresAt = expiresAt; }
   async revokeSession(id: string) { for (const session of this.sessions.values()) if (session.id === id) session.revokedAt = nowIso(); }
   async revokeUserSessions(userId: string) { for (const session of this.sessions.values()) if (session.userId === userId) session.revokedAt = nowIso(); }
   async findAgent(id: string) { return clone(this.agents.get(id) ?? null); }

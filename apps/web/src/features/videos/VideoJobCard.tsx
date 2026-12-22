@@ -192,7 +192,7 @@ export function VideoJobCard({ job, commands = [], snapshots, run, onBack }: { j
 
       <div className={`video-body${reviewing || stale ? " text-only" : ""}`}>
         {!(step.failed && step.step === "download") && !reviewing && !stale && <div className="video-media">
-          {previewMatches ? <video className="video-preview" src={String(job.preview_url)} controls playsInline preload="metadata" />
+          {previewMatches ? <video className="video-preview" src={String(job.preview_url)} poster={job.cover_url ? String(job.cover_url) : undefined} controls playsInline preload={job.cover_url ? "none" : "metadata"} />
             : previewOld ? <><video className="video-preview is-old" src={String(job.preview_url)} controls playsInline preload="metadata" /><p className="note tone-warn">Vista previa de la versión anterior: el video se está volviendo a armar con el texto nuevo.</p></>
               : <div className="preview-empty"><Icon name="preview" size={22} /><span>{job.preview_upload_status ? `Vista previa: ${statusLabel(String(job.preview_upload_status))}${job.preview_error ? ` · ${String(job.preview_error)}` : ""}` : "Todavía no hay vista previa."}</span></div>}
         </div>}

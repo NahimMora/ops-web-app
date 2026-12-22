@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { CommandRecord } from "../../../../packages/contracts/src/index";
-import { Badge, commandLabel, stageLabel } from "../ui";
+import { commandLabel, stageLabel } from "../ui";
+import { commandOutcome, commandSubject } from "../lib/command-explain";
+import { Sheet } from "./ui/Sheet";
 import { Icon } from "./Icon";
 
 const ACTIVE = ["queued", "claimed", "running"];
@@ -17,23 +20,28 @@ export function JobsTray({ commands, onOpenAll }: { commands: CommandRecord[]; o
       <button type="button" className={`jobs-button${active.length ? " busy" : ""}`} aria-expanded={open} aria-label="Trabajos" onClick={() => setOpen(!open)}>
         <Icon name="jobs" size={20} /><span className="jobs-text">Trabajos</span>{active.length > 0 && <b>{active.length}</b>}
       </button>
-      {open && (
-        <div className="sheet-backdrop" onClick={() => setOpen(false)}>
-          <section className="sheet" role="dialog" aria-label="Trabajos" onClick={(event) => event.stopPropagation()}>
-            <header><h2>Trabajos</h2><button type="button" onClick={() => setOpen(false)} aria-label="Cerrar">×</button></header>
-            {shown.length === 0 && <p className="muted">No hay trabajos en curso ni con problemas.</p>}
+      {/* Fuera de la barra de arriba (21/12): adentro heredaba sus letras claras y quedaba debajo de la barra del celular. */}
+      {createPortal(
+        <Sheet open={open} title="Trabajos" onClose={() => setOpen(false)} footer={<button type="button" className="btn wide" onClick={() => { setOpen(false); onOpenAll(); }}>Ver todos los trabajos</button>}>
+          {shown.length === 0 && <p className="muted">No hay trabajos en curso ni con problemas.</p>}
+          {shown.length > 0 && (
             <ul className="tray-list">
-              {shown.map((command) => (
-                <li key={command.id}>
-                  <strong>{commandLabel(command.type)}</strong>
-                  <span><Badge status={command.status} />{ACTIVE.includes(command.status) ? ` ${command.status === "queued" ? "Espera su turno" : stageLabel(command.currentStage ?? "")} · ${command.progressPercent ?? 0}%` : ` ${command.errorMessage ?? ""}`}</span>
-                </li>
-              ))}
+              {shown.map((command) => {
+                const outcome = commandOutcome(command);
+                const subject = commandSubject(command);
+                const running = ACTIVE.includes(command.status);
+                return (
+                  <li key={command.id}>
+                    <span className="tray-row-top"><strong>{commandLabel(command.type)}</strong><span className={`chip tone-${outcome.tone}`}>{outcome.label}</span></span>
+                    {subject && <span className="job-subject">{subject}</span>}
+                    {running ? <span className="job-progress">{command.status === "queued" ? "Espera su turno" : stageLabel(command.currentStage ?? "")} · {command.progressPercent ?? 0}%</span>
+                      : outcome.reason && <span className="job-reason">{outcome.reason}</span>}
+                  </li>
+                );
+              })}
             </ul>
-            <button type="button" className="wide" onClick={() => { setOpen(false); onOpenAll(); }}>Ver todos los trabajos</button>
-          </section>
-        </div>
-      )}
+          )}
+        </Sheet>, document.body)}
     </>
   );
 }

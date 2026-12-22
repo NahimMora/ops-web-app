@@ -22,6 +22,11 @@ const whatsappGroupSchema = z.object({
 const publishPlatforms = z.enum(["web", "instagram", "facebook", "whatsapp", "x"]);
 const videoPlatforms = z.enum(["facebook", "instagram", "x", "whatsapp"]);
 const jsonObject = z.record(z.string(), z.unknown());
+// Destinos para publicar apenas el video quede armado: solo con titulo y texto definitivos de una persona.
+const publishAfterIntake = {
+  platforms: z.array(videoPlatforms).max(4).default([]),
+  whatsappGroups: z.array(whatsappGroupSchema).max(100).default([]), whatsappGroupSet: jsonObject.nullish(),
+};
 
 export const commandPayloadSchemas = {
   "snapshot.refresh": z.object({ keys: z.array(z.string().min(1).max(100)).max(20).optional() }).strict(),
@@ -63,9 +68,12 @@ export const commandPayloadSchemas = {
     editorialContext: z.string().max(2000).default(""),
     // Revisar el título y el texto antes de armar el video (16/12): el video espera la confirmación (xvideo.confirm_text).
     reviewText: z.boolean().default(false),
+    // Con titulo y texto definitivos de una persona (21/12): se publica al terminar de armarse, sin volver a entrar.
+    ...publishAfterIntake,
   }).strict(),
   "xvideo.create_upload": z.object({
     uploadId: z.string().uuid(),
+    ...publishAfterIntake,
   }).strict(),
   "xvideo.update": z.object({ jobId: z.string().min(1).max(128), title: z.string().max(180).optional(), caption: z.string().max(2200).optional() }).strict(),
   "xvideo.share_test": z.object({ jobId: z.string().min(1).max(128) }).strict(),

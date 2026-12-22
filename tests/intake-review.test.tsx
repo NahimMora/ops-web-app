@@ -50,6 +50,15 @@ describe("Revisión del texto dentro del alta (21/12)", () => {
     expect(run.mock.calls.map((call) => call[1].jobId)).toEqual(["j1", "j2"]);
   });
 
+  it("una confirmación rechazada vuelve a dejar corregir y publicar", () => {
+    const jobs = [review("j1")];
+    const commands = [command({ status: "completed", localJobId: "j1" }), command({ id: "k1", type: "xvideo.confirm_text", status: "failed", errorMessage: "El título no entra en la placa", payload: { jobId: "j1" } })];
+    const { host } = mount(<IntakeReview sent={["c1"]} snapshots={{}} run={vi.fn()} userId="u1" jobs={jobs} commands={commands} />);
+    expect(host.textContent).toContain("El título no entra en la placa");
+    expect(button(host, /^Publicar$/)).toBeTruthy();
+    expect(host.querySelectorAll("textarea")).toHaveLength(2);
+  });
+
   it("un video ya confirmado no vuelve a mostrar el botón", () => {
     const jobs = [review("j1")];
     const commands = [command({ status: "completed", localJobId: "j1" }), command({ id: "k1", type: "xvideo.confirm_text", status: "running", payload: { jobId: "j1" } })];
@@ -80,6 +89,46 @@ describe("hoja Nuevo video: del enlace a publicar sin salir", () => {
     await flush();
     expect(run).toHaveBeenLastCalledWith("xvideo.confirm_text", expect.objectContaining({ jobId: "j1", platforms: ["instagram", "facebook"] }), expect.any(String));
   });
+});
+
+describe("texto propio: se publica al terminar sin volver a entrar (21/12)", () => {
+  const ctx = () => ({ progress: async () => undefined, traceId: "t", sideEffect: vi.fn(async () => undefined) }) as any;
+  const ready = { job_id: "j1", status: "ready", publish_status: "idle", render_revision: 1 };
+
+  it("buildIntake: un enlace con título y texto propios viaja con sus destinos", async () => {
+    const { buildIntake } = await import("../apps/web/src/features/videos/video-intake.js");
+    const base = { text: "https://x.com/a/status/1", quality: "normal" as const, textMode: "manual" as const, action: "publish" as const, reviewText: true, whatsappGroups: [] as Array<Record<string, any>>, whatsappGroupSet: null };
+    expect(buildIntake({ ...base, title: "Título", caption: "Texto", platforms: ["instagram", "facebook"] })).toMatchObject({
+      ok: true, type: "xvideo.create_url", publishes: true, payload: { title: "Título", caption: "Texto", platforms: ["instagram", "facebook"] },
+    });
+    // Falta el texto: con revisión va al cuadro (la IA completa el texto); sin revisión no se publica a ciegas.
+    expect(buildIntake({ ...base, title: "Título", caption: "", platforms: ["instagram"] })).toMatchObject({ ok: true, publishes: false, payload: { reviewText: true } });
+    expect(buildIntake({ ...base, reviewText: false, title: "Título", caption: "", platforms: ["instagram"] })).toMatchObject({ ok: false });
+  });
+
+  it("agente: con título, texto y destinos publica apenas queda armado, por el camino normal", async () => {
+    const post = vi.fn(async (..._args: unknown[]) => ({}));
+    let publishing = false;
+    const get = vi.fn(async () => publishing ? { ...ready, publish_status: "success" } : ready);
+    post.mockImplementation(async () => { publishing = true; return {}; });
+    const context = ctx();
+    const result = await executeCommand({ type: "xvideo.create_url", payload: { sourceUrl: "https://x.com/a/status/1", title: "Título", caption: "Texto", quality: "normal", textMode: "manual", platforms: ["instagram", "facebook"], whatsappGroups: [] } } as any,
+      { form: vi.fn(async () => ({ job_id: "j1" })), get, post } as any, context);
+    expect(post).toHaveBeenCalledWith("/api/x-video/jobs/j1/publish", expect.objectContaining({ platforms: ["instagram", "facebook"] }), expect.any(Number));
+    expect(post.mock.calls[0]![1]).not.toHaveProperty("force");
+    expect(context.sideEffect).toHaveBeenCalled();  // ya no se reintenta solo: evita publicar dos veces
+    expect(result.status).toBe("completed");
+  });
+
+  it("agente: sin texto propio no publica aunque lleguen destinos", async () => {
+    const post = vi.fn(async () => ({}));
+    const result = await executeCommand({ type: "xvideo.create_url", payload: { sourceUrl: "https://x.com/a/status/1", title: "Título", caption: "", quality: "normal", textMode: "auto", platforms: ["instagram"] } } as any,
+      { form: vi.fn(async () => ({ job_id: "j1" })), get: vi.fn(async () => ready), post } as any, ctx());
+    expect(post).not.toHaveBeenCalled();
+    expect(result.status).toBe("completed");
+  });
+
+
 });
 
 describe("agente: el alta con revisión termina bien, no como falla", () => {

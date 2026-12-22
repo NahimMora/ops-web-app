@@ -30,7 +30,8 @@ export function IntakeReview({ sent, jobs, commands, snapshots, run, userId }: {
   const confirmOf = (id: string) => commands.find((command) => command.id === confirms[id])
     ?? commands.find((command) => command.type === "xvideo.confirm_text" && (command.payload as ContentItem)?.jobId === id);
   const textOf = (job: ContentItem): Draft => drafts[jobId(job)] ?? { title: String(job.title ?? ""), caption: String(job.caption ?? "") };
-  const waiting = groups.flatMap((group) => group.jobs).filter((job) => awaitsText(job) && !confirmOf(jobId(job)) && !busy[jobId(job)]);
+  const failedConfirm = (id: string) => { const command = confirmOf(id); return Boolean(command && !ACTIVE.includes(command.status) && command.status !== "completed"); };
+  const waiting = groups.flatMap((group) => group.jobs).filter((job) => awaitsText(job) && (!confirmOf(jobId(job)) || failedConfirm(jobId(job))) && !busy[jobId(job)]);
 
   async function confirm(job: ContentItem, publish: boolean) {
     const id = jobId(job); const text = textOf(job);
@@ -71,8 +72,9 @@ export function IntakeReview({ sent, jobs, commands, snapshots, run, userId }: {
           }
           return found.map((job) => {
             const id = jobId(job); const text = textOf(job); const confirmCommand = confirmOf(id);
-            const reviewing = awaitsText(job) && !confirmCommand;
-            const sentConfirm = confirmCommand && !ACTIVE.includes(confirmCommand.status) && confirmCommand.status !== "completed";
+            // Una confirmación rechazada (título que no entra, publicación en curso) vuelve a dejar editar: el video sigue esperando.
+            const sentConfirm = Boolean(confirmCommand && !ACTIVE.includes(confirmCommand.status) && confirmCommand.status !== "completed");
+            const reviewing = awaitsText(job) && (!confirmCommand || sentConfirm);
             const label = videoNextLabel(job); const error = videoErrorMessage(job); const warning = titleOverlayWarning(text.title);
             const edit = (patch: Partial<Draft>) => setDrafts((value) => ({ ...value, [id]: { ...text, ...patch } }));
             return (
@@ -83,6 +85,7 @@ export function IntakeReview({ sent, jobs, commands, snapshots, run, userId }: {
                       <textarea className="title-input" rows={2} maxLength={180} value={text.title} disabled={busy[id]} onChange={(event) => edit({ title: event.target.value.replace(/\n/g, " ") })} />
                       <small>{text.title.length}/180 · sin emojis{String(job.error_code) === "title_required" ? " · la IA no pudo escribirlo: falta el título" : ""}</small>
                     </label>
+                    {sentConfirm && <p className="note tone-bad" role="alert">No se pudo confirmar{confirmCommand?.errorMessage ? `: ${confirmCommand.errorMessage}` : ""}. Corregilo y volvé a tocar Publicar.</p>}
                     {warning && <p className="note tone-warn">{warning}</p>}
                     <label className="field"><span>Texto para redes</span>
                       <textarea rows={4} maxLength={2200} value={text.caption} disabled={busy[id]} onChange={(event) => edit({ caption: event.target.value })} />

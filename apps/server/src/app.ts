@@ -277,7 +277,19 @@ export async function createApp(repository: Repository) {
       await repository.updateTemporaryMediaUpload(upload.id, { status: "failed", actualSizeBytes: object.sizeBytes, etag: object.etag, errorMessage: "MIME o tamaño no coincide con la carga declarada." });
       return rep.code(400).send({ error: "UPLOAD_VALIDATION_FAILED" });
     }
-    const payload = { uploadId: upload.id };
+    // Destinos opcionales (21/12): con título y texto definitivos el agente publica al terminar de armarlo.
+    let payload: Record<string, unknown>;
+    try {
+      const destinations = (req.body && typeof req.body === "object" ? req.body : {}) as Record<string, unknown>;
+      payload = parseCommandPayload("xvideo.create_upload", {
+        uploadId: upload.id,
+        ...(Array.isArray(destinations.platforms) && destinations.platforms.length ? {
+          platforms: destinations.platforms, whatsappGroups: destinations.whatsappGroups ?? [], whatsappGroupSet: destinations.whatsappGroupSet ?? null,
+        } : {}),
+      });
+    } catch {
+      return rep.code(400).send({ error: "INVALID_DESTINATIONS" });
+    }
     const payloadHash = sha256(JSON.stringify(payload));
     const created = await repository.createCommand({
       id: randomUUID(),

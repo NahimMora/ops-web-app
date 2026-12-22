@@ -52,8 +52,10 @@ export type TemporaryVideoUploadTicket = {
 };
 export const createTemporaryVideoUpload = (payload: TemporaryVideoUploadRequest) =>
   request<TemporaryVideoUploadTicket>("/api/xvideo/uploads", { method: "POST", body: JSON.stringify(payload) });
-export const finalizeTemporaryVideoUpload = (uploadId: string) =>
-  request<any>(`/api/xvideo/uploads/${encodeURIComponent(uploadId)}/finalize`, { method: "POST", body: "{}" });
+export type IntakeDestinations = { platforms: string[]; whatsappGroups: Array<Record<string, any>>; whatsappGroupSet: Record<string, any> | null };
+/** `destinations`: publicar al terminar de armarse (solo con título y texto definitivos). Sin destinos, solo se arma. */
+export const finalizeTemporaryVideoUpload = (uploadId: string, destinations?: IntakeDestinations | null) =>
+  request<any>(`/api/xvideo/uploads/${encodeURIComponent(uploadId)}/finalize`, { method: "POST", body: JSON.stringify(destinations?.platforms.length ? destinations : {}) });
 export function putTemporaryVideo(
   ticket: TemporaryVideoUploadTicket,
   file: File,

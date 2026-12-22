@@ -167,11 +167,26 @@ async function createVideo(p: Record<string, any>, api: LocalApi, ctx: Execution
   const created = await api.form("/api/x-video/jobs", form); const jobId = String(created.job_id); await ctx.progress("video_queued", 5, jobId);
   // "created" = espera la revisión del texto o el título: el pedido terminó (antes se esperaba hasta 4 h sin motivo).
   const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed", "created"], ctx, jobId, 4 * 60 * 60_000);
+  const published = await publishAfterIntake(job, p, { title: p.title, caption: p.caption }, api, ctx);
+  if (published) return published;
   const result = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
-  // Esperar la revisión del texto o el título es el final esperado del alta, no una falla (21/12: cada alta con revisión
-  // figuraba "fallida" en Trabajos). El panel lee el texto de este resultado para confirmarlo en la misma hoja.
-  const waitsForPerson = job.status === "created" && ["text_review", "title_required"].includes(String(job.error_code ?? ""));
-  return { status: job.status === "ready" || waitsForPerson ? "completed" : "failed", result, localJobId: jobId } as ExecutionResult;
+  return { status: intakeStatus(job), result, localJobId: jobId } as ExecutionResult;
+}
+
+// Esperar la revisión del texto o el título es el final esperado del alta, no una falla (21/12: cada alta con revisión
+// figuraba "fallida" en Trabajos). El panel lee el texto de este resultado para confirmarlo en la misma hoja.
+export const waitsForPerson = (job: Record<string, any>) => job.status === "created" && ["text_review", "title_required"].includes(String(job.error_code ?? ""));
+const intakeStatus = (job: Record<string, any>): CommandStatus => job.status === "ready" || waitsForPerson(job) ? "completed" : "failed";
+
+/**
+ * Publicar al terminar el alta (21/12): con título y texto definitivos escritos por una persona y destinos elegidos al
+ * cargar, se publica apenas el video queda armado, por el mismo camino que "Publicar" (registro común, sin forzar). Sin
+ * esos textos, o si el video no quedó listo, no se publica nada: queda para revisar como siempre.
+ */
+async function publishAfterIntake(job: Record<string, any>, p: Record<string, any>, text: { title?: unknown; caption?: unknown }, api: LocalApi, ctx: ExecutionContext): Promise<ExecutionResult | null> {
+  const platforms = Array.isArray(p.platforms) ? p.platforms.map(String) : [];
+  if (!platforms.length || job.status !== "ready" || !String(text.title ?? "").trim() || !String(text.caption ?? "").trim()) return null;
+  return publishVideo({ jobId: String(job.job_id), platforms, whatsappGroups: p.whatsappGroups ?? [], whatsappGroupSet: p.whatsappGroupSet ?? null }, api, ctx);
 }
 
 async function createUploadedVideo(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {
@@ -208,10 +223,14 @@ async function createUploadedVideo(p: Record<string, any>, api: LocalApi, ctx: E
       cleanupWarning = `No se pudo confirmar la limpieza temporal: ${safeMessage(error)}`;
     }
     await ctx.progress("video_queued", 38, jobId);
-    const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed"], ctx, jobId, 4 * 60 * 60_000);
+    // "created": un video propio que espera el título o la revisión. Antes no se esperaba ese estado y el pedido quedaba
+    // corriendo hasta 4 h en "Pedidos en curso" (21/12).
+    const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed", "created"], ctx, jobId, 4 * 60 * 60_000);
+    const published = await publishAfterIntake(job, p, temporary.upload, api, ctx);
+    if (published) return { ...published, result: { ...(published.result as Record<string, any>), temporary_upload_cleanup_warning: cleanupWarning } };
     const previewed = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
     return {
-      status: job.status === "ready" ? "completed" : "failed",
+      status: intakeStatus(job),
       result: { ...previewed, temporary_upload_cleanup_warning: cleanupWarning },
       localJobId: jobId,
     } as ExecutionResult;

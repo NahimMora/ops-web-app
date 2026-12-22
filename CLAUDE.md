@@ -81,6 +81,10 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   se corrige ahí y "Publicar" manda `xvideo.confirm_text` con destinos (o "Publicar los N" para un lote), sin cerrar la hoja ni
   buscar el video en la lista. La persona tardaba 36 min de mediana entre el texto listo y la confirmación. Un alta que queda
   esperando la revisión cierra `completed` en el agente: antes figuraba como falla en Trabajos.
+  Con título y texto definitivos (enlace o archivo propio) la hoja muestra "Publicar al terminar en" con los destinos
+  recordados: `xvideo.create_url`/`xvideo.create_upload` llevan `platforms` y el agente publica apenas se arma
+  (`publishAfterIntake`, mismo camino que `xvideo.publish`, `sideEffect` antes, sin forzar). Solo si el título y el texto
+  son de la persona; sin destinos, solo se arma. Un video propio que espera título ya no deja el pedido 4 h en curso.
 - `xvideo.delete`: el agente borra la vista previa en R2 y el trabajo; no borra uno activo salvo que esté trabado (en cola sin
   cambios hace más de 6 h, `isStaleVideoJob`). Lo publicado en redes no se toca.
 - Preparadas: sin las importaciones de WordPress (se conservan al guardar), la más nueva arriba, estado por historial del panel o

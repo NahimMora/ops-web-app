@@ -173,6 +173,25 @@ describe("temporary X video uploads", () => {
     expect(duplicate.json().command.id).toBe(first.json().command.id);
   });
 
+  it("lleva los destinos elegidos al pedido del agente y rechaza los inválidos (21/12)", async () => {
+    const { cookie, csrf, repository } = await fixture();
+    const create = () => app!.inject({
+      method: "POST", url: "/api/xvideo/uploads", headers: { cookie, "x-csrf-token": csrf },
+      payload: { fileName: "canary.mp4", contentType: "video/mp4", sizeBytes: 1024, title: "Portada", caption: "Texto final", quality: "normal", textMode: "manual" },
+    });
+    r2.head.sizeBytes = 1024;
+    const bad = (await create()).json().uploadId as string;
+    const rejected = await app!.inject({ method: "POST", url: `/api/xvideo/uploads/${bad}/finalize`, headers: { cookie, "x-csrf-token": csrf }, payload: { platforms: ["tiktok"] } });
+    expect(rejected.statusCode).toBe(400);
+    expect((await repository.getTemporaryMediaUpload(bad))?.commandId ?? null).toBeNull();
+
+    const good = (await create()).json().uploadId as string;
+    const finalized = await app!.inject({ method: "POST", url: `/api/xvideo/uploads/${good}/finalize`, headers: { cookie, "x-csrf-token": csrf }, payload: { platforms: ["instagram", "facebook"], whatsappGroups: [], whatsappGroupSet: null } });
+    expect(finalized.statusCode).toBe(200);
+    const command = await repository.getCommand(finalized.json().command.id);
+    expect(command?.payload).toMatchObject({ uploadId: good, platforms: ["instagram", "facebook"] });
+  });
+
   it("lets the authenticated agent claim the object and deletes it only after local receipt", async () => {
     const { repository, rawAgentToken } = await fixture();
     const upload = await repository.createTemporaryMediaUpload({

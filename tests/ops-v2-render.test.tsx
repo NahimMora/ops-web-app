@@ -39,10 +39,29 @@ describe("Videos: el alta no obliga a recargar", () => {
     typeInto(areas[0]!, "Barrio San Benito");
     typeInto(areas[1]!, "Portada");
     typeInto(areas[2]!, "Texto final");
-    await act(async () => { button(host, /Cargar video/).click(); });
+    // Con título y texto definitivos se publica al terminar (21/12), con los destinos de siempre ya elegidos.
+    await act(async () => { button(host, /Cargar y publicar/).click(); });
     expect(ticket).toHaveBeenCalledWith(expect.objectContaining({ editorialContext: "Barrio San Benito", title: "Portada", caption: "Texto final", textMode: "auto" }));
-    expect(finalize).toHaveBeenCalledWith("demo");
+    expect(finalize).toHaveBeenCalledWith("demo", { platforms: ["instagram", "facebook"], whatsappGroups: [], whatsappGroupSet: null });
     expect(areas[0]!.value).toBe("");
+  });
+
+  it("Archivo propio sin destinos solo se arma, como antes", async () => {
+    vi.spyOn(api, "createTemporaryVideoUpload").mockResolvedValue({ uploadId: "demo" } as any);
+    vi.spyOn(api, "putTemporaryVideo").mockResolvedValue(undefined);
+    const finalize = vi.spyOn(api, "finalizeTemporaryVideoUpload").mockResolvedValue({});
+    const host = mount(<Videos creating snapshots={{}} commands={[]} run={vi.fn()} />);
+    act(() => button(host, /Archivo propio/).click());
+    const input = host.querySelector("input[type=file]")!;
+    Object.defineProperty(input, "files", { value: [new File(["demo"], "demo.mp4", { type: "video/mp4" })] });
+    act(() => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    const areas = host.querySelectorAll("textarea");
+    typeInto(areas[1]!, "Portada");
+    typeInto(areas[2]!, "Texto final");
+    act(() => button(host, /Instagram/).click());
+    act(() => button(host, /Facebook/).click());
+    await act(async () => { button(host, /Cargar video/).click(); });
+    expect(finalize).toHaveBeenCalledWith("demo", null);
   });
 
   it("un pedido aceptado limpia el campo y deja mandar otro enseguida", async () => {

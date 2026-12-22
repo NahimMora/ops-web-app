@@ -94,10 +94,15 @@ export function buildIntake(input: IntakeInput): IntakeBuild {
   }
   if (hasOwnText && parsed.urls.length > 1) return { ok: false, error: "El contexto, el título y el texto se aplican a un solo video. Dejalos vacíos o pegá un solo enlace." };
   if (hasOwnText) {
-    if (input.action !== "process") return { ok: false, error: "Con contexto, título o texto propio, preparalo para revisión y publicalo desde el detalle." };
+    // Publicar al terminar solo con título y texto definitivos de la persona (21/12): no hay texto de la IA que revisar.
+    if (input.action === "publish" && !(title && caption)) return { ok: false, error: "Para publicarlo al terminar, completá el título y el texto. Si no, preparalo para revisión." };
+    const own = input.action === "publish" ? sendablePlatforms(input.platforms) : [];
+    if (input.action === "publish" && !own.length) return { ok: false, error: "Elegí al menos un destino para publicar." };
+    if (own.includes("whatsapp") && !input.whatsappGroups.length) return { ok: false, error: "Elegí los grupos de WhatsApp o sacá WhatsApp de los destinos." };
     // Solo se envían los campos que el operador completó: vacío = "no tocar", nunca una edición.
-    return { ok: true, type: "xvideo.create_url", count: 1, publishes: false, warnings,
-      payload: { sourceUrl: parsed.urls[0], quality: input.quality, textMode: input.textMode, ...(title ? { title } : {}), ...(caption ? { caption } : {}), ...(context ? { editorialContext: context } : {}) } };
+    return { ok: true, type: "xvideo.create_url", count: 1, publishes: own.length > 0, warnings,
+      payload: { sourceUrl: parsed.urls[0], quality: input.quality, textMode: input.textMode, ...(title ? { title } : {}), ...(caption ? { caption } : {}), ...(context ? { editorialContext: context } : {}),
+        ...(own.length ? { platforms: own, whatsappGroups: own.includes("whatsapp") ? input.whatsappGroups : [], whatsappGroupSet: own.includes("whatsapp") ? input.whatsappGroupSet : null } : {}) } };
   }
   const platforms = input.action === "publish" ? sendablePlatforms(input.platforms) : [];
   if (input.action === "publish" && !platforms.length) return { ok: false, error: "Elegí al menos un destino para publicar." };

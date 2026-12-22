@@ -77,6 +77,10 @@ aparece en ningún path de URL que el access log de Fastify ya capture.
   (`features/videos/video-list.ts`). El alta revisa el texto por defecto (`reviewText`): el video se descarga, la IA escribe y
   espera "Revisá el texto"; `xvideo.confirm_text` arma una sola vez y, con destinos, publica. Destinos por defecto: Instagram y
   Facebook o los últimos elegidos (`video-defaults.ts`, sin WhatsApp). Emojis solo en el texto para redes, nunca en el título.
+  Desde el 21/12 el texto de la IA aparece en la misma hoja del alta (`IntakeReview.tsx`, `intakeJobs` en `video-intake.ts`):
+  se corrige ahí y "Publicar" manda `xvideo.confirm_text` con destinos (o "Publicar los N" para un lote), sin cerrar la hoja ni
+  buscar el video en la lista. La persona tardaba 36 min de mediana entre el texto listo y la confirmación. Un alta que queda
+  esperando la revisión cierra `completed` en el agente: antes figuraba como falla en Trabajos.
 - `xvideo.delete`: el agente borra la vista previa en R2 y el trabajo; no borra uno activo salvo que esté trabado (en cola sin
   cambios hace más de 6 h, `isStaleVideoJob`). Lo publicado en redes no se toca.
 - Preparadas: sin las importaciones de WordPress (se conservan al guardar), la más nueva arriba, estado por historial del panel o

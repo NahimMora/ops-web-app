@@ -134,3 +134,22 @@ export function alreadyListed(urls: readonly string[], jobs: ReadonlyArray<Recor
   const known = new Set(jobs.map((job) => norm(String(job.source_url ?? ""))).filter(Boolean));
   return urls.filter((url) => known.has(norm(url)));
 }
+
+type IntakeCommand = { id: string; type: string; status: string; result?: unknown; localJobId?: string | null };
+/** Los videos que salieron de los pedidos de esta hoja, en el orden en que se mandaron. */
+export function intakeJobs<C extends IntakeCommand>(sent: readonly string[], commands: readonly C[], jobs: readonly Record<string, any>[]) {
+  return sent.map((commandId) => {
+    const command = commands.find((item) => item.id === commandId) ?? null;
+    const result = (command?.result ?? {}) as Record<string, any>;
+    let found: Record<string, any>[] = [];
+    if (command?.type === "xvideo.batch.create") {
+      const batchId = String(command.localJobId ?? result.batch?.job_id ?? "");
+      found = batchId ? jobs.filter((job) => String(job.parent_batch_id ?? "") === batchId) : [];
+    } else {
+      const id = String(command?.localJobId ?? result.job_id ?? "");
+      const job = id ? jobs.find((item) => String(item.job_id ?? item.id ?? "") === id) ?? (result.job_id ? result : null) : null;
+      found = job ? [job] : [];
+    }
+    return { commandId, command, jobs: found };
+  });
+}

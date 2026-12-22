@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import type { CommandRecord } from "../../../../../packages/contracts/src/index";
+import { useSession } from "../../app/session";
 import { createTemporaryVideoUpload, finalizeTemporaryVideoUpload, putTemporaryVideo } from "../../api";
 import { Icon } from "../../components/Icon";
 import { Segmented } from "../../components/ui/Segmented";
@@ -6,6 +8,7 @@ import { Sheet } from "../../components/ui/Sheet";
 import { VIDEO_PLATFORM_KEYS } from "../../lib/platforms";
 import type { ContentItem, RunCommand } from "../../ui";
 import { DestinationPicker, type Destinations } from "./DestinationPicker";
+import { IntakeReview } from "./IntakeReview";
 import { titleOverlayWarning, videoMime } from "./video-helpers";
 import {
   ACTIONS, CONTEXT_EXAMPLE, CONTEXT_HELP, EDITORIAL_CONTEXT_MAX, MAX_BATCH_URLS, QUALITIES, TEXT_MODES, alreadyListed, buildIntake, parseSourceUrls,
@@ -18,7 +21,10 @@ type Tab = "links" | "file";
  * Alta de videos en una hoja: Enlaces o Archivo propio. Al aceptar un pedido se limpian solo los campos enviados y se puede
  * mandar otro enseguida; si falla, todo lo escrito queda. Lo único que se bloquea es reenviar el mismo pedido mientras viaja.
  */
-export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: boolean; onClose(): void; jobs: ContentItem[]; snapshots: Record<string, any>; run: RunCommand }) {
+export function NewVideoSheet({ open, onClose, jobs, commands = [], snapshots, run }: { open: boolean; onClose(): void; jobs: ContentItem[]; commands?: CommandRecord[]; snapshots: Record<string, any>; run: RunCommand }) {
+  const { userId } = useSession();
+  // Pedidos con revisión mandados desde esta hoja: su texto aparece abajo para confirmarlo sin salir (21/12).
+  const [sent, setSent] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>("links");
   const [review, setReview] = useState(true);
   const [text, setText] = useState("");
@@ -63,9 +69,10 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
     setSending(false);
     if (command) {
       clearSent();
+      if (review) setSent((value) => [command.id, ...value].slice(0, 30));
       setAction("process"); setDest(null);
       setNotice({ tone: "ok", text: review
-        ? `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}. Se descarga y la IA escribe el texto; cuando esté, aparece en "Revisar texto" para que lo confirmes. Podés mandar otro.`
+        ? `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}. Se descarga y la IA escribe el texto: aparece abajo en unos segundos para que lo revises y lo publiques desde acá. Podés mandar otro.`
         : `${built.count === 1 ? "Video recibido" : `${built.count} videos recibidos`}: ya aparece en la lista. Si hay otro procesándose, espera su turno. Podés mandar otro.` });
     } else {
       setNotice({ tone: "bad", text: "No se pudo confirmar que el pedido llegara. Lo escrito sigue acá. Antes de reenviar, mirá Pedidos en curso por si ya quedó registrado." });
@@ -174,7 +181,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
         </>
       )}
 
-      {tab === "links" && review && <p className="note tone-info">Primero vas a revisar el título y el texto que escriba la IA. El video se arma recién cuando los confirmás, y ahí elegís dónde publicarlo.</p>}
+      {tab === "links" && review && !sent.length && <p className="note tone-info">La IA escribe el título y el texto y aparecen acá abajo: los revisás y tocás Publicar. El video se arma una sola vez y sale solo.</p>}
       <details className="more-options">
         <summary>Más opciones</summary>
         {tab === "links" && <label className="switch-row"><input type="checkbox" checked={review} onChange={(event) => setReview(event.target.checked)} /><span>Revisar el título y el texto antes de armarlo <small>(recomendado)</small></span></label>}
@@ -195,6 +202,7 @@ export function NewVideoSheet({ open, onClose, jobs, snapshots, run }: { open: b
         <div className="upload-progress" role="status"><span>{stage}</span><span className="bar"><span style={{ width: `${Math.max(3, progress)}%` }} /></span><small>{progress}%</small></div>
       )}
       {notice && <p className={`note tone-${notice.tone}`} role={notice.tone === "bad" ? "alert" : "status"}>{notice.text}</p>}
+      <IntakeReview sent={sent} jobs={jobs} commands={commands} snapshots={snapshots} run={run} userId={userId} />
     </Sheet>
   );
 }

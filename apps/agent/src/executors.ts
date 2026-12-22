@@ -168,7 +168,10 @@ async function createVideo(p: Record<string, any>, api: LocalApi, ctx: Execution
   // "created" = espera la revisión del texto o el título: el pedido terminó (antes se esperaba hasta 4 h sin motivo).
   const job = await poll(api, `/api/x-video/jobs/${encodeURIComponent(jobId)}`, (data) => data, ["ready", "failed", "created"], ctx, jobId, 4 * 60 * 60_000);
   const result = job.status === "ready" ? await ensureVideoPreview(job, api, ctx) : job;
-  return { status: job.status === "ready" ? "completed" : "failed", result, localJobId: jobId } as ExecutionResult;
+  // Esperar la revisión del texto o el título es el final esperado del alta, no una falla (21/12: cada alta con revisión
+  // figuraba "fallida" en Trabajos). El panel lee el texto de este resultado para confirmarlo en la misma hoja.
+  const waitsForPerson = job.status === "created" && ["text_review", "title_required"].includes(String(job.error_code ?? ""));
+  return { status: job.status === "ready" || waitsForPerson ? "completed" : "failed", result, localJobId: jobId } as ExecutionResult;
 }
 
 async function createUploadedVideo(p: Record<string, any>, api: LocalApi, ctx: ExecutionContext) {

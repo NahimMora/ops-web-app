@@ -74,7 +74,7 @@ export function Videos({ creating = false, onCreate, openId = null, onOpen, snap
             <Icon name={selecting ? "close" : "select"} size={18} />{selecting ? "Cancelar" : "Seleccionar"}
           </button>
         </div>
-        <NewVideoSheet open={creating} onClose={() => onCreate?.(false)} jobs={jobs} snapshots={snapshots} run={run} />
+        <NewVideoSheet open={creating} onClose={() => onCreate?.(false)} jobs={jobs} commands={commands} snapshots={snapshots} run={run} />
         {pending.length > 0 && (
           <ul className="intake-list" aria-label="Pedidos en curso">
             {pending.map((item) => (
